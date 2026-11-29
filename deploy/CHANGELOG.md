@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.37
+
+robertnisipeanu/mgu-store's 0.8.33 with this repository's 0.8.36:
+- Uses less background CPU, memory, and flash wear during normal driving, boot, shutdown, and installs, and uploads kits faster when installing from a computer (including Linux systems without `ifconfig`).
+
 ## 0.8.36
 
 robertnisipeanu/mgu-store's 0.8.32 with this repository's 0.8.35:

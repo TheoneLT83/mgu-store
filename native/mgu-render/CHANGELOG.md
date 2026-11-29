@@ -1,5 +1,10 @@
 # mgu-render changelog
 
+## 0.6.36
+
+robertnisipeanu/mgu-store's 0.6.28 with this repository's 0.6.35:
+- Uses less GPU, video memory (especially for Chinese, Japanese and Korean fonts), and idle CPU, and installs a smaller binary.
+
 ## 0.6.35
 
 robertnisipeanu/mgu-store's 0.6.27 with this repository's 0.6.34:
