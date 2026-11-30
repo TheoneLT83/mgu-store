@@ -60,8 +60,16 @@ const DRAW = {
         }
     },
     // a panel (colour panelTop) in the iDrive 7 look: the kit's, with the M stripe
-    rect: (cv, t, b, o) => (W.id7(t) && (o.color || 'panelTop') === 'panelTop' ? W.panel7(cv, t, b.x, b.y, b.w, b.h, true)
-        : cv.roundRect(b.x, b.y, b.w, b.h, Math.min(o.radius || 0, b.w / 2, b.h / 2), t[o.color] || o.color || t.panelTop)),
+    // (o.tint: a colour the panel's top is lit with, fading down, as the iDrive 7 look's app panel has its app's)
+    rect: (cv, t, b, o) => {
+        if (W.id7(t) && (o.color || 'panelTop') === 'panelTop') return W.panel7(cv, t, b.x, b.y, b.w, b.h, true);
+        const r = Math.min(o.radius || 0, b.w / 2, b.h / 2);
+        cv.roundRect(b.x, b.y, b.w, b.h, r, t[o.color] || o.color || t.panelTop);
+        if (o.tint && /^#[0-9a-f]{6}$/i.test(o.tint)) {
+            cv.card(b.x, b.y, b.w, Math.min(b.h, 260), r, [[0, withAlpha(o.tint, 0.34)], [1, withAlpha(o.tint, 0)]]);
+            cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1, withAlpha(o.tint, 0.3));
+        }
+    },
     line: (cv, t, b, o) => cv.line(b.x, b.y, b.x + b.w, b.y + b.h, o.width || 2, t[o.color] || o.color || t.dim),
     ...W.DRAW,
     ...S.DRAW,

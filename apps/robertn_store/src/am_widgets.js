@@ -83,6 +83,23 @@ function panel7(cv, t, x, y, w, h, stripe) {
     cv.fillRect(x + BW + 2, y + 2, w - BW - 2, 1.5, withAlpha('#ffffff', 0.9));
 }
 
+/* The iDrive 7 look's selection: lit from below in the selection colour (tabs, choices, primary buttons), a soft
+ * halo around a mark or edge, and a sweep fading out to the right (a picked card or row). */
+function litUp(cv, x, y, w, h, c, a0, a1) { cv.gradientRect(x, y, w, h, [[0, withAlpha(c, a0)], [1, withAlpha(c, a1)]]); }
+function halo(cv, x, y, w, h, r, c, a, spread) {
+    const n = Math.max(3, Math.round(spread / 2));
+    for (let i = n; i >= 1; i--) {
+        const d = spread * i / n, f = 1 - i / (n + 1);
+        cv.roundRect(x - d, y - d, w + 2 * d, h + 2 * d, r + d, withAlpha(c, a * f * f / n * 2.2));
+    }
+}
+function sweep(cv, x, y, w, h, r, c) {
+    cv.rampRect(x, y, w, h, r, [withAlpha(c, 0.32), withAlpha(c, 0.02)]);
+    cv.strokeRoundRect(x, y, w, h, r, 1, withAlpha(c, 0.5));
+    halo(cv, x + 7, y + h * 0.18, 4, h * 0.64, 2, c, 0.6, 10);
+    cv.roundRect(x + 7, y + h * 0.18, 4, h * 0.64, 2, c);
+}
+
 /** Text in capitals with letter spacing, as the iDrive 7 look's tabs, buttons and badges have it. */
 function caps(cv, s, x, y, size, c, opts) {
     return cv.text(String(s).toUpperCase(), x, y, size, c, Object.assign({ spacing: 2 }, opts || {}));
@@ -183,9 +200,10 @@ function tabs7(cv, t, b, o) {
     items.forEach((s, i) => {
         const x = b.x + p + i * cw, on = i === (o.sel | 0), y = b.y + p, h = b.h - 2 * p;
         if (on) {
-            cv.roundRect(x - 3, y - 3, cw + 6, h + 6, r - 1, withAlpha(S, 0.18));
-            cv.roundRect(x, y, cw, h, r - 3, S);
-        }
+            litUp(cv, x, y, cw, h, S, 0.04, 0.42);
+            halo(cv, x + 8, y + h - 3, cw - 16, 2, 1, S, 0.5, 8);
+            cv.fillRect(x + 8, y + h - 3, cw - 16, 2, S);
+        } else if (i) cv.fillRect(x, y + h * 0.22, 1, h * 0.56, withAlpha('#ffffff', 0.12));
         cv.text(String(s).toUpperCase(), x + cw / 2, y + h / 2 + sz * 0.36, sz, on ? '#ffffff' : t.dim, { align: 'center', font: 'bold', spacing: 2 });
     });
 }
@@ -196,8 +214,13 @@ function chips7(cv, t, b, o) {
     const items = list(o.items), sz = o.size || Math.round(b.h * 0.34), S = t.sel || t.accent, { gap, cw } = tabCells(b, o), r = 12;
     items.forEach((s, i) => {
         const x = b.x + i * (cw + gap), on = i === (o.sel | 0), m = /^(.*\S)\s+(\d+)$/.exec(String(s)), name = (m ? m[1] : String(s)).toUpperCase();
-        if (on) cv.roundRect(x, b.y, cw, b.h, r, S);
-        else { cv.roundRect(x, b.y, cw, b.h, r, withAlpha('#ffffff', 0.06)); cv.strokeRoundRect(x, b.y, cw, b.h, r, 1.5, withAlpha('#ffffff', 0.16)); }
+        if (on) {
+            cv.roundRect(x, b.y, cw, b.h, r, withAlpha('#ffffff', 0.04));
+            litUp(cv, x + 1, b.y + 1, cw - 2, b.h - 2, S, 0.04, 0.42);
+            cv.strokeRoundRect(x, b.y, cw, b.h, r, 1.5, withAlpha(S, 0.7));
+            halo(cv, x + 10, b.y + b.h - 4, cw - 20, 2, 1, S, 0.5, 8);
+            cv.fillRect(x + 10, b.y + b.h - 4, cw - 20, 2, S);
+        } else { cv.roundRect(x, b.y, cw, b.h, r, withAlpha('#ffffff', 0.04)); cv.strokeRoundRect(x, b.y, cw, b.h, r, 1, withAlpha('#ffffff', 0.14)); }
         const opt = { font: 'bold', spacing: 1.6 }, nw = cv.textWidth(name, sz, opt), cnt = m ? m[2] : '', cwid = cnt ? cv.textWidth(cnt, sz, { font: 'label' }) + 10 : 0;
         const tx = x + (cw - nw - cwid) / 2;
         cv.text(name, tx, b.y + b.h / 2 + sz * 0.36, sz, '#ffffff', opt);
@@ -576,4 +599,4 @@ const TRY = {
     }, { drag: true }),
 };
 
-module.exports = { DRAW, TRY, ICONS, icon, chevron, legend, surface, wrap, fit, shrink, picture, setPicture, tabCells, id7, panel7, caps };
+module.exports = { DRAW, TRY, ICONS, icon, chevron, legend, surface, wrap, fit, shrink, picture, setPicture, tabCells, id7, panel7, caps, litUp, halo, sweep };

@@ -78,9 +78,13 @@ function compact(W, H0, look, opts) {
     // four big tiles a row, under two and a half rows in view: the part-shown row says the page scrolls on
     const grid = () => el('grid', 'appGrid', X - 8, GRID_Y, CW + 8, B - GRID_Y, { items: '', cols: 4, tileH: Math.floor((B - GRID_Y) / 2.4),
         iconK: 0.6, titleSize: 32, subSize: 24, empty: '' });
-    const LIST = { rowH: 92, titleSize: 28, subSize: 22, ctlK: 0.85 };
+    // the full-screen iDrive 7 look's rows lower, as a list split by hairlines (more of them shown; the list scrolls)
+    const LIST = headTabs ? { rowH: 78, titleSize: 26, subSize: 20, ctlK: 0.75 } : { rowH: 92, titleSize: 28, subSize: 22, ctlK: 0.85 };
     const list = (name, x, y, w, h, extra) => el(name, 'appList', x, y, w, h, Object.assign({ items: '' }, LIST, extra || {}));
     const label = (name, x, y, t) => text(name, x, y, 400, 26, t, 20, 'bold', DIM);
+    // a part's name: the full-screen iDrive 7 look marks it with a bar of the selection colour
+    const head = (name, x, y, t) => (headTabs ? [el(name + 'Mark', 'rect', x, y + 3, 4, 20, { color: 'sel', radius: 2 }), label(name, x + 14, y, t)]
+        : [label(name, x, y, t)]);
 
     // Update all's button, and Restart now beside it while a restart waits (store_ui.js restartNow); shown, it moves shift
     const HB_W = 360;
@@ -180,9 +184,9 @@ function compact(W, H0, look, opts) {
         text('subtitle', X + 240, M + 24, CW - 240 - 380, 30, '', 23, 'label', DIM, { after: 'online', afterDrawn: true }),
         button('updateAll', R - HB_W, M, HB_W, HB_H, '', 'primary', 25, { vicon: 'arrowDown', color: BLUE }),
         restartNow(R - HB_W, { updateAll: [-HB_W - 16, 0], subtitle: [0, -HB_W - 16] }),
-        label('appsLabel', X, HEAD + 8, 'APPS'),
+        ...head('appsLabel', X, HEAD + 8, 'APPS'),
         list('apps', X, LIST_Y, colW, B - LIST_Y, { empty: 'No apps installed' }),
-        label('svcLabel', X + colW + 24, HEAD + 8, 'HEAD-UNIT TOOLS'),
+        ...head('svcLabel', X + colW + 24, HEAD + 8, 'HEAD-UNIT TOOLS'),
         list('services', X + colW + 24, LIST_Y, colW, B - LIST_Y)
     ]);
 
@@ -195,11 +199,11 @@ function compact(W, H0, look, opts) {
         title('Settings'),
         status('note', X + 230, CW - 230 - LOOK_W - 20, AMBER),
         el('look', 'tabs', R - LOOK_W, M + 2, LOOK_W, 60, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 24 }),
-        label('reposLabel', X, HEAD + 8, 'SOURCES'),
+        ...head('reposLabel', X, HEAD + 8, 'SOURCES'),
         list('repos', X, LIST_Y, leftW, B - SET_H - 12 - LIST_Y),
         button('addRepo', X, B - SET_H, leftW, SET_H, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE }),
         el('connPanel', 'rect', rx, HEAD + 4, rw, B - HEAD - 4, PANEL),
-        label('connLabel', rx + 18, HEAD + 18, 'ACCESS'),
+        ...head('connLabel', rx + 18, HEAD + 18, 'ACCESS'),
         // Internet, Accounts, Proxy, Phone access, USB and Information; a bar at its edge while it holds more than shows
         list('access', rx + 12, HEAD + 52, rw - 24, B - SET_H - 26 - HEAD - 52, { rowH: Math.min(LIST.rowH, Math.floor((B - SET_H - 26 - HEAD - 52) / 5)),
             scrollbar: true }),

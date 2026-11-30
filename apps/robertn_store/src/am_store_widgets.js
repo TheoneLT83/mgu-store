@@ -162,7 +162,11 @@ function cardButton(cv, t, it, xr, cy, h, maxW) {
     label = W.fit(cv, label, room, size, 'bold');
     const w = Math.max(h * 2.2, cv.textWidth(label, size, opt) + h * 0.8 + (is ? is + 8 : 0)), x = xr - w, y = cy - h / 2;
     const r = it.kind === 'busy' || it.kind === 'wait' ? 10 : h / 2;
-    if (style === 'fill') cv.roundRect(x, y, w, h, r, c);
+    if (style === 'fill') {
+        cv.roundRect(x, y, w, h, r, '#16191f');
+        cv.card(x, y, w, h, r, [[0, withAlpha(c, 0.25)], [1, withAlpha(c, 0.65)]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1.5, withAlpha(c, 0.95));
+    }
     else if (style === 'tint') { cv.roundRect(x, y, w, h, r, withAlpha(c, 0.16)); cv.strokeRoundRect(x, y, w, h, r, 1.5, withAlpha(c, 0.4)); }
     else if (style === 'edge') cv.strokeRoundRect(x, y, w, h, r, 1.5, withAlpha(c, 0.55));
     const fg = style === 'fill' ? '#ffffff' : c, tw = cv.textWidth(label, size, opt) + (is ? is + 8 : 0);
@@ -199,14 +203,10 @@ function cardGrid(cv, t, b, o, g) {
         }
         if (a.blank) return;
         const { w, h } = cardBox(g, o, col), cy0 = y + head, cy = cy0 + h / 2;
-        if (a.selected) {
-            cv.card(x, cy0, w, h, 14, [[0, mix('#1a1c22', S, 0.16)], [1, '#16181d']]);
-            cv.strokeRoundRect(x, cy0, w, h, 14, 2, S);
-        } else {
-            cv.card(x, cy0, w, h, 14, [[0, '#1a1c22'], [1, '#141619']]);
-            cv.strokeRoundRect(x, cy0, w, h, 14, 1, withAlpha('#ffffff', 0.08));
-        }
-        const s = Math.min(h - 24, 76), p = Math.round(h * 0.14);
+        cv.roundRect(x, cy0, w, h, 8, '#16191f');
+        if (a.selected) W.sweep(cv, x, cy0, w, h, 8, S);
+        else cv.strokeRoundRect(x, cy0, w, h, 8, 1, withAlpha('#ffffff', 0.08));
+        const s = Math.min(h - 24, 76), p = Math.round(h * 0.14) + 6;
         appIcon(cv, t, Object.assign({}, a, { progress: -1 }), x + p, cy - s / 2, s, '#16181d');
         const bw = a.btn ? cardButton(cv, t, a.btn, x + w - p, cy, Math.min(52, h * 0.46), Math.max(110, w * 0.36)) : 0;
         const tx = x + p + s + 18, room = x + w - p - bw - (bw ? 14 : 0) - tx;
@@ -312,8 +312,8 @@ function appList(cv, t, b, o) {
         // a line of text (the changelog's notes): no card
         if (it.note) { cv.text(String(it.title || ''), b.x + 28 * q + (it.indent || 0) * q, y + h / 2 + ss * 0.36, ss, C(t, it.color, t.text)); return; }
         if (W.id7(t)) {
-            cv.card(b.x, y, b.w, h, 12 * q, [[0, '#171a20'], [1, '#121419']]);
-            cv.strokeRoundRect(b.x, y, b.w, h, 12 * q, 1, withAlpha('#ffffff', 0.07));
+            if (it.active) W.sweep(cv, b.x, y, b.w - (v.max > 0 ? 14 : 0), h, 6, t.sel || t.accent);
+            else if (v.first + k < v.all.length - 1) cv.fillRect(b.x, y + h + gap / 2, b.w - (v.max > 0 ? 14 : 0), 1, withAlpha('#ffffff', 0.08));
             if (typeof it.progress === 'number' && it.progress >= 0) cv.roundRect(b.x + 6, y + h - 4, Math.max(4, (b.w - 12) * Math.min(1, it.progress)), 3, 1.5, BLUE);
         }
         else cv.card(b.x, y, b.w, h, 22 * q, [[0, t.panelTop], [1, t.panelBottom]]);
@@ -363,7 +363,11 @@ function headNav(cv, t, b, o) {
         const x = b.x + i * iw, on = i === (o.sel | 0), label = String(it.label).toUpperCase();
         const badge = it.badge && String(it.badge) !== '0' ? String(it.badge) : '';
         const lw = cv.textWidth(label, size, opt), bw = badge ? size * 1.3 : 0, lx = x + iw / 2 - (badge ? (bw + 10) / 2 : 0);
-        if (on) cv.roundRect(lx - 18, b.y + b.h - 16, 36, 4, 2, S);
+        if (on) {
+            W.litUp(cv, x + 1, b.y + 6, iw - 2, b.h - 8, S, 0, 0.3);
+            W.halo(cv, lx - 18, b.y + b.h - 16, 36, 4, 2, S, 0.5, 8);
+            cv.roundRect(lx - 18, b.y + b.h - 16, 36, 4, 2, S);
+        }
         cv.text(label, lx, b.y + b.h / 2 + 7, size, on ? '#ffffff' : t.dim, opt);
         if (badge) {
             const bx = lx + lw / 2 + 10 + bw / 2, cy = b.y + b.h / 2;
@@ -448,8 +452,12 @@ function vbutton(cv, t, b, o) {
  * name in capitals; primary filled in its colour (the selection colour where it has none). */
 function vbutton7(cv, t, b, o, c, s, is, off) {
     const primary = o.style === 'primary' && !off, S = o.color ? c : t.sel || t.accent, r = Math.min(12, b.h / 2);
-    if (primary) cv.roundRect(b.x, b.y, b.w, b.h, r, S);
-    else {
+    if (primary) {
+        W.halo(cv, b.x, b.y, b.w, b.h, r, S, 0.35, 12);
+        cv.roundRect(b.x, b.y, b.w, b.h, r, t.bg);
+        W.litUp(cv, b.x + 1, b.y + 1, b.w - 2, b.h - 2, S, 0.2, 0.6);
+        cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1.5, withAlpha(S, 0.9));
+    } else {
         cv.roundRect(b.x, b.y, b.w, b.h, r, withAlpha('#ffffff', 0.09));
         cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1.5, withAlpha('#ffffff', off ? 0.1 : 0.2));
     }

@@ -304,7 +304,8 @@ function storePanel(m, list, busy) {
     const facts = [{ text: c.version }, c.size && { text: size(c.size) }, { text: isTool(c) ? tr("Tool") : tr("App"), color: isTool(c) ? TEAL : BLUE }].filter(Boolean);
     return {
         selId: c.id,
-        dPanel: {},
+        // the panel lit in the app's own colour from its top (the iDrive 7 look)
+        dPanel: { tint: String(v.icon.colors || '').split(',')[0] },
         dIcon: Object.assign({}, v.icon, { hidden: false }),
         dName: v.name,
         dAuthor: v.author,
@@ -986,7 +987,7 @@ function netRow(w, n) {
     const status = n.away ? tr("Saved · not in range") : n.current ? { online: tr("Online"), connected: tr("Connected"), connecting: tr("Connecting") }[w.link] || tr("Saved")
         : n.saved ? tr("Saved") : n.secure ? tr("Secured") : tr("Open");
     const act = n.away || joined ? null : n.saved || !n.secure ? { do: 'wifi-join', ssid: n.ssid } : { do: 'wifi-password', ssid: n.ssid };
-    return { id: n.ssid, title: n.ssid, sub: [status, q && q[0], joined && bandOf(w)].filter(Boolean).join(' · '), subColor: n.current ? GREEN : DIM, plain: true,
+    return { id: n.ssid, title: n.ssid, sub: [status, q && q[0], joined && bandOf(w)].filter(Boolean).join(' · '), subColor: n.current ? GREEN : DIM, plain: true, active: !!n.current,
         vicon: n.secure && !n.saved ? 'lock' : 'wifi', iconColor: q ? q[1] : DIM, act,
         right: n.saved ? 'chip:' + tr('Forget') : act ? 'chevron' : '', chipColor: DIM,
         chipAct: n.saved ? { do: 'open', page: { name: 'confirm', kind: 'wifi-forget', ssid: n.ssid } } : null };
