@@ -39,6 +39,7 @@ type fakeCar struct {
 	refuse       string               // a network property Set refuses
 	autoStart    []string             // calls sent without NO_AUTO_START
 	slowGet      time.Duration        // a BSS's Frequency answers this late
+	bssAge       map[int]uint32       // optional Age property per BSS index
 }
 
 // fakeGroup is a P2P group interface of the car's supplicant.
@@ -217,6 +218,9 @@ func (f *fakeCar) reply(m dbusMsg) (string, string, []any) {
 				}
 				if b.freq != 0 {
 					props = append(props, dbusProp{"Frequency", dbusVariant{"q", b.freq}})
+				}
+				if age, ok := f.bssAge[i]; ok {
+					props = append(props, dbusProp{"Age", dbusVariant{"u", age}})
 				}
 				return "", "a{sv}", []any{props}
 			}
@@ -943,26 +947,37 @@ func TestCarSupplicantTickReuse(t *testing.T) {
 	if n := f.called("GetAll"); n != 4 {
 		t.Fatalf("GetAll called %d times, want 4 (1 iface + 3 BSSs): %v", n, f.calls)
 	}
-	// 0 Get calls: Frequency is read from cached BSS properties.
+	// 0 Get calls: Frequency is read from the tick's BSS properties.
 	if n := f.called("Get"); n != 0 {
 		t.Fatalf("Get called %d times, want 0: %v", n, f.calls)
 	}
+}
 
-	// Second tick reuses the persistent BSS cache for non-current BSSs (1 iface + 1 CurrentBSS = 2).
-	f.do(func() { f.calls = nil })
-	end = p.car.beginTick()
-	ws = p.car.status()
-	nets, saved, _ = p.car.networks()
-	sig, ok = p.car.signal()
-	freq = p.car.freq()
+func TestCarSupplicantSeenReadsFreshBSSAge(t *testing.T) {
+	p, _, f := carProvider(t)
+	f.do(func() {
+		f.disconnected = true
+		f.bssAge = map[int]uint32{0: 45}
+	})
+	if err := p.car.writeSaved([]savedNet{{ssid: "Robert’s iPhone", psk: "rightpass1", priority: 5}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.car.ensure(p.proc); err != nil {
+		t.Fatal(err)
+	}
+	defer p.car.stop()
+
+	// Read BSSs on one tick while Age is 45 s, then update the existing BSS
+	// path in place to Age = 0 and verify seen() observes it immediately.
+	end := p.car.beginTick()
+	p.car.networks()
 	end()
-	if ws["wpa_state"] != "COMPLETED" || len(nets) != 3 || len(saved) != 1 || !ok || sig != -44 || freq != 5745 {
-		t.Fatalf("second tick results: ws=%v nets=%d saved=%d sig=%d/%v freq=%d", ws, len(nets), len(saved), sig, ok, freq)
-	}
-	if n := f.called("GetAll"); n != 2 {
-		t.Fatalf("second tick GetAll called %d times, want 2 (iface + CurrentBSS): %v", n, f.calls)
-	}
-	if n := f.called("Get"); n != 0 {
-		t.Fatalf("second tick Get called %d times, want 0: %v", n, f.calls)
+
+	f.do(func() {
+		f.bssAge[0] = 0
+	})
+	ssid, _ := p.car.seen(2 * time.Second)
+	if ssid != "Robert’s iPhone" {
+		t.Fatalf("seen() = %q, want %q", ssid, "Robert’s iPhone")
 	}
 }

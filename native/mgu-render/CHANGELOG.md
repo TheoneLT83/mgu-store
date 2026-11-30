@@ -1,5 +1,10 @@
 # mgu-render changelog
 
+## 0.6.37
+
+robertnisipeanu/mgu-store's 0.6.29 with this repository's 0.6.36:
+- Keeps the renderer service stable on the head unit across restarts and Store navigation.
+
 ## 0.6.36
 
 robertnisipeanu/mgu-store's 0.6.28 with this repository's 0.6.35:

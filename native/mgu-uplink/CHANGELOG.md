@@ -1,5 +1,11 @@
 # mgu-uplink changelog
 
+## 0.7.19
+
+robertnisipeanu/mgu-store's 0.7.18 and 0.7.19 with this repository's 0.7.18:
+- Waits for an iPhone's Personal Hotspot carrier before starting USB frames, reads fresh scan ages when auto-joining saved Wi-Fi networks, retries P2P group frequency lookups on each tick during wireless CarPlay/Android Auto, and updates unit firewall accept rules resiliently.
+- Builds `mgu-wpa` with the standard head-unit compiler/linker flags and reads fresh D-Bus BSS properties on each tick for the car's `wlan0` backend.
+
 ## 0.7.18
 
 robertnisipeanu/mgu-store's 0.7.17 with this repository's 0.7.17:
