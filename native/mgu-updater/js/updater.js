@@ -60,6 +60,8 @@ const REBOOT_HOUR_MAX = 3;
 const HOUR_MS = 60 * 60 * 1000;
 // a check the updater starts itself asks the deploy tool again only when its last answer is older
 const REFRESH_FRESH_MS = 120000;
+// the uplink coming up reads the sources again unless every one was read in this long
+const UPLINK_READ_FRESH_MS = 30 * 60000;
 // how long after the start that put an app in place (iDrive 8) MainApp may take to list it
 const PLACED_GRACE_MS = 5 * 60 * 1000;
 // A Store this new or newer says hello when it connects; its update stands once it has (storeTrial).
@@ -2958,10 +2960,17 @@ class Updater {
             })
             .then(() => {
                 this.checking = null;
+                this.checkedAt = Date.now();
                 this.repairStale();
                 this.changed();
             });
         return this.checking;
+    }
+
+    /* Every source read, without an error, within UPLINK_READ_FRESH_MS. */
+    readFresh() {
+        return !!this.checkedAt && Date.now() - this.checkedAt < UPLINK_READ_FRESH_MS &&
+            this.defs().every((d) => { const rt = this.src.get(d.id); return !!rt && rt.status === 'ok'; });
     }
 
     /* The version installed of id, or null. */
@@ -5565,7 +5574,7 @@ class Updater {
                 if (online !== wasOnline) {
                     wasOnline = online;
                     this.changed();
-                    if (online && !firstDue) {
+                    if (online && !firstDue && !this.readFresh()) {
                         this.check(true);
                     }
                 }

@@ -519,8 +519,10 @@ first change to the sources, writes it.
 
 ## What it does
 
-- **Reading the sources.** At start (after `first_check_s`), every
-  `check_interval_s`, when the uplink comes up, on a stick, and on request
+- **Reading the sources.** At start (after `first_check_s`, 10 minutes, so
+  a drive starts without it), every `check_interval_s` (12 hours), when the
+  uplink comes up (unless every source was read without an error in the
+  last 30 minutes), on a stick, and on request
   (Store, `updater.js check`); a source added is read at once, and a token
   added or removed reads again the sources that need one. Each source's state: `ok`, `checking`, `error`, `auth-needed` or
   `offline` (a network source without the uplink).

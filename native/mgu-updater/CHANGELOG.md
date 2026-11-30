@@ -1,5 +1,11 @@
 # Updater changelog
 
+## 0.8.68
+
+Reads the sources less often, so a drive starts without it: the first time 10 minutes after the head unit starts,
+then every 12 hours, and when the uplink comes up only if a source was not read without an error in
+the last 30 minutes. Check now in the Store reads them at once.
+
 ## 0.8.66
 
 robertnisipeanu/mgu-store's way of reading a public GitHub repo's app: only the files its build reads (its folder and
