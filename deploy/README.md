@@ -643,6 +643,11 @@ reports an app's tile as shown only when the provisioning Telematics
 serves has its section (`tile=provisioned`) or the running MainApp-21's
 copy filled it (`tile=fallback`); `status --json` lists those apps as
 `fallback.listed_by_manager`.
+Under the backend's provisioning MainApp-21 installs no app at its start, so
+`apply-pending` leaves a queued update of a registered app out: the installed
+version stays, with its data, and once the in-place hook runs the update is
+listed in `lost_apps` with its queued package, so the updater has MainApp-21
+update the app in place after the next start.
 
 MainApp-21 installs an app it finds in its `preinstalled_apps` when
 provisioning, the six das files under `/usr/share/tm/prov`, lists it, at
