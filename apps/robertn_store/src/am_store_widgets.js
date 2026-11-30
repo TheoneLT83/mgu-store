@@ -457,8 +457,8 @@ function vbutton(cv, t, b, o) {
     cv.text(text, x1 + (hasIcon ? is + 18 : 0), b.y + b.h / 2 + ts * 0.36, ts, fg, { font: 'bold' });
 }
 
-/* A button in the iDrive 7 look, as the kits' buttons (gauges.js button): rounded corners, a light fill and edge, the
- * name in capitals; primary filled in its colour (the selection colour where it has none). */
+/* A button in the iDrive 7 look, as the kits' buttons (gauges.js button): 6 px corners, a light fill and a thin edge,
+ * the name as written; primary lit from below in its colour (the selection colour where it has none), with a glow. */
 function vbutton7(cv, t, b, o, c, s, is, off) {
     const primary = o.style === 'primary' && !off, S = o.color ? c : t.sel || t.accent, r = Math.min(6, b.h / 2);
     if (primary) {
@@ -473,10 +473,9 @@ function vbutton7(cv, t, b, o, c, s, is, off) {
     const fg = off ? withAlpha(t.dim, 0.5) : primary ? '#ffffff' : t.text;
     s = W.big(s);
     const label = W.up(o.text || ''), hasIcon = !!o.vicon, room = b.w - 32;
-    // a name too wide for the button: less letter spacing, then a smaller size
-    let sp = 2;
+    // a name too wide for the button: a smaller size
+    const sp = W.sp(2);
     const w = () => cv.textWidth(label, s, { font: 'bold', spacing: sp }) + (hasIcon ? is + 16 : 0);
-    if (w() > room) sp = 0.5;
     while (w() > room && s > 14) s -= 1;
     const x1 = b.x + (b.w - w()) / 2;
     if (hasIcon) vicon(cv, o.vicon, x1, b.y + (b.h - is) / 2, is, fg);
