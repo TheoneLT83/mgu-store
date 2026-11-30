@@ -1,5 +1,12 @@
 # Updater changelog
 
+## 0.8.69
+
+robertnisipeanu/mgu-store's phone page, laid out as the Store is: each app's and tool's icon with the running
+install's progress around it, the Store's tabs (Store, Installed, Settings), a page for each component, pages for
+Sources, GitHub accounts, Wi-Fi, Connection, Proxy and Logs, and the phone's Back button going back a page. Dark
+follows the head unit's Store, light the phone.
+
 ## 0.8.68
 
 Reads the sources less often, so a drive starts without it: the first time 10 minutes after the head unit starts,

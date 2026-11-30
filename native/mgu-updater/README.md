@@ -769,61 +769,43 @@ which no BMW unit hooks, and it stops the services by their `KillSignal`
 
 ## Phone page
 
-A page the car serves to a phone on its hotspot (`js/web.js`): the
-sources with their channel and status, the components with installed and
-catalog versions (and the short commit of a branch build), what is being
-installed, errors, and the logs. On it the owner adds a GitHub source or a
-catalog URL and removes one: once owner/repo (or its github.com address)
-is typed and the box left, or on the first Add, the page asks
-`source-probe`, and Add waits for the answer; its channel list then shows
-only what the repo has, Releases, Tags and its branches in that order (a
-`/tree/<branch>` address names its branch; a repo with nothing listed, or
-that could not be listed, is added without a channel); each source shows the account that reads it, or *Sign-in
-needed*. Its Tokens list each token (label, account, the sources it reads)
-with Remove; a token is added by pasting it, or by Sign in with GitHub (shown
-while the state's `signin` is true; the code and the link show on the page). A component not for this head unit
-says so, and one providing a capability names it. Off by default; the Store turns it
-on and off (privileged `web` op) and shows its QR code.
+A page the car serves to a phone (`js/web.js`), with most of what the
+Store does, for typing on a phone instead of the car. It has the Store's
+tabs, each component with its icon (`/api/icon`), and the phone's Back
+goes back a page:
 
-- **Server.** A child of the daemon, `node web.js serve`, as the web uid
-  ("Its own uids") in `socket_group` (`tm_oap_app`) with no other groups, on `web_port` 8470 at `127.0.0.1` and at `web_iface`'s
-  (`wlan_bridge`, the hotspot: 172.16.222.97) IPv4 address while it has
-  one, looked up every 5 s. It exits when the daemon does. It serves the
-  page and three API paths, nothing from disk but the updater log; a
-  request body is at most 16 KiB.
-- **Access.** Each enable makes a new 128-bit token; the QR URL is
-  `http://<hotspot address>:8470/#t=<token>`. The fragment never reaches
-  the server: the page keeps the token in sessionStorage, drops it from the
-  address bar and sends `Authorization: Bearer` (no cookies, so no
-  cross-site request carries it). The server gets it on stdin and compares
-  digests in constant time; without it the page says *Scan the code in the
-  Store*. 10 wrong tokens from one address in a minute lock that address
-  out for the rest of the minute. The state stream's `web.urls` carry no
-  token: every OAP app reads that stream and can reach 127.0.0.1:8470. The
-  Store reads the QR URL (`http://172.16.222.97:8470/#t=…`) from the file
-  `web-url` the updater keeps in the Store's own data folder (the Store's
-  uid, 0400) while the page is on; a state goes out after each change.
-- **Firewall.** The unit's `ip filter` input chain (firewalldz) drops what
-  it does not accept. While the page is on, one rule at its top accepts
-  it: `iifname "wlan_bridge" tcp dport 8470 accept comment
-  "mgu-updater-web"`, checked every 30 s and put back after a ruleset load.
-  Every start and every on/off first removes rules with that comment.
-  Replies leave through the output chain's established accept.
-- **Requests.** The server talks to the socket with the web secret
-  (`web_secret`, `/run/mgu-updater/web-secret`), and passes on only
-  `source-add` (`github` or `https` only), `source-probe` (its answer goes
-  back to the page as it is), `source-remove`, `token-add`,
-  `token-remove`, `login-start`, `login-cancel` and `proxy-set`, each with only its own
-  fields; the daemon checks their values.
-  Logs: `log_file` (and `.1`) read directly, the last 64 KiB, only while it
-  is the daemon's own regular file; the journals of `mgu-updater`,
-  `mgu-uplink` and `mgu-app-fallback` (the deploy tool's unit; its own
-  runs log as `deploy:` lines in `log_file`) through the privileged `logs`
-  op, since the journal is not readable to the web uid:
-  `{"op":"logs","unit","lines","secret"}` → `{"type":"logs","unit","text"}`
-  (`journalctl -u <unit> -n <lines> --no-pager`, those three units only,
-  1–1000 lines). Requests carry `rid`; the daemon's direct reply to one
-  (state, error or logs) carries it back.
+- **Store** and **Installed**: the apps and head-unit tools with their
+  state and the running install's progress around their icons; a
+  component's page has Install, Update, Retry, Set up, Undo update and
+  Remove (with the tools only it uses, when asked), its description and
+  details. Check for updates, and Update all on Installed.
+- **Settings**: Sources (add a GitHub repo, `owner/repo` or its address,
+  picking Releases, Tags or a branch from what the repo has, or a catalog
+  URL; remove one), GitHub accounts (a pasted token, or Sign in with
+  GitHub), the uplink's Wi-Fi (Use Wi-Fi, Allow 5 GHz, Scan, join a network
+  with its password, Forget), the connection tried first and Phone over
+  USB, the proxy, and Logs: the updater's log and the
+  components' journals, each shown, copied or downloaded, and Download all
+  logs (with the updater's state) as one file.
+
+Safe mode, the running install and GitHub sign-in show above them.
+Restart head unit and Phone access itself are only in the Store. Off by
+default; the Store turns it on and off and shows its QR code.
+
+It listens on port `web_port` (8470), only while it is on:
+
+- on the car's Wi-Fi (`web_iface`, `172.16.222.97`), which wireless CarPlay
+  and Android Auto join;
+- on the uplink's address, to the uplink's router alone, while
+  mgu-uplink's `status.json` says it lets the router in on that port
+  (`pagePort`): on a phone's hotspot or USB tethering the router is the
+  phone itself, which reaches the car there whatever CarPlay or Android
+  Auto do with the car's Wi-Fi.
+
+The QR code carries the uplink's address while the uplink is a phone or
+Wi-Fi, else the car's Wi-Fi's. It carries a new access token each time the
+page is turned on and at each start of the updater; without it the page
+says *Scan the code in the Store*.
 
 `test/test_web.js` (`docker run --rm -v "$PWD:/w:ro" -w /w
 node:8.16.2-stretch node test/test_web.js`) runs the server as the web
