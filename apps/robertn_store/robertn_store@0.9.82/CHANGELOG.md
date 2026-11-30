@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.82
 
 - The iDrive 7 look matches the apps': lit tabs and choices, the picked card swept in the selection colour, thin edges
   and small corners, names as written, line icons for tools, buttons with the labels' letter spacing.
