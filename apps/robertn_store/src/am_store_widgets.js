@@ -28,14 +28,23 @@ const BADGE = { installed: [GREEN, 'check'], update: [BLUE, 'arrowDown'], queued
 function appIcon(cv, t, a, x, y, s, bg) {
     const cx = x + s / 2, cy = y + s / 2, round = a.kind && a.kind !== 'app', c = pair(a.colors, ['#3a4352', '#232a35']);
     const img = a.icon ? W.picture(a.icon) : null;
+    const line = round && !img && W.id7(t);
     if (img) cv.image(img, x, y, s, s, round ? s / 2 : s * 0.24);
-    else if (round) {
+    else if (line) {
+        const lc = mix(c[0], '#ffffff', 0.25);
+        cv.roundRect(x, y, s, s, s * 0.22, withAlpha(c[0], 0.12));
+        cv.strokeRoundRect(x, y, s, s, s * 0.22, 1, withAlpha(c[0], 0.4));
+        const g = s * 0.56;
+        if (!(a.vicon && vicon(cv, a.vicon, cx - g / 2, cy - g / 2, g, lc))) {
+            cv.text(String(a.letter || a.title || '?').trim().charAt(0).toUpperCase() || '?', cx, cy + s * 0.18, Math.round(s * 0.5), lc, { align: 'center', font: 'bold' });
+        }
+    } else if (round) {
         cv.circle(cx, cy, s / 2, c[1]); cv.circle(cx, cy, s / 2 - s * 0.06, c[0]); cv.circle(cx, cy, s / 2 - s * 0.12, withAlpha(c[1], 0.55));
     } else {
         cv.card(x, y, s, s, s * 0.24, [[0, c[0]], [1, c[1]]]);
         cv.card(x, y, s, s * 0.5, s * 0.24, [[0, withAlpha('#ffffff', 0.18)], [1, withAlpha('#ffffff', 0)]]);
     }
-    if (!img) {
+    if (!img && !line) {
         const g = s * 0.56;
         if (!(a.vicon && vicon(cv, a.vicon, cx - g / 2, cy - g / 2, g, '#ffffff'))) {
             const letter = String(a.letter || a.title || '?').trim()[0] || '?';
@@ -72,7 +81,7 @@ const chipItems = (items) => (Array.isArray(items) ? items
 
 /** A badge in the iDrive 7 look, as the kit draws them (gauges.js badgeRow): a tinted box, bold capitals. Its width. */
 function chip7(cv, text, x, y, h, c, dot, right) {
-    const s = Math.round(h * 0.42), label = String(text).toUpperCase(), opt = { align: 'center', font: 'bold', spacing: 1.5 };
+    const s = Math.round(W.big(h * 0.42)), label = W.up(text), opt = { align: 'center', font: 'bold', spacing: W.sp(1.5) };
     const d = dot ? h * 0.5 : 0, w = Math.max(h * 2.5, cv.textWidth(label, s, opt) + h + d), x0 = right ? x - w : x;
     cv.roundRect(x0, y, w, h, dot ? h / 2 : h * 0.3, withAlpha(c, 0.18));
     if (dot) { cv.circle(x0 + h * 0.55, y + h / 2, h * 0.16, withAlpha(c, 0.35)); cv.circle(x0 + h * 0.55, y + h / 2, h * 0.1, c); }
@@ -83,7 +92,7 @@ function chip7(cv, text, x, y, h, c, dot, right) {
 /** Where chips() puts each chip: [{ x, w, it }] (the frame's press targets for chips with an act). */
 function chipBoxes(cv, b, o, id7) {
     const items = chipItems(o.items), gap = b.h * 0.25, h = b.h;
-    const width = (it) => (id7 ? Math.max(h * 2.5, cv.textWidth(String(it.text).toUpperCase(), Math.round(h * 0.42), { font: 'bold', spacing: 1.5 }) + h)
+    const width = (it) => (id7 ? Math.max(h * 2.5, cv.textWidth(W.up(it.text), Math.round(W.big(h * 0.42)), { font: 'bold', spacing: W.sp(1.5) }) + h)
         : cv.textWidth(it.text, Math.round(h * 0.44)) + h * 0.9 + (it.dot ? h * 0.16 * 3 : 0)) + (id7 && it.dot ? h * 0.5 : 0);
     const out = [];
     let x = o.align === 'right' ? b.x + b.w : b.x;
@@ -153,22 +162,22 @@ function fitCardSource(cv, s, w, size) {
 const BTN = { get: [null, 'fill'], update: [BLUE, 'tint'], fix: ['#ff4d4d', 'edge'], ok: [GREEN, 'edge'], plain: [GREEN, 'none'], busy: [BLUE, 'tint'],
     wait: [AMBER, 'tint'], warn: [AMBER, 'edge'], muted: ['#9a9ca2', 'edge'] };
 function cardButton(cv, t, it, xr, cy, h, maxW) {
-    const [c0, style] = BTN[it.kind] || BTN.muted, c = c0 || t.sel || t.accent, s = Math.round(h * 0.36), opt = { font: 'bold', spacing: 1.4 };
+    const [c0, style] = BTN[it.kind] || BTN.muted, c = c0 || t.sel || t.accent, s = Math.round(W.big(h * 0.36)), opt = { font: 'bold', spacing: W.sp(1.4) };
     const icon = it.kind === 'ok' || it.kind === 'plain' ? 'check' : it.kind === 'busy' ? 'spin' : '';
     const is = icon ? Math.round(h * 0.42) : 0;
-    let label = String(it.text || '').toUpperCase(), size = s;
+    let label = W.up(it.text || ''), size = s;
     const room = maxW - h * 0.8 - (is ? is + 8 : 0);
     while (size > 11 && cv.textWidth(label, size, opt) > room) size -= 0.5;
     label = W.fit(cv, label, room, size, 'bold');
     const w = Math.max(h * 2.2, cv.textWidth(label, size, opt) + h * 0.8 + (is ? is + 8 : 0)), x = xr - w, y = cy - h / 2;
-    const r = it.kind === 'busy' || it.kind === 'wait' ? 10 : h / 2;
+    const r = 6;
     if (style === 'fill') {
-        cv.roundRect(x, y, w, h, r, '#16191f');
+        cv.roundRect(x, y, w, h, r, t.card || '#16191f');
         cv.card(x, y, w, h, r, [[0, withAlpha(c, 0.25)], [1, withAlpha(c, 0.65)]]);
-        cv.strokeRoundRect(x, y, w, h, r, 1.5, withAlpha(c, 0.95));
+        cv.strokeRoundRect(x, y, w, h, r, 1, withAlpha(c, 0.95));
     }
-    else if (style === 'tint') { cv.roundRect(x, y, w, h, r, withAlpha(c, 0.16)); cv.strokeRoundRect(x, y, w, h, r, 1.5, withAlpha(c, 0.4)); }
-    else if (style === 'edge') cv.strokeRoundRect(x, y, w, h, r, 1.5, withAlpha(c, 0.55));
+    else if (style === 'tint') { cv.roundRect(x, y, w, h, r, withAlpha(c, 0.16)); cv.strokeRoundRect(x, y, w, h, r, 1, withAlpha(c, 0.4)); }
+    else if (style === 'edge') cv.strokeRoundRect(x, y, w, h, r, 1, withAlpha(c, 0.55));
     const fg = style === 'fill' ? '#ffffff' : c, tw = cv.textWidth(label, size, opt) + (is ? is + 8 : 0);
     let tx = x + (w - tw) / 2;
     if (icon === 'check') { vicon(cv, 'check', tx, cy - is / 2, is, fg); tx += is + 8; }
@@ -199,15 +208,15 @@ function cardGrid(cv, t, b, o, g) {
         else if (a.head) {
             const hs = Math.min(18, Math.max(15, head - 12)), hc = C(t, a.headColor, t.dim);
             cv.roundRect(x, y + head - hs - 9, 4, hs + 2, 2, a.headColor ? hc : S);
-            cv.text(String(a.head).toUpperCase(), x + 12, y + head - 9, hs, hc, { font: 'bold', spacing: 2 });
+            cv.text(W.up(a.head), x + 12, y + head - 9, hs, hc, { font: 'bold', spacing: W.sp(2) });
         }
         if (a.blank) return;
         const { w, h } = cardBox(g, o, col), cy0 = y + head, cy = cy0 + h / 2;
-        cv.roundRect(x, cy0, w, h, 8, '#16191f');
+        cv.roundRect(x, cy0, w, h, 8, t.card || '#16191f');
         if (a.selected) W.sweep(cv, x, cy0, w, h, 8, S);
         else cv.strokeRoundRect(x, cy0, w, h, 8, 1, withAlpha('#ffffff', 0.08));
         const s = Math.min(h - 24, 76), p = Math.round(h * 0.14) + 6;
-        appIcon(cv, t, Object.assign({}, a, { progress: -1 }), x + p, cy - s / 2, s, '#16181d');
+        appIcon(cv, t, Object.assign({}, a, { progress: -1 }), x + p, cy - s / 2, s, t.card || '#16181d');
         const bw = a.btn ? cardButton(cv, t, a.btn, x + w - p, cy, Math.min(52, h * 0.46), Math.max(110, w * 0.36)) : 0;
         const tx = x + p + s + 18, room = x + w - p - bw - (bw ? 14 : 0) - tx;
         // the lines centred on the card: the title's cap height, the source's
@@ -222,8 +231,8 @@ function cardGrid(cv, t, b, o, g) {
         }
         // a part's name with no room over its row (head 0): a tab on the top edge of its first card
         if (headTab) {
-            const hc = C(t, headTab.a.headColor, S), hs = 14, opt = { font: 'bold', spacing: 1.6 };
-            const label = String(headTab.a.head).toUpperCase(), tw = cv.textWidth(label, hs, opt) + 24;
+            const hc = C(t, headTab.a.headColor, S), hs = 16, opt = { font: 'bold', spacing: W.sp(1.6) };
+            const label = W.up(headTab.a.head), tw = cv.textWidth(label, hs, opt) + 24;
             cv.roundRect(headTab.x + 18, headTab.y - 11, tw, 22, 11, mix('#15171c', hc, 0.35));
             cv.strokeRoundRect(headTab.x + 18, headTab.y - 11, tw, 22, 11, 1.5, hc);
             cv.text(label, headTab.x + 30, headTab.y + 5, hs, '#ffffff', opt);
@@ -269,8 +278,8 @@ function appGrid(cv, t, b, o) {
         if (a.src) cv.text(fitSource(cv, String(a.src), g.tw - 16, rs), x + g.tw / 2, sy, rs, t.dim, { align: 'center' });
         if (a.sub && W.id7(t) && C(t, a.subColor, t.dim) !== t.dim) {
             // the state as a chip in its colour, centred under the source
-            const ch = Math.round(Math.max(30, ss * 1.45)), label = W.fit(cv, String(a.sub).toUpperCase(), g.tw - 60, Math.round(ch * 0.42), 'bold');
-            const cw1 = Math.max(ch * 2.5, cv.textWidth(label, Math.round(ch * 0.42), { font: 'bold', spacing: 1.5 }) + ch);
+            const ch = Math.round(Math.max(30, ss * 1.45)), label = W.fit(cv, W.up(a.sub), g.tw - 60, Math.round(ch * 0.42), 'bold');
+            const cw1 = Math.max(ch * 2.5, cv.textWidth(label, Math.round(ch * 0.42), { font: 'bold', spacing: W.sp(1.5) }) + ch);
             chip7(cv, label, x + (g.tw - cw1) / 2, sy + gap[2] - ss * 0.8 - (ch - ss) / 2, ch, C(t, a.subColor, t.dim));
         } else if (a.sub) cv.text(W.fit(cv, String(a.sub), g.tw - 16, ss), x + g.tw / 2, sy + gap[2], ss, C(t, a.subColor, t.dim), { align: 'center' });
     });
@@ -357,10 +366,10 @@ const navItems = (o) => (Array.isArray(o.items) ? o.items
 /* The pages as header tabs in the HMI's title strip (full screen, iDrive 7 look): the idrive7-apps' header (kit
  * gauges.js header) - names in capitals, the page lit with a red line along the bottom. */
 function headNav(cv, t, b, o) {
-    const items = navItems(o), n = Math.max(1, items.length), iw = b.w / n, S = t.sel || t.accent, size = o.labelSize || 20;
-    const opt = { align: 'center', font: 'bold', spacing: 2 };
+    const items = navItems(o), n = Math.max(1, items.length), iw = b.w / n, S = t.sel || t.accent, size = W.big(o.labelSize || 20) * 1.08;
+    const opt = { align: 'center', font: 'bold', spacing: W.sp(2) };
     items.forEach((it, i) => {
-        const x = b.x + i * iw, on = i === (o.sel | 0), label = String(it.label).toUpperCase();
+        const x = b.x + i * iw, on = i === (o.sel | 0), label = W.up(it.label);
         const badge = it.badge && String(it.badge) !== '0' ? String(it.badge) : '';
         const lw = cv.textWidth(label, size, opt), bw = badge ? size * 1.3 : 0, lx = x + iw / 2 - (badge ? (bw + 10) / 2 : 0);
         if (on) {
@@ -385,7 +394,7 @@ function bottomNav(cv, t, b, o) {
     cv.gradientRect(b.x, b.y, b.w, b.h, [[0, withAlpha('#ffffff', 0.09)], [1, withAlpha('#ffffff', 0.03)]]);
     cv.fillRect(b.x, b.y, b.w, 2, withAlpha('#ffffff', 0.2));
     items.forEach((it, i) => {
-        const x = b.x + i * iw, on = i === (o.sel | 0), label = String(it.label).toUpperCase(), opt = { align: 'center', font: 'bold', spacing: 2 };
+        const x = b.x + i * iw, on = i === (o.sel | 0), label = W.up(it.label), opt = { align: 'center', font: 'bold', spacing: W.sp(2) };
         if (on) {
             cv.gradientRect(x, b.y, iw, b.h, [[0, withAlpha(S, 0.08)], [1, withAlpha(S, 0.4)]]);
             cv.fillRect(x, b.y + b.h - 4, iw, 4, S);
@@ -451,18 +460,19 @@ function vbutton(cv, t, b, o) {
 /* A button in the iDrive 7 look, as the kits' buttons (gauges.js button): rounded corners, a light fill and edge, the
  * name in capitals; primary filled in its colour (the selection colour where it has none). */
 function vbutton7(cv, t, b, o, c, s, is, off) {
-    const primary = o.style === 'primary' && !off, S = o.color ? c : t.sel || t.accent, r = Math.min(12, b.h / 2);
+    const primary = o.style === 'primary' && !off, S = o.color ? c : t.sel || t.accent, r = Math.min(6, b.h / 2);
     if (primary) {
         W.halo(cv, b.x, b.y, b.w, b.h, r, S, 0.35, 12);
         cv.roundRect(b.x, b.y, b.w, b.h, r, t.bg);
         W.litUp(cv, b.x + 1, b.y + 1, b.w - 2, b.h - 2, S, 0.2, 0.6);
-        cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1.5, withAlpha(S, 0.9));
+        cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1, withAlpha(S, 0.9));
     } else {
         cv.roundRect(b.x, b.y, b.w, b.h, r, withAlpha('#ffffff', 0.09));
-        cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1.5, withAlpha('#ffffff', off ? 0.1 : 0.2));
+        cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1, withAlpha('#ffffff', off ? 0.1 : 0.2));
     }
     const fg = off ? withAlpha(t.dim, 0.5) : primary ? '#ffffff' : t.text;
-    const label = String(o.text || '').toUpperCase(), hasIcon = !!o.vicon, room = b.w - 32;
+    s = W.big(s);
+    const label = W.up(o.text || ''), hasIcon = !!o.vicon, room = b.w - 32;
     // a name too wide for the button: less letter spacing, then a smaller size
     let sp = 2;
     const w = () => cv.textWidth(label, s, { font: 'bold', spacing: sp }) + (hasIcon ? is + 16 : 0);
@@ -534,10 +544,10 @@ function sheet(cv, t, b, o) {
 const TONES = { red: '#ff4d4d', amber: AMBER, blue: BLUE };
 function note(cv, t, b, o) {
     if (!o.title && !o.text) return;
-    const ts = o.titleSize || Math.round((o.size || 16) * 0.85), sp = 1.6;
+    const ts0 = o.titleSize || Math.round((o.size || 16) * 0.85), ts = W.id7(t) ? W.big(ts0) : ts0, sp = W.id7(t) ? W.sp(1.6) : 1.6;
     // a title in capitals with its letter spacing, cut to w
     const title = (w) => {
-        let s = String(o.title).toUpperCase();
+        let s = W.id7(t) ? W.up(o.title) : String(o.title).toUpperCase();
         const wid = (x) => cv.textWidth(x, ts, { font: 'bold', spacing: sp });
         if (wid(s) <= w) return s;
         while (s.length > 1 && wid(s + '…') > w) s = s.slice(0, -1);
@@ -545,7 +555,7 @@ function note(cv, t, b, o) {
     };
     if (o.bare) {
         cv.roundRect(b.x, b.y + 4, 4, 18, 2, t.sel || t.accent);
-        cv.text(title(b.w - 12), b.x + 12, b.y + 20, 17, t.dim, { font: 'bold', spacing: 2 });
+        cv.text(title(b.w - 12), b.x + 12, b.y + 20, W.id7(t) ? 19 : 17, t.dim, { font: 'bold', spacing: W.sp(2) });
         return;
     }
     const c = TONES[o.tone] || null, r = 12, p = 14;

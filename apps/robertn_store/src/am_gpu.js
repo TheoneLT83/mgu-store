@@ -27,6 +27,8 @@ const measureW = (cv, s, size, font) => cv.textWidth(String(s || ''), size, { fo
 const DRAW = {
     text: (cv, t, b, o) => {
         const c = t[o.color] || o.color || t.text;
+        // (o.sentence: a name written in capitals shown with only its first letter one, as the iDrive 7 look has its parts' names)
+        if (o.sentence && o.text) o = Object.assign({}, o, { text: String(o.text).charAt(0) + String(o.text).slice(1).toLocaleLowerCase() });
         if (!o.wrap && isNum(o.bar)) {
             // a text with a progress bar after it (the Installed page: every update running now)
             const tw = cv.text(W.fit(cv, o.text, b.w, o.size, o.font), b.x, b.y + o.size * 0.8, o.size, c, { font: o.font });

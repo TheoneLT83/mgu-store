@@ -44,7 +44,8 @@ const THEMES = {
 };
 // the Store's iDrive 7 look: M Tricolour, the idrive7-apps' default, with the widgets' iDrive 7 variants
 // (style 'id7': the kit's panels, header tabs, button bar and badges)
-THEMES.idrive7 = Object.assign({}, THEMES.m_tricolour, { name: 'iDrive 7', style: 'id7' });
+// the Store's iDrive 7 look: very dark blue-grey, its panels and cards a step lighter each
+THEMES.idrive7 = Object.assign({}, THEMES.m_tricolour, { name: 'iDrive 7', style: 'id7', bg: '#090d13', panel: '#111721', card: '#161d28' });
 
 function theme(id) { return THEMES[id] || THEMES.m_tricolour; }
 const ids = () => Object.keys(THEMES);

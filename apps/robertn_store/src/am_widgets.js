@@ -100,9 +100,15 @@ function sweep(cv, x, y, w, h, r, c) {
     cv.roundRect(x + 7, y + h * 0.18, 4, h * 0.64, 2, c);
 }
 
+/* The iDrive 7 look's names (tabs, buttons, badges, part titles) as written, with a hint of letter spacing. */
+const up = (s) => String(s);
+const sp = () => 0.3;
+// written as is, a name needs a larger size than in capitals to read as large
+const big = (n) => n * 1.2;
+
 /** Text in capitals with letter spacing, as the iDrive 7 look's tabs, buttons and badges have it. */
 function caps(cv, s, x, y, size, c, opts) {
-    return cv.text(String(s).toUpperCase(), x, y, size, c, Object.assign({ spacing: 2 }, opts || {}));
+    return cv.text(up(s), x, y, size, c, Object.assign({ spacing: sp(2) }, opts || {}));
 }
 
 /** Card background in the app style; sel = highlighted (accent edge, tint and glow). */
@@ -193,8 +199,8 @@ function tabCells(b, o) {
  * part filled in the selection colour with a soft glow, names in capitals. */
 function tabs7(cv, t, b, o) {
     if (o.style === 'chips') return chips7(cv, t, b, o);
-    const items = list(o.items), sz = o.size || Math.round(b.h * 0.34), S = t.sel || t.accent, p = Math.max(3, Math.round(b.h * 0.08));
-    const r = Math.min(12, b.h / 2), cw = (b.w - 2 * p) / Math.max(1, items.length);
+    const items = list(o.items), sz = big(o.size || Math.round(b.h * 0.34)), S = t.sel || t.accent, p = Math.max(3, Math.round(b.h * 0.08));
+    const r = Math.min(6, b.h / 2), cw = (b.w - 2 * p) / Math.max(1, items.length);
     cv.roundRect(b.x, b.y, b.w, b.h, r, withAlpha('#000000', 0.45));
     cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, 1, withAlpha('#ffffff', 0.1));
     items.forEach((s, i) => {
@@ -204,16 +210,16 @@ function tabs7(cv, t, b, o) {
             halo(cv, x + 8, y + h - 3, cw - 16, 2, 1, S, 0.5, 8);
             cv.fillRect(x + 8, y + h - 3, cw - 16, 2, S);
         } else if (i) cv.fillRect(x, y + h * 0.22, 1, h * 0.56, withAlpha('#ffffff', 0.12));
-        cv.text(String(s).toUpperCase(), x + cw / 2, y + h / 2 + sz * 0.36, sz, on ? '#ffffff' : t.dim, { align: 'center', font: 'bold', spacing: 2 });
+        cv.text(up(s), x + cw / 2, y + h / 2 + sz * 0.36, sz, on ? '#ffffff' : t.dim, { align: 'center', font: 'bold', spacing: sp(2) });
     });
 }
 
 /** Tabs as separate rounded chips (style 'chips'), the chosen one filled in the selection colour; a count at a name's end
  * ("All 12") dimmer after it. */
 function chips7(cv, t, b, o) {
-    const items = list(o.items), sz = o.size || Math.round(b.h * 0.34), S = t.sel || t.accent, { gap, cw } = tabCells(b, o), r = 12;
+    const items = list(o.items), sz = big(o.size || Math.round(b.h * 0.34)), S = t.sel || t.accent, { gap, cw } = tabCells(b, o), r = 6;
     items.forEach((s, i) => {
-        const x = b.x + i * (cw + gap), on = i === (o.sel | 0), m = /^(.*\S)\s+(\d+)$/.exec(String(s)), name = (m ? m[1] : String(s)).toUpperCase();
+        const x = b.x + i * (cw + gap), on = i === (o.sel | 0), m = /^(.*\S)\s+(\d+)$/.exec(String(s)), name = up(m ? m[1] : String(s));
         if (on) {
             cv.roundRect(x, b.y, cw, b.h, r, withAlpha('#ffffff', 0.04));
             litUp(cv, x + 1, b.y + 1, cw - 2, b.h - 2, S, 0.04, 0.42);
@@ -221,7 +227,7 @@ function chips7(cv, t, b, o) {
             halo(cv, x + 10, b.y + b.h - 4, cw - 20, 2, 1, S, 0.5, 8);
             cv.fillRect(x + 10, b.y + b.h - 4, cw - 20, 2, S);
         } else { cv.roundRect(x, b.y, cw, b.h, r, withAlpha('#ffffff', 0.04)); cv.strokeRoundRect(x, b.y, cw, b.h, r, 1, withAlpha('#ffffff', 0.14)); }
-        const opt = { font: 'bold', spacing: 1.6 }, nw = cv.textWidth(name, sz, opt), cnt = m ? m[2] : '', cwid = cnt ? cv.textWidth(cnt, sz, { font: 'label' }) + 10 : 0;
+        const opt = { font: 'bold', spacing: sp(1.6) }, nw = cv.textWidth(name, sz, opt), cnt = m ? m[2] : '', cwid = cnt ? cv.textWidth(cnt, sz, { font: 'label' }) + 10 : 0;
         const tx = x + (cw - nw - cwid) / 2;
         cv.text(name, tx, b.y + b.h / 2 + sz * 0.36, sz, '#ffffff', opt);
         if (cnt) cv.text(cnt, tx + nw + 10, b.y + b.h / 2 + sz * 0.36, sz, on ? withAlpha('#ffffff', 0.75) : t.dim, { font: 'label' });
@@ -599,4 +605,4 @@ const TRY = {
     }, { drag: true }),
 };
 
-module.exports = { DRAW, TRY, ICONS, icon, chevron, legend, surface, wrap, fit, shrink, picture, setPicture, tabCells, id7, panel7, caps, litUp, halo, sweep };
+module.exports = { DRAW, TRY, ICONS, icon, chevron, legend, surface, wrap, fit, shrink, picture, setPicture, tabCells, id7, panel7, caps, litUp, halo, sweep, up, sp, big };

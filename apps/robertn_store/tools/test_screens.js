@@ -420,7 +420,7 @@ Object.keys(UNITS).forEach((unit) => {
     const lines = def.opts.cards ? ['M Vitals', 'TheoneLT83 · 2.1.0'] : ['M Vitals', 'TheoneLT83', '2.1.0 · 402 KB'];
     const is = (t, l) => t.str === l || (def.opts.cards && t.str.indexOf(`${l} `) === 0);
     eq(row0.map((t) => lines.find((l) => is(t, l))).filter(Boolean).slice(0, lines.length), lines, `${unit}: title, source, state (not installed first)`);
-    if (def.opts.cards) ok(row0.some((t) => t.str === 'INSTALL'), `${unit}: the state on the card's button (${row0.map((t) => t.str)})`);
+    if (def.opts.cards) ok(row0.some((t) => t.str === 'Install'), `${unit}: the state on the card's button (${row0.map((t) => t.str)})`);
     // the tile's bottom 8 px hold the focus rings (store_frame.js): every line, descenders included, ends above them
     ok(row0.every((t) => t.y + 0.25 * t.size <= top + th - 8),
         `${unit}: the lines clear of the focus rings (${row0.map((t) => Math.round(t.y + 0.25 * t.size))} of ${top + th - 8})`);

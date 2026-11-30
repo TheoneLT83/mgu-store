@@ -52,7 +52,7 @@ function compact(W, H0, look, opts) {
     const low = look === 'id7';
     const headTabs = full && low;
     // the panels: in the full-screen iDrive 7 look plain rounded ones like the cards', else the kit's (with the M stripe)
-    const PANEL = headTabs ? { color: '#15171c', radius: 18 } : { color: 'panelTop', radius: 20 };
+    const PANEL = headTabs ? { color: 'panel', radius: 10 } : { color: 'panelTop', radius: 20 };
     const X = low ? M : M + RAIL + 16;    // the content's left edge
     const R = W - M;                      // its right edge
     const B = low && !headTabs ? H - M - BAR - 12 : H - M; // its bottom
@@ -83,7 +83,8 @@ function compact(W, H0, look, opts) {
     const list = (name, x, y, w, h, extra) => el(name, 'appList', x, y, w, h, Object.assign({ items: '' }, LIST, extra || {}));
     const label = (name, x, y, t) => text(name, x, y, 400, 26, t, 20, 'bold', DIM);
     // a part's name: the full-screen iDrive 7 look marks it with a bar of the selection colour
-    const head = (name, x, y, t) => (headTabs ? [el(name + 'Mark', 'rect', x, y + 3, 4, 20, { color: 'sel', radius: 2 }), label(name, x + 14, y, t)]
+    const head = (name, x, y, t) => (headTabs ? [el(name + 'Mark', 'rect', x, y + 3, 4, 20, { color: 'sel', radius: 2 }),
+        text(name, x + 14, y - 2, 400, 28, t, 22, 'bold', DIM, { sentence: true })]
         : [label(name, x, y, t)]);
 
     // Update all's button, and Restart now beside it while a restart waits (store_ui.js restartNow); shown, it moves shift
@@ -120,7 +121,7 @@ function compact(W, H0, look, opts) {
     // cards 112 px high, 10 apart; Installed's parts named by a tab on the top edge of each part's first card
     const card = (name, y, cols, extra) => el(name, 'appGrid', X - 4, y, LW + 4, B - y, Object.assign({ items: '', cols, tileH: 122, head: 0, gap: 10,
         cards: true, titleSize: 30, subSize: 21, empty: '' }, extra || {}));
-    const panel = (name) => el(name, 'rect', dx, M, DW, B - M, { color: '#15171c', radius: 18 });
+    const panel = (name) => el(name, 'rect', dx, M, DW, B - M, { color: 'panel', radius: 10 });
     const DBTN_H = 64;
     const MSG_Y = B - 2 * DBTN_H - 38 - 100;     // a failure, being offline or the progress: over the buttons
     const NEWS_Y = M + 224;
