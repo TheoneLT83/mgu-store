@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.39
+
+robertnisipeanu/mgu-store's 0.8.35 with this repository's 0.8.38:
+- When the car's clock is behind the time tools were installed (the clock was set back, or reset by a battery disconnect), their "Restart pending" ends with the next start of the head unit instead of showing at every start.
+
 ## 0.8.38
 
 robertnisipeanu/mgu-store's 0.8.34 with this repository's 0.8.37:
