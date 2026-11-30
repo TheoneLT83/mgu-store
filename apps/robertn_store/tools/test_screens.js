@@ -413,7 +413,7 @@ Object.keys(UNITS).forEach((unit) => {
         : k === 'textWidth' ? (str, size) => String(str).length * size * 0.55
             : (x, y, w, h) => shapes.push({ y, h: h === undefined ? 0 : h })) });
     DRAW.appGrid(cv, { text: '#fff', dim: '#888' }, { x: def.x, y: def.y, w: def.w, h: def.h }, Object.assign({}, def.opts, { items }));
-    const th = def.opts.tileH, top = def.y + (def.opts.cards ? def.opts.head : 0);
+    const th = def.opts.tileH, top = def.y;
     // the first row's texts but the letter tiles' letters (a card's: its title, its source with the version, its button)
     const row0 = texts.filter((t) => t.y > top && t.y < top + th && t.str.length > 1);
     // (a card's source line fit to what its button leaves: its start whole)
@@ -846,6 +846,30 @@ eq([f.values.grid.items[0].icon, f.icons], ['key:/run/mgu-updater/icons/doom.png
     none.components = none.components.map((c) => Object.assign({}, c, { pendingReboot: false, nextStart: undefined }));
     const quiet = at('installed', {}, none);
     eq([quiet.values.rsBox.hidden, quiet.values.restartNow.hidden], [true, true], 'Installed: no restart box without a restart to finish');
+    // Installed's parts under their titles: a card's focus box where it is drawn, under its part's title; a card out
+    // of view scrolls (by the pixel) to show it whole; the title is no card
+    const gi = inst.values.grid.items, gr = inst.regions.find((r) => r.key === 'installed.grid'), lay = FULL.layout.id7 || FULL.layout;
+    const gdef = lay.screens.find((x) => x.name === 'installed').components.find((c) => c.name === 'grid').opts;
+    const box = (f, id) => f.items.find((it) => it.box && it.label === f.values.grid.items.find((x) => x.id === id).title);
+    const second = gi.findIndex((x, i) => i > 0 && x.head);
+    eq([gi[0].head, gi[0].count, gi[second].head, gi[second].count, gr.step], ['Needs attention', 5, 'Up to date', 4, 1], 'Installed: two parts, their counts');
+    eq([box(inst, gi[0].id).y, box(inst, gi[second].id).y], [gr.y + gdef.titleH, gr.y + 2 * gdef.titleH + (second / 2) * gdef.tileH],
+        'Installed: each part\'s cards under its title');
+    ok(hit(inst.items, box(inst, gi[0].id).x + 5, gr.y + 5) < 0 || inst.items[hit(inst.items, box(inst, gi[0].id).x + 5, gr.y + 5)].box !== gr.box,
+        'Installed: the title is not a card');
+    const last = box(inst, gi[gi.length - 1].id);
+    ok(last.reveal && last.reveal.top > 0, 'Installed: the last card out of view scrolls in');
+    const down = frame(fixture.model(fixture.screens().find((x) => x[0] === 'installed')[1]), { textScale: 1, focus: -1,
+        scroll: { 'installed.grid': last.reveal.top }, layout: FULL.layout });
+    const l2 = box(down, gi[gi.length - 1].id);
+    ok(!l2.reveal && Math.abs(l2.y + l2.h + gdef.gap - (gr.y + gr.h)) < 1e-6, `Installed: scrolled, the last card whole at the bottom (${l2.y + l2.h} of ${gr.y + gr.h})`);
+}
+
+// history loading: its bars, drawn again while they show (moving); loaded: its rows, still
+for (const u of Object.keys(UNITS)) {
+    const fr = (name) => frame(fixture.model(fixture.screens().find((x) => x[0] === name)[1]), { textScale: 1, focus: -1, scroll: {}, layout: UNITS[u].layout });
+    const ld = fr('app-history-loading');
+    eq([ld.values.history.loading, ld.moving, fr('app-update').moving], [true, true, false], `${u}: the history's bars move while it loads`);
 }
 
 console.log(`screens: ${fixture.screens().length} screens in ${Object.keys(UNITS).length} boxes, ${checks} checks pass`);

@@ -131,9 +131,31 @@ function appIconEl(cv, t, b, o) {
 const gridItems = (o) => (Array.isArray(o.items) ? o.items
     : lines(o.items).map((l, i) => ({ id: `item${i}`, title: l[0], sub: l[1] || '', vicon: l[2] || '', colors: l[3] ? `${l[3]},${l[4] || l[3]}` : '' })));
 function gridView(b, o) {
-    const cols = Math.max(1, o.cols | 0 || 5), th = o.tileH || 274, all = gridItems(o), rows = Math.ceil(all.length / cols);
-    const shown = b.h / th, max = Math.max(0, rows - shown), top = Math.max(0, Math.min(max, +o.top || 0));
-    return { cols, th, tw: b.w / cols, all, rows, shown, max, top, first: Math.floor(top), end: Math.min(rows, Math.ceil(top + shown)) };
+    const cols = Math.max(1, o.cols | 0 || 5), th = o.tileH || 274, all = gridItems(o), n = Math.ceil(all.length / cols);
+    // cards with o.titleH: a part's title over the row its first card starts (item.head), that many px high; the grid
+    // then scrolls by the pixel (step 1), else by the row (step th). tops: each row's top under its title, from the first's
+    const ht = o.cards && o.titleH > 0 ? o.titleH : 0, step = ht ? 1 : th, tops = [];
+    let h = 0;
+    for (let r = 0; r < n; r++) {
+        if (ht && all[r * cols].head) h += ht;
+        tops.push(h);
+        h += th;
+    }
+    const rows = h / step, shown = b.h / step, max = Math.max(0, rows - shown), top = Math.max(0, Math.min(max, +o.top || 0));
+    const px = top * step;
+    let first = 0, end = 0;
+    while (first < n && tops[first] + th <= px) first++;
+    end = first;
+    while (end < n && tops[end] - (ht && all[end * cols].head ? ht : 0) < px + b.h) end++;
+    // y(r): row r's top on screen; at(r): the scroll top that shows row r's cell whole, nearest to now (top when it shows)
+    const y = (r) => b.y + tops[r] - px;
+    const at = (r) => {
+        const t0 = tops[r] - (ht && all[r * cols].head ? ht : 0), t1 = tops[r] + th - b.h;
+        return Math.max(0, Math.min(max, (px > t0 ? t0 : px < t1 ? t1 : px) / step));
+    };
+    return { cols, th, tw: b.w / cols, all, n, rows, shown, max, top, first, end, step, ht, y, at,
+        // row(py): the row whose cell (not its title) is at py on screen, -1 none
+        row: (py) => { const v = py - b.y + px; let r = 0; while (r + 1 < n && tops[r + 1] <= v) r++; return n && v >= tops[r] && v < tops[r] + th ? r : -1; } };
 }
 /** The ids of the tiles on screen (the app decodes only their icons). */
 function visibleIds(b, o) {
@@ -192,26 +214,31 @@ function cardButton(cv, t, it, xr, cy, h, maxW) {
 }
 /* The cards mode (o.cards, the full-screen iDrive 7 look): each a rounded card - its icon, its name, a line under it and a
  * third (item.state, in item.stateColor) where it has one, its state's button on the right (item.btn: { text, kind }); a
- * picked one (item.selected) outlined in the selection colour; one downloading a bar along its bottom. o.head px over each
- * row's cards hold a part's heading (item.head, item.headColor: the part's first card); items with blank fill a row. */
+ * picked one (item.selected) outlined in the selection colour; one downloading a bar along its bottom. A part's title
+ * (item.head, its card count item.count, on the part's first card) over its row, o.titleH px high (gridView); items with
+ * blank fill a row. */
 /* A card's size in its cell (o.gap px under it; the last column clear of the scroll bar). */
 function cardBox(g, o, col) {
-    return { w: g.tw - 12 - (col === g.cols - 1 ? 14 : 0), h: g.th - (o.head || 0) - (o.gap == null ? 6 : o.gap) };
+    return { w: g.tw - 12 - (col === g.cols - 1 ? 14 : 0), h: g.th - (o.gap == null ? 6 : o.gap) };
+}
+// a part's title: a mark in the selection colour, the name, its count in a small box; y its band's top, h its height
+function partTitle(cv, t, x, y, h, name, count, S) {
+    const ts = Math.round(h * 0.7), cy = y + h / 2 - 1, opt = { font: 'bold' };
+    cv.roundRect(x, cy - ts * 0.42, 4, ts * 0.84, 2, S);
+    cv.text(name, x + 14, cy + ts * 0.36, ts, t.text, opt);
+    if (count == null || count === '') return;
+    const cs = Math.round(ts * 0.76), c = String(count), bw = Math.max(h * 0.9, cv.textWidth(c, cs, opt) + 16), bx = x + 14 + cv.textWidth(name, ts, opt) + 12;
+    cv.roundRect(bx, cy - h * 0.35, bw, h * 0.7, 6, '#222832');
+    cv.text(c, bx + bw / 2, cy + cs * 0.36, cs, '#c8ccd2', Object.assign({ align: 'center' }, opt));
 }
 function cardGrid(cv, t, b, o, g) {
-    const head = o.head || 0, ts = o.titleSize || 22, ss = o.subSize || 15, S = t.sel || t.accent;
-    cv.clip(b.x, b.y - (head ? 0 : 12), b.w, b.h + (head ? 0 : 12));      // (room for a first row's part tab)
-    let headTab = null;
+    const ts = o.titleSize || 22, ss = o.subSize || 15, S = t.sel || t.accent;
+    cv.clip(b.x, b.y, b.w, b.h);
     g.all.slice(g.first * g.cols, g.end * g.cols).forEach((a, i) => {
-        const col = i % g.cols, x = b.x + col * g.tw + 4, y = b.y + (g.first + Math.floor(i / g.cols) - g.top) * g.th;
-        if (a.head && !head) headTab = { a, x, y };          // over the card: drawn after it
-        else if (a.head) {
-            const hs = Math.min(18, Math.max(15, head - 12)), hc = C(t, a.headColor, t.dim);
-            cv.roundRect(x, y + head - hs - 9, 4, hs + 2, 2, a.headColor ? hc : S);
-            cv.text(W.up(a.head), x + 12, y + head - 9, hs, hc, { font: 'bold', spacing: W.sp(2) });
-        }
+        const col = i % g.cols, x = b.x + col * g.tw + 4, y = g.y(g.first + Math.floor(i / g.cols));
+        if (a.head && g.ht) partTitle(cv, t, x, y - g.ht, g.ht - 6, String(a.head), a.count, S);
         if (a.blank) return;
-        const { w, h } = cardBox(g, o, col), cy0 = y + head, cy = cy0 + h / 2;
+        const { w, h } = cardBox(g, o, col), cy0 = y, cy = cy0 + h / 2;
         cv.roundRect(x, cy0, w, h, 8, t.card || '#16191f');
         if (a.selected) W.sweep(cv, x, cy0, w, h, 8, S);
         else cv.strokeRoundRect(x, cy0, w, h, 8, 1, withAlpha('#ffffff', 0.08));
@@ -228,15 +255,6 @@ function cardGrid(cv, t, b, o, g) {
         if (typeof a.progress === 'number' && a.progress >= 0) {
             cv.roundRect(x + 14, cy0 + h - 5, w - 28, 4, 2, withAlpha('#ffffff', 0.1));
             cv.roundRect(x + 14, cy0 + h - 5, Math.max(4, (w - 28) * Math.min(1, a.progress)), 4, 2, BLUE);
-        }
-        // a part's name with no room over its row (head 0): a tab on the top edge of its first card
-        if (headTab) {
-            const hc = C(t, headTab.a.headColor, S), hs = 16, opt = { font: 'bold', spacing: W.sp(1.6) };
-            const label = W.up(headTab.a.head), tw = cv.textWidth(label, hs, opt) + 24;
-            cv.roundRect(headTab.x + 18, headTab.y - 11, tw, 22, 11, mix('#15171c', hc, 0.35));
-            cv.strokeRoundRect(headTab.x + 18, headTab.y - 11, tw, 22, 11, 1.5, hc);
-            cv.text(label, headTab.x + 30, headTab.y + 5, hs, '#ffffff', opt);
-            headTab = null;
         }
     });
     cv.noclip();
@@ -261,7 +279,7 @@ function appGrid(cv, t, b, o) {
     const s = Math.floor(Math.min(g.th * (o.iconK || 0.5), g.th - 8 - top - gap[0] - gap[1] - (src ? gap[2] : 0) - ss * (src ? 0.25 : 1.65)));
     cv.clip(b.x, b.y, b.w, b.h);
     g.all.slice(g.first * g.cols, g.end * g.cols).forEach((a, i) => {
-        const x = b.x + (i % g.cols) * g.tw, y = b.y + (g.first + Math.floor(i / g.cols) - g.top) * g.th;
+        const x = b.x + (i % g.cols) * g.tw, y = g.y(g.first + Math.floor(i / g.cols));
         if (W.id7(t)) {
             // a card under the tile (a little in from its cell, the scroll bar's room on the right)
             const cx0 = x + 6, cw0 = g.tw - 12 - (i % g.cols === g.cols - 1 ? 12 : 0), ch0 = g.th - 10;
@@ -313,6 +331,25 @@ function rightBoxes(b, it, cv, c) {
     });
 }
 // (the Store: o.titleSize, o.subSize and o.ctlK size a smaller row's texts and controls; the defaults are the design's)
+/* What is loading (o.loading): grey bars where its lines will be, a light passing over them left to right (SHIMMER_MS a
+ * pass; the Store draws frames while one shows: store_frame.js moving). bars: [x, y, w, h] each. */
+const SHIMMER_MS = 1400;
+function shimmer(cv, b, bars) {
+    const base = withAlpha('#ffffff', 0.08), hi = withAlpha('#ffffff', 0.2), band = Math.max(160, b.w * 0.3);
+    const cx = b.x - band + ((Date.now() % SHIMMER_MS) / SHIMMER_MS) * (b.w + 2 * band);
+    for (const [x, y, w, h] of bars) cv.rampRect(x, y, w, h, Math.min(6, h / 2), [base, base, hi, base, base], cx - band, 2 * band);
+}
+// a list's rows as bars: a title, a line under it, every other one a chip on the right; dividers between them
+function listBars(cv, b, rh, q) {
+    const bars = [], n = Math.max(1, Math.min(4, Math.floor(b.h / rh) || 1)), k = rh / 108, widths = [0.42, 0.48, 0.36, 0.32];
+    for (let i = 0; i < n; i++) {
+        const y = b.y + i * rh + rh * 0.24;
+        bars.push([b.x + 28 * q, y, (b.w - 56 * q) * widths[i], 26 * k], [b.x + 28 * q, y + 40 * k, 120 * k, 14 * k]);
+        if (i < 2) bars.push([b.x + b.w - 28 * q - 130 * k, y - 2 * k, 130 * k, 50 * k]);
+        if (i < n - 1) cv.fillRect(b.x, b.y + (i + 1) * rh - 1, b.w, 1, withAlpha('#ffffff', 0.06));
+    }
+    return bars;
+}
 function appList(cv, t, b, o) {
     const v = listView(b, o), gap = Math.round(v.rh * 0.13), q = o.ctlK || 1, ts = o.titleSize || 40, ss = o.subSize || 30;
     cv.clip(b.x, b.y, b.w, b.h);
@@ -348,7 +385,8 @@ function appList(cv, t, b, o) {
         }
     });
     cv.noclip();
-    if (!v.all.length && o.empty) mid(cv, o.empty, b.x + b.w / 2, b.y + b.h / 2, 36, t.dim, { align: 'center' });
+    if (!v.all.length && o.loading) shimmer(cv, b, listBars(cv, b, v.rh, q));
+    else if (!v.all.length && o.empty) mid(cv, o.empty, b.x + b.w / 2, b.y + b.h / 2, 36, t.dim, { align: 'center' });
     // o.scrollbar: while it holds more rows than show, a thin bar at its right edge says where the rows shown are
     if ((o.scrollbar || W.id7(t)) && v.max > 0) {
         const bw = Math.max(4, Math.round(6 * (o.ctlK || 1))), bx = b.x + b.w - bw, th = Math.max(bw * 4, b.h * v.n / v.all.length);
@@ -571,6 +609,11 @@ function note(cv, t, b, o) {
     if (o.title) { cv.text(title(tw), bx.x + p, y + ts * 0.8 + (o.titleRoom ? 6 : 0), ts, c || BLUE, { font: 'bold', spacing: sp }); y += ts + 12 + (o.titleRoom ? 12 : 0); }
     const size = o.size || 16, lh = size * 1.25, colour = c ? mix(c, '#ffffff', 0.55) : t.text;
     let room = Math.floor((bx.y + bx.h - p - y + size * 0.3) / lh);
+    if (o.loading) {
+        const bars = [0.92, 0.7, 0.84, 0.5].slice(0, Math.max(1, room)).map((k, i) => [bx.x + p, y + i * lh + size * 0.15, (bx.w - 2 * p) * k, size * 0.7]);
+        shimmer(cv, bx, bars);
+        return;
+    }
     // each line of the text its own paragraph
     for (const para of String(o.text).split('\n').filter((l) => l.trim())) {
         if (room < 1) break;
@@ -596,13 +639,13 @@ function scroller(view, rowSize) {
         o.top = nt;
     }, { drag: true });
 }
-const gridTry = scroller(gridView, (v) => v.th);
+const gridTry = scroller(gridView, (v) => v.step);
 gridTry.up = (cv, b, o, p) => {
     const d = drag, g = gridView(b, o);
     drag = null;
     if (!d || d.moved) return false;
-    const col = Math.floor((p.x - b.x) / g.tw), row = Math.floor((p.y - b.y) / g.th + g.top), it = g.all[row * g.cols + col];
-    if (!it || col < 0 || col >= g.cols) return false;
+    const col = Math.floor((p.x - b.x) / g.tw), row = g.row(p.y), it = row < 0 ? null : g.all[row * g.cols + col];
+    if (!it || it.blank || col < 0 || col >= g.cols) return false;
     tapped(o, it.id, 'tile');
 };
 const listTry = scroller(listView, (v) => v.rh);

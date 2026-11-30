@@ -293,7 +293,7 @@ function storePanel(m, list, busy) {
     const v = appView(m, { name: 'app', id: c.id }), mine = busy && busy.id === c.id;
     const h = m.history && m.history.id === c.id ? m.history : null, top = h && h.items.length ? h.items[0] : null;
     // a source's changes (rev: commits, newest first): the newest few, with the newest one's date; a release's: its notes
-    const news = !top ? { title: tr("What's new"), text: !h || h.status === 'loading' ? tr("Loading history") : h.status === 'offline'
+    const news = !top ? { title: tr("What's new"), loading: !h || h.status === 'loading', text: !h || h.status === 'loading' ? tr("Loading history") : h.status === 'offline'
         ? tr("History needs internet") : tr("No history") }
         : top.rev ? { title: [tr("What's new"), top.date].filter(Boolean).join(' · '), text: h.items.slice(0, 5).map((it) => `- ${it.title}`).join('\n') }
             : { title: `${tr("What's new")} · ${top.title}`, text: String(top.text || '').split('\n').map((l) => l.replace(/^\s*[-*] /, '- ')).filter((l) => l.trim()).join('\n') };
@@ -420,19 +420,19 @@ function installedView(m) {
 function installedCards(m, all, busy, name, updates) {
     const need = all.filter((c) => pending(c, busy)), ok = all.filter((c) => !pending(c, busy));
     const items = [];
-    const part = (list, head, color) => {
+    const part = (list, head) => {
         list.forEach((c, i) => {
             const s = tileState(c, busy);
             items.push(Object.assign(iconOf(c), { id: c.id, title: c.title, act: { do: 'open', page: pageOf(c) },
                 // an update's versions, also while it waits in the queue or runs
                 src: [name(c), c.status === 'update' && c.installed !== target(c) ? `${c.installed} > ${target(c)}` : c.installed, isTool(c) ? tr("Tool") : ''].filter(Boolean).join(' · '),
                 btn: s.sub === tr("Installed") ? { kind: 'plain', text: tr("Up to date") } : cardButton(c, busy),
-                progress: busy && busy.id === c.id ? s.progress : -1, head: i === 0 ? `${head} · ${list.length}` : '', headColor: color }));
+                progress: busy && busy.id === c.id ? s.progress : -1, head: i === 0 ? head : '', count: i === 0 ? list.length : '' }));
         });
         if (items.length % 2) items.push({ id: `blank${items.length}`, blank: true });
     };
-    part(need, tr("Needs attention"), AMBER);
-    part(ok, tr("Up to date"), '');
+    part(need, tr("Needs attention"));
+    part(ok, tr("Up to date"));
     // in the order the updater takes them (mgu-updater next()): the one running, the rest, then the updater's own
     // update (it restarts the updater), then the Store's (it closes the Store)
     const lastOf = (c) => (busy && busy.id === c.id ? 0 : c.id === 'mgu-updater' ? 2 : c.id === 'robertn_store' ? 3 : 1);
@@ -559,7 +559,7 @@ function historyView(m, c) {
     const h = m.history && m.history.id === c.id ? m.history : null;
     const empty = !h || h.status === 'loading' ? 'Loading history' : h.status === 'offline' ? 'History needs internet'
         : h.status === 'error' ? 'History not available' : 'No history';
-    return { empty, items: (h ? h.items : []).map((it, i) => ({ id: `h${i}`, plain: true,
+    return { empty, loading: !h || h.status === 'loading', items: (h ? h.items : []).map((it, i) => ({ id: `h${i}`, plain: true,
         title: it.rev ? it.title : `Version ${it.title}`,
         sub: it.rev ? it.date : it.text || '',
         subColor: DIM, right: it.new ? 'chip:New' : '', chipColor: BLUE })) };

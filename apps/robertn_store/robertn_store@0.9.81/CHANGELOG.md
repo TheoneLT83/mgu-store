@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The iDrive 7 look matches the apps': lit tabs and choices, the picked card swept in the selection colour, thin edges
+  and small corners, names as written, line icons for tools, buttons with the labels' letter spacing.
+- Installed (full screen): each part under its own title with its count (Needs attention 5, Up to date 4).
+- Loading history: grey bars where its lines will be, a light passing over them, in place of the words.
+- A touch on a button or card lights it while held; on letting go, or a push of the controller, a ring spreads from it
+  and fades.
+- Dragging a card list: its scroll bar stays as drawn.
+
 ## 0.9.81
 
 robertnisipeanu/mgu-store's 0.9.46 and part of its 0.9.47 with this repository's 0.9.80: Add source takes a catalog

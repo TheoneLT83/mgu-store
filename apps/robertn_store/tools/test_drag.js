@@ -25,13 +25,15 @@ const { frame, dragOf, dragFrame, placement } = require(path.join(HERE, 'src', '
 const fixture = require('./fixture.js');
 
 const UNITS = [{ name: 'id7', w: 1796, h: 632 }, { name: 'id8', w: 2880, h: 764 }];
+// the full-screen iDrive 7 look: Installed's cards under their parts' titles, scrolled by the pixel
+const FULL = { name: 'id7full', w: 1836, h: 720, full: true };
 const SOFT = 0.02;
 
 function session(file, unit, send) {
     return new Promise((resolve) => {
         const gpu = new RenderClient('robertn_store', { warn() {}, info() {} }, { file, kit, mode: 'embed' });
         gpu.on('ready', () => {
-            const p = placement(unit.w, unit.h);
+            const p = placement(unit.w, unit.h, unit.full);
             gpu.place({ x: 0, y: 0, w: unit.w, h: unit.h, scale: p.scale, ox: p.ox, oy: p.oy });
             send(gpu, p);
             gpu.close();
@@ -53,23 +55,29 @@ async function main() {
         many.components.push(Object.assign({}, many.components[3], { id: `x${i}`, title: `Extra ${i}`, installed: '1.0.0', status: 'installed' }));
     }
     const jobs = [];
-    for (const [tab, key] of [['store', 'store.grid'], ['installed', 'installed.apps'], ['settings', 'settings.access']]) {
-        const m = fixture.model({ tab }, many);
-        for (const unit of UNITS) {
-            const p = placement(unit.w, unit.h);
+    for (const [tab, key, units] of [['store', 'store.grid'], ['installed', 'installed.apps'], ['settings', 'settings.access'],
+        ['installed', 'installed.grid', [FULL]]]) {
+        // (cards: as the Store's model has them in the full-screen layout, store_drawn.js)
+        const m = fixture.model(units ? { tab, cards: true } : { tab }, many);
+        for (const unit of units || UNITS) {
+            const p = placement(unit.w, unit.h, unit.full);
             const d = dragOf(m, { textScale: p.scale, scroll: {}, layout: p.layout }, key);
             if (!d) {
                 throw new Error(`${unit.name}: no ${key} on the screen`);
             }
-            for (const top of [Math.min(1.5, d.max), Math.min(1.37, d.max * 0.6)].map((t) => Math.round(t * d.step) / d.step)) {
+            // (rows: 1.5 and 1.37 of them; pixels: half and 0.37 of the way, whole pixels)
+            const tops = d.step === 1 ? [d.max * 0.5, d.max * 0.37] : [Math.min(1.5, d.max), Math.min(1.37, d.max * 0.6)];
+            for (const top of tops.map((t) => Math.round(t * d.step) / d.step)) {
                 const base = `${unit.name}-${key}-${top.toFixed(3)}`;
                 await session(path.join(out, `${base}-whole.bin`), unit, (gpu) =>
                     gpu.frame(frame(m, { textScale: p.scale, focus: -1, scroll: { [key]: top }, layout: p.layout }).rec));
                 await session(path.join(out, `${base}-drag.bin`), unit, (gpu) => {
-                    const n = Math.min(d.rows, Math.ceil(d.shown) + 3);
+                    // the rows from the first (by the pixel: from a few px over top, as store_drawn.js takes them round it)
+                    const from = d.step === 1 ? Math.max(0, Math.floor(top) - 40) : 0;
+                    const n = Math.min(d.rows - from, Math.ceil(d.shown) + (d.step === 1 ? 80 : 3));
                     const baseL = kit.makeLayer(d.rec.w, d.rec.h, (r) => r.append(d.rec), p.scale);
-                    const rowsL = kit.makeLayer(d.box.w, n * d.step, (r) => r.append(d.draw(0, n)), p.scale);
-                    gpu.frame(dragFrame(d, baseL, rowsL, 0, top, p.scale));
+                    const rowsL = kit.makeLayer(d.box.w, n * d.step, (r) => r.append(d.draw(from, n)), p.scale);
+                    gpu.frame(dragFrame(d, baseL, rowsL, from, top, p.scale));
                 });
                 jobs.push(base);
             }
@@ -85,8 +93,8 @@ async function main() {
     const near = (a, i, c, j) => Math.abs(a[i] - c[j]) <= 8 && Math.abs(a[i + 1] - c[j + 1]) <= 8 && Math.abs(a[i + 2] - c[j + 2]) <= 8;
     let bad = 0;
     jobs.forEach((b) => {
-        const unit = UNITS.find((u) => b.startsWith(u.name));
-        const exact = placement(unit.w, unit.h).scale === 1;
+        const unit = UNITS.concat(FULL).find((u) => b.startsWith(`${u.name}-`));
+        const exact = placement(unit.w, unit.h, unit.full).scale === 1;
         const a = pixels(path.join(out, `${b}-whole.pam`)), c = pixels(path.join(out, `${b}-drag.pam`));
         const w = unit.w, h = a.length / 4 / w;
         let diff = 0;

@@ -118,8 +118,8 @@ function compact(W, H0, look, opts) {
     const DW = 560;                       // the panel's width
     const dx = R - DW;                    // its left edge
     const LW = dx - 20 - X;               // the cards' width
-    // cards 112 px high, 10 apart; Installed's parts named by a tab on the top edge of each part's first card
-    const card = (name, y, cols, extra) => el(name, 'appGrid', X - 4, y, LW + 4, B - y, Object.assign({ items: '', cols, tileH: 122, head: 0, gap: 10,
+    // cards 112 px high, 10 apart; Installed's parts each under a title 44 px high
+    const card = (name, y, cols, extra) => el(name, 'appGrid', X - 4, y, LW + 4, B - y, Object.assign({ items: '', cols, tileH: 122, titleH: 44, gap: 10,
         cards: true, titleSize: 30, subSize: 21, empty: '' }, extra || {}));
     const panel = (name) => el(name, 'rect', dx, M, DW, B - M, { color: 'panel', radius: 10 });
     const DBTN_H = 64;

@@ -1121,15 +1121,17 @@ function runDrawn() {
         eq(!!g, true, 'a grid that scrolls');
         const n0 = frames.length, x0 = g.x + 40, y0 = g.y + g.h - 20;
         gpu.emit('touch', 'down', x0, y0);
+        eq([frames.length - n0, drawn.pressed && drawn.pressed.i], [1, drawn.touch.item], 'the tile touched lit: a frame');
         [30, 80, 160, 400].forEach((dy) => gpu.emit('touch', 'move', x0, y0 - dy));
-        const moves = frames.slice(n0);
+        eq(drawn.pressed, null, 'a drag: no press');
+        const moves = frames.slice(n0 + 1);
         eq([moves.length, moves.every((f) => !!f.layersUsed && f.layersUsed.size === 2)], [4, true], 'a frame of two layers each move');
         eq(drawn.scroll[g.key] > 1, true, 'the rows scrolled');
         const layers = [...moves[0].layersUsed].sort();
         const d0 = dropped.length;
         gpu.emit('touch', 'up', x0, y0 - 400);
         const top = drawn.scroll[g.key], first = drawn.items.find((i) => i.label === 'Gauges');      // the first tile (not installed first)
-        eq([frames.length - n0, dropped.length - d0, Math.round(first.y)], [4, 0, Math.round(g.y - top * g.step)],
+        eq([frames.length - n0, dropped.length - d0, Math.round(first.y)], [5, 0, Math.round(g.y - top * g.step)],
             'the release: no frame built, the layers kept, items where the rows came to rest');
         gpu.emit('touch', 'down', x0, y0);
         gpu.emit('touch', 'move', x0, y0 + 60);
@@ -1169,7 +1171,7 @@ function runDrawn() {
         const n1 = frames.length;
         gpu.emit('touch', 'down', x0, g.y + 20);
         [40, 80, 120].forEach((dy) => gpu.emit('touch', 'move', x0, g.y + 20 + dy));
-        eq(frames.length - n1, 0, 'no drag frames where the rows cannot move');
+        eq(frames.length - n1, 2, 'no drag frames where the rows cannot move: the tile lit, then not');
         gpu.emit('touch', 'up', x0, g.y + 140);
         // the renderer's connection lost mid-drag: the gesture ends with it
         gpu.emit('touch', 'down', x0, y0);
@@ -1202,13 +1204,24 @@ function runDrawn() {
         gpu.emit('touch', 'move', x0, y0 - 40);
         app._client.emit('state', app._st);
         gpu.emit('touch', 'up', x0, y0 - 40);
-        eq([frames.length - n8, [...(frames[frames.length - 1].layersUsed || [])].sort(), dropped.length - d3], [1, ahead, 0],
-            'an unchanged state during a drag: one drag frame, the layers kept');
+        eq([frames.length - n8, [...(frames[frames.length - 1].layersUsed || [])].sort(), dropped.length - d3], [2, ahead, 0],
+            'an unchanged state during a drag: the tile lit, one drag frame, the layers kept');
         // hidden: the kept layers dropped at once
         const d2 = dropped.length;
         drawn.suspend(true);
         eq(dropped.slice(d2).sort(), ahead, 'hidden: the drag\'s layers dropped');
         drawn.suspend(false);
+        // a tap on a filter (the page stays): lit while held, a ring as it lets go, then the page without either
+        const fi = drawn.items.findIndex((i) => i.label === 'Apps'), fb = drawn.items[fi];
+        gpu.emit('touch', 'down', fb.x + 5, fb.y + 5);
+        eq(drawn.pressed && drawn.pressed.i, fi, 'a tap: the item lit');
+        gpu.emit('touch', 'up', fb.x + 5, fb.y + 5);
+        eq(drawn.pressed && drawn.pressed.up > 0, true, 'let go: its ring');
+        return tick(600).then(() => {
+        eq([drawn.pressed, drawn.pressTimer], [null, null], 'the ring over: no press, no more frames');
+        const clean = Array.from(require(path.join(SRC, 'store_frame.js')).frame(drawn._model(), { textScale: drawn.scale,
+            focus: drawn.focus, scroll: Object.assign({}, drawn.scroll), layout: drawn.layout }).rec.words());
+        eq(Array.from(frames[frames.length - 1].words()), clean, 'the last frame without it');
         // BACK (the HMI's focus back on the page below) ends a touch on the page left
         drawn.push({ name: 'app', id: 'doom' });
         gpu.emit('touch', 'down', 300, 300);
@@ -1218,6 +1231,9 @@ function runDrawn() {
         // same as a build of it now (no drag frame of the page before)
         const whole = () => Array.from(require(path.join(SRC, 'store_frame.js')).frame(drawn._model(), { textScale: drawn.scale,
             focus: drawn.focus, scroll: Object.assign({}, drawn.scroll), layout: drawn.layout }).rec.words());
+        // (the clock held: the page's loading bars drawn the same each time)
+        const now5 = Date.now, t5 = now5();
+        Date.now = () => t5;
         gpu.emit('touch', 'down', x0, y0);
         gpu.emit('touch', 'move', x0, y0 - 40);
         gpu.waiting = true;
@@ -1231,6 +1247,7 @@ function runDrawn() {
         const shown = frames[frames.length - 1];
         eq([frames.length - n5, drawn.touch, !shown.layersUsed || !shown.layersUsed.size, Array.from(shown.words())],
             [1, null, true, whole()], 'the new page whole at the TICK; the drag ended with the page');
+        Date.now = now5;
         gpu.emit('touch', 'up', x0, y0 - 120);
         drawn.pop();
         // a new page with a picture not decoded yet: its first frame waits for it
@@ -1238,16 +1255,20 @@ function runDrawn() {
         const extra = Array.from({ length: 30 }, (_, i) => comp({ id: `x${i}`, title: `Extra ${i}`, version: '1.0.0', installed: null, status: 'available' }));
         app._client.emit('state', Object.assign({}, st, { components: st.components.concat(extra, [comp({ id: 'pictured', title: 'Pictured',
             version: '1.0.0', installed: null, status: 'available', icon: pic })]) }));
-        const n6 = frames.length;
+        const n6 = frames.length, now = Date.now;
+        // (its history loading: its bars' light drawn again as it moves; the clock held, every frame the same)
+        Date.now = () => 1e12;
         drawn.push({ name: 'app', id: 'pictured' });
         eq(frames.length, n6, 'held while its picture is decoded');
         return tick(150).then(() => {
-            const f = frames[frames.length - 1];
-            eq([frames.length - n6, f.images && f.images.size > 0, Array.from(f.words())], [1, true, whole()],
+            const f = frames[n6];
+            eq([frames.length - n6 >= 1, f.images && f.images.size > 0, Array.from(f.words())], [true, true, whole()],
                 'then shown whole, with its picture');
+            Date.now = now;
             drawn.pop();
             drawn.scroll = {};
             app._client.emit('state', st);
+        });
         });
     }).then(() => {
         // focus moves with the HMI's

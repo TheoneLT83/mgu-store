@@ -133,16 +133,17 @@ function itemsOf(st, page, look) {
         } else if (c.gpu === 'appGrid') {
             const g = gridView(b, o);
             const key = `${st.name}.${c.name}`;
-            regions.push({ key, x: b.x, y: b.y, w: b.w, h: b.h, step: g.th, max: g.max });
+            regions.push({ key, x: b.x, y: b.y, w: b.w, h: b.h, step: g.step, max: g.max });
             g.all.forEach((it, k) => {
                 const row = Math.floor(k / g.cols);
                 const col = k % g.cols, card = o.cards && cardBox(g, o, col);
-                // a card: its own box (under its row's heading place); a tile: its cell
-                const item = card ? { x: b.x + col * g.tw + 4, y: b.y + (row - g.top) * g.th + (o.head || 0), w: card.w, h: card.h, r: 14,
+                // a card: its own box; a tile: its cell
+                const item = card ? { x: b.x + col * g.tw + 4, y: g.y(row), w: card.w, h: card.h, r: 14, pr: 8,
                     label: it.title, act: it.act, box: b }
-                    : { x: b.x + col * g.tw + 8, y: b.y + (row - g.top) * g.th, w: g.tw - 16, h: g.th - 8, r: 24, label: it.title, act: it.act, box: b };
-                if (row < g.top || row + 1 > g.top + g.shown + EPS) {
-                    item.reveal = { key, top: row < g.top ? row : row + 1 - g.shown };
+                    : { x: b.x + col * g.tw + 8, y: g.y(row), w: g.tw - 16, h: g.th - 8, r: 24, label: it.title, act: it.act, box: b };
+                const top = g.at(row);
+                if (Math.abs(top - g.top) > EPS) {
+                    item.reveal = { key, top };
                 }
                 items.push(item);
             });
@@ -262,7 +263,7 @@ function dragOf(m, opts, key) {
     if (g.max <= 0) {
         return null;
     }
-    const step = grid ? g.th : g.rh;
+    const step = grid ? g.step : g.rh;
     const ro = recordOpts(layout, o.textScale);
     const without = Object.assign({}, st, { components: st.components.map((x) => (x === c
         ? Object.assign({}, c, { opts: Object.assign({}, c.opts, { hidden: true }) }) : x)) });
@@ -288,8 +289,10 @@ function dragFrame(d, baseLayer, rowsLayer, from, top, textScale) {
     r.blit(rowsLayer, b.x, b.y + (from - top) * d.step);
     r.noclip();
     if (d.bar && d.max > 0) {
-        const h = b.h * d.shown / d.rows;
-        r.roundRect(b.x + b.w - 6, b.y + (b.h - h) * top / d.max, 6, h, 3, d.bar);
+        // as the grid draws its own (am_store_widgets.js appGrid): the track, the thumb on it
+        const h = Math.max(36, b.h * d.shown / d.rows), bw = 8;
+        r.roundRect(b.x + b.w - bw, b.y, bw, b.h, bw / 2, withAlpha('#ffffff', 0.1));
+        r.roundRect(b.x + b.w - bw, b.y + (b.h - h) * top / d.max, bw, h, bw / 2, withAlpha('#ffffff', 0.6));
     }
     return r;
 }
@@ -331,7 +334,26 @@ function frame(m, opts) {
             rec.strokeRoundRect(f.x - 5, f.y - 5, f.w + 10, f.h + 10, r + 5, 2.5, '#ffffff');
         } else rec.strokeRoundRect(f.x - 8, f.y - 8, f.w + 16, f.h + 16, f.r + 8, 5, FOCUS);
     }
-    return { screen: l.screen, rec, items: l.items, regions: l.regions, icons: l.icons, values: l.values };
+    // a press (store_drawn.js): the item lit, its edge shaded in as if pushed down, while held (hold); let go, a ring in
+    // the selection colour spreading from it and fading (ring 0..1)
+    const p = o.press && l.items[o.press.i];
+    if (p) {
+        // (its corners: a card's own (pr), the iDrive 7 look's buttons and chips 6)
+        const r = p.pr || Math.min(p.r, l.look === 'id7' ? 6 : 14), k = o.press.hold, q = o.press.ring, c = l.look === 'id7' ? SEL7 : FOCUS;
+        if (p.box) rec.clip(p.box.x, p.box.y, p.box.w, p.box.h);
+        if (k > 0) {
+            rec.roundRect(p.x, p.y, p.w, p.h, r, withAlpha('#ffffff', 0.1 * k));
+            rec.strokeRoundRect(p.x + 1.5, p.y + 1.5, p.w - 3, p.h - 3, Math.max(0, r - 1.5), 3, withAlpha('#000000', 0.35 * k));
+        }
+        if (q >= 0 && q < 1) {
+            const d = 2 + 14 * q;
+            rec.strokeRoundRect(p.x - d, p.y - d, p.w + 2 * d, p.h + 2 * d, r + d, 3 * (1 - q) + 1, withAlpha(c, 0.7 * (1 - q)));
+        }
+        if (p.box) rec.noclip();
+    }
+    // moving: something loading shows (its bars' light moves: am_store_widgets.js shimmer), drawn again while it does
+    const moving = l.st.components.some((c) => c.opts && !c.opts.hidden && c.opts.loading && !(Array.isArray(c.opts.items) && c.opts.items.length));
+    return { screen: l.screen, rec, items: l.items, regions: l.regions, icons: l.icons, values: l.values, moving };
 }
 
 const inside = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;

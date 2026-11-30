@@ -50,6 +50,9 @@ const STUCK_MS = 6000;                  // asked to show and off screen this lon
 const RETRY_MS = 30000;                 // after a picture that showed was taken away: the drawn screens tried again
 const RETRIES = 3;                      // that often on a timer (30, 60, 120 s); an install or removal ending always retries
 const DRAG_PX = 14;
+const PRESS_FPS = 30;                     // a press's light and ring: frames this often while they move
+const PRESS_IN_MS = 120;                  // an item touched lights up over this long
+const PRESS_RING_MS = 360;                // let go (or pushed with the controller): a ring spreads from it and fades this long
 const DRAG_ROWS_PX = 2048;                // a drag's cached rows: at most this high on the device (mgu-render takes 4096)
 const PREBUILD_MS = 300;                  // a drag's layers made ahead once the page has stayed this long
 const PICTURES_MS = 100;                  // a new page's first frame waits at most this long for its pictures
@@ -201,6 +204,9 @@ class Drawn extends EventEmitter {
         this.sentAt = 0;
         this.keepalive = null;
         this.touch = null;
+        this.pressed = null;                // a press on an item lit, or its ring (_press)
+        this.pressTimer = null;
+        this.shimmerTimer = null;
         this.drag = null;                   // a drag's cached layers (_dragFrame), for the page as at gen
         this.gen = 0;                       // counts changes to what the page draws besides a grid's or list's scroll
         this.drawn = null;                  // the model the page was last built from (JSON), and its focus
@@ -269,6 +275,8 @@ class Drawn extends EventEmitter {
     close() {
         clearInterval(this.keepalive);
         clearInterval(this.spinTimer);
+        clearInterval(this.shimmerTimer);
+        clearInterval(this.pressTimer);
         clearTimeout(this.retryTimer);
         clearTimeout(this.prebuild);
         clearTimeout(this.held);
@@ -328,6 +336,7 @@ class Drawn extends EventEmitter {
         }
         this.mode = mode;
         this.touch = null;                  // a gesture the old connection had ends with it
+        this._pressEnd(false);
         this._dragEnd();
         this.visibleHosts.clear();
         this.focusLost = false;
@@ -449,6 +458,75 @@ class Drawn extends EventEmitter {
         }, Math.round(1000 / BUSY_FPS)) : null;
     }
 
+    /* Something loading shows (frame()'s moving): drawn at BUSY_FPS while it does, as the spinner (busy) is, but while an
+     * install runs, when that one draws. */
+    /* A press on item i (its label, to know it again; up: let go at, or now for the controller's push): lit while held,
+     * then a ring spreading from it, drawn at PRESS_FPS while either moves. */
+    _press(i, up) {
+        const it = this.items[i];
+        if (!it || !it.act) return;
+        const now = Date.now();
+        this.pressed = { i, label: it.label, t0: up ? now - PRESS_IN_MS : now, up: up ? now : 0 };
+        this._pressFrames();
+    }
+
+    _pressUp() {
+        if (!this.pressed) return;
+        this.pressed.up = Date.now();
+        this._pressFrames();
+    }
+
+    _pressFrames() {
+        if (this.pressTimer) return;
+        if (this.on_ && !this.gpu.waiting) this.render(true);
+        else this.dirty = true;
+        this.pressTimer = setInterval(() => {
+            if (!this.pressed) {
+                this._pressEnd(false);          // dropped (a drag, another page): drawn by what dropped it
+                return;
+            }
+            const p = this._pressNow();
+            if (!p) this._pressEnd(false);
+            else if (!this.pressed.up && p.hold >= 1) {
+                clearInterval(this.pressTimer);
+                this.pressTimer = null;
+            }
+            if (this.on_ && this.onScreen && !this.suspended) {
+                if (this.gpu.waiting) this.dirty = true;
+                else this.render(true);
+            }
+        }, Math.round(1000 / PRESS_FPS));
+    }
+
+    /* The press over: no more of its frames; draw: one without it now. Whether one was on. */
+    _pressEnd(draw) {
+        clearInterval(this.pressTimer);
+        this.pressTimer = null;
+        const had = !!this.pressed;
+        this.pressed = null;
+        if (draw && had) this.render(true);
+        return had;
+    }
+
+    /* The press as frame() draws it: { i, hold 0..1, ring 0..1 or -1 }; null when none shows (over, or the item is no
+     * longer the one pressed: another page) */
+    _pressNow() {
+        const p = this.pressed;
+        if (!p) return null;
+        const it = this.items[p.i], now = Date.now();
+        if (!it || it.label !== p.label || (p.up && now - p.up >= PRESS_RING_MS)) return null;
+        return { i: p.i, hold: Math.min(1, (now - p.t0) / PRESS_IN_MS) * (p.up ? 1 - Math.min(1, (now - p.up) / PRESS_IN_MS) : 1),
+            ring: p.up ? (now - p.up) / PRESS_RING_MS : -1 };
+    }
+
+    _shimmer(on) {
+        if (!!on === !!this.shimmerTimer) return;
+        clearInterval(this.shimmerTimer);
+        this.shimmerTimer = on ? setInterval(() => {
+            if (this.on_ && this.onScreen && !this.suspended && !this.gpu.waiting && !this._busy && !(this.touch && this.touch.drag)) this.render(true);
+        }, Math.round(1000 / BUSY_FPS)) : null;
+    }
+
     suspend(on) {
         this.suspended = on;
         this._updateShow();
@@ -511,6 +589,7 @@ class Drawn extends EventEmitter {
         }
         if (depth === this.stack.length && this.items[i]) {
             this.focus = i;
+            this._press(i, true);
             this.host.act(this.items[i].act);
         }
     }
@@ -646,9 +725,10 @@ class Drawn extends EventEmitter {
         this.drawn = json;
         this.drawnFocus = this.focus;
         const tm = t0 ? msNow() : 0;
-        const r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout });
+        const r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout, press: this._pressNow() });
         if (t0) { this.timing.model += tm - t0; this.timing.layout += msNow() - tm; }
         const rec = r.rec;
+        this._shimmer(r.moving);
         this.items = r.items;
         this.regions = r.regions;
         // the Store page's panel shows its card's update history: asked for as the card shown there changes
@@ -934,6 +1014,7 @@ class Drawn extends EventEmitter {
             this.touch = { x, y, item: hit(this.items, x, y), drag: false, region: this.regions.find((g) =>
                 x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h) || null };
             this.touch.gen = this.gen;
+            this._press(this.touch.item);
             if (this.touch.region) {
                 this.touch.from = this.scroll[this.touch.region.key] || 0;
             }
@@ -941,13 +1022,19 @@ class Drawn extends EventEmitter {
             const t = this.touch;
             if (!t.drag && t.region && Math.abs(y - t.y) > DRAG_PX) {
                 t.drag = true;
+                t.unlit = this._pressEnd(false);    // the drag's frames are drawn without it; none: one now
             }
             if (t.drag) {
                 const step = t.region.step;     // whole pixels: the rows' layer lands where the frame built whole draws them
                 const top = Math.max(0, Math.min(t.region.max, Math.round(t.from * step + t.y - y) / step));
                 if (top === (this.scroll[t.region.key] || 0) && this.focus === -1) {
+                    if (t.unlit) {
+                        t.unlit = false;
+                        this.render(true);
+                    }
                     return;
                 }
+                t.unlit = false;
                 this.scroll[t.region.key] = top;
                 if (this.focus >= 0) {
                     this.dragHeld = this._held();
@@ -965,7 +1052,10 @@ class Drawn extends EventEmitter {
             if (t.drag) {
                 this._settle(t);
             } else if (t.item >= 0 && hit(this.items, x, y) === t.item) {
+                this._pressUp();
                 this.host.act(this.items[t.item].act);
+            } else {
+                this._pressEnd(true);
             }
         }
     }
@@ -1166,6 +1256,7 @@ class Drawn extends EventEmitter {
             this.render();
         }
         if (pushed && this.items[this.focus] && !this._justOpened()) {
+            this._press(this.focus, true);
             this.host.act(this.items[this.focus].act);
         }
     }
