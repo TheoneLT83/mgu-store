@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.83
 
 - Settings: Storage (free space for installs) and Head unit load (processor and free memory), next to Phone access
   and USB, read while Settings is shown.

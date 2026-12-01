@@ -1,6 +1,6 @@
 # mgu-uplink changelog
 
-## Unreleased
+## 0.7.20
 
 - While online, the uplink sets the head unit's clock from the internet when it is more than a minute off (at least two of Google, Cloudflare and Apple must agree), so apps' HTTPS connections stop failing on certificate dates. The car's own clock is not touched.
 
