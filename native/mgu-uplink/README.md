@@ -180,6 +180,22 @@ joined. A session on another radio (its P2P interface on another wiphy,
 `/sys/class/net/<if>/phy80211`) holds nothing back; one whose radio can't
 be read counts as on the same radio.
 
+### Clock
+
+The HMI shows the car's time whatever the head unit's system clock says, so
+a system clock days off shows only as apps' HTTPS connections failing on
+certificate dates. While a lease is up (5 s after it, then every hour) the
+service asks `www.google.com`, `www.cloudflare.com` and `www.apple.com` for
+their `Date` over HTTPS, from the lease address and through the lease's DNS
+servers; its sockets carry the mark `0x6d677563`, which the firewall lets
+out next to the allowed apps. Certificates are checked for chain and host
+name (the system's roots and those `mgu-updater` found in Node), not for
+their dates. The clock is set when at least two sites answer, all agree
+within 10 s, the clock is more than 60 s off and the time is after
+2026-12-01. After three corrections within a day (something else on the
+unit sets it back) it asks every 6 hours instead. The hardware clock is
+never written. The journal has each step (`clock: ...`).
+
 ### status.json
 
 `/run/mgu-uplink/status.json` (0644, present while the service runs), for

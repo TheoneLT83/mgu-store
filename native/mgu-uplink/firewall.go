@@ -51,6 +51,8 @@ func nftRuleset(ifnames []string, uids []int, page pageAccess) string {
 		for _, uid := range uids {
 			fmt.Fprintf(&b, "\t\toifname %s meta nfproto ipv4 meta skuid %d accept\n", q, uid)
 		}
+		// the system clock's requests (clock.go), root's but marked
+		fmt.Fprintf(&b, "\t\toifname %s meta nfproto ipv4 meta mark 0x%x accept\n", q, clockMark)
 		// A flow can only be established through an accepted first packet; this
 		// passes the closing segments of sockets their app has already closed.
 		fmt.Fprintf(&b, "\t\toifname %s meta nfproto ipv4 ct state established,related accept\n", q)

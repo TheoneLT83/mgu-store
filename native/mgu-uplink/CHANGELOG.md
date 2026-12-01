@@ -1,5 +1,9 @@
 # mgu-uplink changelog
 
+## Unreleased
+
+- While online, the uplink sets the head unit's clock from the internet when it is more than a minute off (at least two of Google, Cloudflare and Apple must agree), so apps' HTTPS connections stop failing on certificate dates. The car's own clock is not touched.
+
 ## 0.7.19
 
 robertnisipeanu/mgu-store's 0.7.18, 0.7.19 and 0.7.20 with this repository's 0.7.18:
@@ -47,8 +51,6 @@ about 10 s once the car's Wi-Fi is back on; a `wifi-scan` while Wi-Fi is unavail
 ## 0.7.12
 
 - robertnisipeanu/mgu-store's 0.7.11: switching Wi-Fi on scans at once, also during wireless CarPlay or Android Auto.
-
-## Unreleased
 
 ## 0.7.10
 

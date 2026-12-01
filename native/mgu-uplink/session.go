@@ -54,6 +54,7 @@ type service struct {
 	appSyncedAt time.Time     // last successful syncAppState
 	appLease    *Lease        // lease last written by syncAppState
 	kick        chan struct{} // reconcile now
+	clock       *clockSync    // the system clock from the internet while online
 	ctlMu       sync.Mutex    // one request writes settings_conf at a time
 }
 
@@ -97,7 +98,7 @@ func runService(c config, up Uplink) error {
 	if err != nil {
 		return fmt.Errorf("hook socket: %v", err)
 	}
-	s := &service{cfg: c, up: up, self: self, kick: make(chan struct{}, 1)}
+	s := &service{cfg: c, up: up, self: self, kick: make(chan struct{}, 1), clock: newClockSync()}
 	statusInit(c.statusFile())
 	setStatus(nil, stateSearching, "")
 	setStatusPreferred(c.Preferred)
@@ -285,6 +286,9 @@ func (s *service) setLease(l *Lease) {
 		logf("online: %s/%d via %s, dns %v, lease %ds; uids %v", l.IP, l.Prefix, l.Router, l.DNS, l.LeaseSec, s.uids)
 	case l == nil && prev != nil:
 		logf("offline")
+	}
+	if s.clock != nil {
+		s.clock.online(l)
 	}
 }
 
