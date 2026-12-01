@@ -212,6 +212,11 @@
     "Queue": "Hàng đợi",
     "Restart to finish": "Khởi động lại để hoàn tất",
     "Automatic updates": "Cập nhật tự động",
-    "In the background, one at a time": "Chạy nền, từng cái một"
+    "In the background, one at a time": "Chạy nền, từng cái một",
+    "Storage": "Bộ nhớ lưu trữ",
+    "{0} free of {1}": "Còn trống {0} / {1}",
+    "Processor {0} %": "Bộ xử lý {0} %",
+    "Memory {0} free": "Bộ nhớ trống {0}",
+    "Head unit load": "Tải của thiết bị"
   }
 }

@@ -212,6 +212,11 @@
     "Queue": "Ουρά",
     "Restart to finish": "Επανεκκίνηση για ολοκλήρωση",
     "Automatic updates": "Αυτόματες ενημερώσεις",
-    "In the background, one at a time": "Στο παρασκήνιο, μία τη φορά"
+    "In the background, one at a time": "Στο παρασκήνιο, μία τη φορά",
+    "Storage": "Αποθηκευτικός χώρος",
+    "{0} free of {1}": "{0} ελεύθερα από {1}",
+    "Processor {0} %": "Επεξεργαστής {0} %",
+    "Memory {0} free": "Μνήμη {0} ελεύθερη",
+    "Head unit load": "Φόρτος μονάδας"
   }
 }

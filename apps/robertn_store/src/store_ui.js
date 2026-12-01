@@ -533,6 +533,18 @@ function settingsView(m) {
     const sticks = (srcs || []).filter((s) => s.usb), fresh = usbNew(m);
     access.push({ id: 'usb', title: 'USB', sub: sticks.length ? sticks.map(sourceLabel).join(', ') : tr("No USB stick"), plain: true, vicon: 'usb',
         iconColor: 'text', right: fresh ? `chip:${fresh}+chevron` : 'chevron', chipColor: BLUE, act: { do: 'open', page: { name: 'usb' } } });
+    // the head unit's storage (/var/opt) and load, read while Settings is shown (unit_load.js)
+    const u = m.unit, gb = (b) => (b / 1073741824).toFixed(1) + ' GB';
+    if (u) {
+        if (u.disk) {
+            access.push({ id: 'storage', title: tr("Storage"), sub: tr("{0} free of {1}", gb(u.disk.free), gb(u.disk.size)),
+                subColor: u.disk.free < 200 * 1048576 ? AMBER : DIM, plain: true, vicon: 'box', iconColor: 'text' });
+        }
+        if (u.cpu !== null || u.mem) {
+            const load = [u.cpu !== null ? tr("Processor {0} %", u.cpu) : '', u.mem ? tr("Memory {0} free", gb(u.mem.avail)) : ''].filter(Boolean).join(' · ');
+            access.push({ id: 'load', title: tr("Head unit load"), sub: load, subColor: u.cpu !== null && u.cpu >= 90 ? AMBER : DIM, plain: true, vicon: 'gauge', iconColor: 'text' });
+        }
+    }
     const unit = st && st.unit;
     access.push({ id: 'info', title: 'Information', sub: unit && unit.hmi ? [hmiNames([unit.hmi]), unit.firmware].filter(Boolean).join(' · ') : 'Versions',
         plain: true, vicon: 'display', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'information' } } });

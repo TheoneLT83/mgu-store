@@ -212,6 +212,11 @@
     "Queue": "대기 중",
     "Restart to finish": "재시작하여 완료",
     "Automatic updates": "자동 업데이트",
-    "In the background, one at a time": "백그라운드에서 업데이트"
+    "In the background, one at a time": "백그라운드에서 업데이트",
+    "Storage": "저장 공간",
+    "{0} free of {1}": "{1} 중 {0} 사용 가능",
+    "Processor {0} %": "프로세서 {0} %",
+    "Memory {0} free": "메모리 {0} 사용 가능",
+    "Head unit load": "헤드 유닛 부하"
   }
 }

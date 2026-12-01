@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Settings: Storage (free space for installs) and Head unit load (processor and free memory), next to Phone access
+  and USB, read while Settings is shown.
+
 ## 0.9.82
 
 - The iDrive 7 look matches the apps': lit tabs and choices, the picked card swept in the selection colour, thin edges

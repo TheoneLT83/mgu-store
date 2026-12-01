@@ -212,6 +212,11 @@
     "Queue": "Jono",
     "Restart to finish": "Viimeistele käynnistämällä uudelleen",
     "Automatic updates": "Automaattiset päivitykset",
-    "In the background, one at a time": "Taustalla, yksi kerrallaan"
+    "In the background, one at a time": "Taustalla, yksi kerrallaan",
+    "Storage": "Tallennustila",
+    "{0} free of {1}": "{0} vapaana / {1}",
+    "Processor {0} %": "Suoritin {0} %",
+    "Memory {0} free": "Muistia {0} vapaana",
+    "Head unit load": "Yksikön kuormitus"
   }
 }

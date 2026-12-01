@@ -212,6 +212,11 @@
     "Queue": "Черга",
     "Restart to finish": "Перезапустіть для завершення",
     "Automatic updates": "Автооновлення",
-    "In the background, one at a time": "У фоні, по одному"
+    "In the background, one at a time": "У фоні, по одному",
+    "Storage": "Сховище",
+    "{0} free of {1}": "{0} вільно з {1}",
+    "Processor {0} %": "Процесор {0} %",
+    "Memory {0} free": "Пам’ять {0} вільно",
+    "Head unit load": "Навантаження блока"
   }
 }

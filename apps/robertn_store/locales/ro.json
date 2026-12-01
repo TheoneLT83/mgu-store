@@ -212,6 +212,11 @@
     "Queue": "Coadă",
     "Restart to finish": "Repornește pentru a termina",
     "Automatic updates": "Actualizări automate",
-    "In the background, one at a time": "În fundal, câte una"
+    "In the background, one at a time": "În fundal, câte una",
+    "Storage": "Stocare",
+    "{0} free of {1}": "{0} liberi din {1}",
+    "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Memorie {0} liberă",
+    "Head unit load": "Încărcarea unității"
   }
 }

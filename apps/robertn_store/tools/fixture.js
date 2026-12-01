@@ -129,6 +129,8 @@ function screens() {
         ['installed-restart', { tab: 'installed', stack: main }, failedSt(idleSt(st), 'mgu-uplink', { repair: 'installed under firmware 23-07' })],
         ['usb', { tab: 'settings', stack: main.concat([{ name: 'usb' }]) }],
         ['settings', { tab: 'settings', stack: main }],
+        ['settings-unit', { tab: 'settings', stack: main, focus: 17,
+            unit: { disk: { size: 7.8 * 1073741824, free: 2.4 * 1073741824 }, cpu: 23, mem: { total: 3.8 * 1073741824, avail: 1.6 * 1073741824 } } }],
         ['confirm-restart', { tab: 'settings', stack: main.concat([{ name: 'confirm', kind: 'restart' }]), focus: 0 }, idleSt(st)],
         ['source', { tab: 'settings', stack: main.concat([{ name: 'source', id: 'idrive7-apps' }]) }],
         ['source-install-app', { tab: 'settings', stack: main.concat([{ name: 'source', id: 'car-apps' }]) }],

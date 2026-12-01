@@ -212,6 +212,11 @@
     "Queue": "תור",
     "Restart to finish": "הפעל מחדש לסיום",
     "Automatic updates": "עדכונים אוטומטיים",
-    "In the background, one at a time": "ברקע, אחד בכל פעם"
+    "In the background, one at a time": "ברקע, אחד בכל פעם",
+    "Storage": "אחסון",
+    "{0} free of {1}": "{0} פנוי מתוך {1}",
+    "Processor {0} %": "מעבד {0} %",
+    "Memory {0} free": "זיכרון {0} פנוי",
+    "Head unit load": "עומס היחידה"
   }
 }

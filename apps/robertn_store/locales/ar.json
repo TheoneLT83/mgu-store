@@ -212,6 +212,11 @@
     "Queue": "قائمة الانتظار",
     "Restart to finish": "أعد التشغيل للإنهاء",
     "Automatic updates": "التحديثات التلقائية",
-    "In the background, one at a time": "في الخلفية، واحدًا تلو الآخر"
+    "In the background, one at a time": "في الخلفية، واحدًا تلو الآخر",
+    "Storage": "التخزين",
+    "{0} free of {1}": "{0} متاح من {1}",
+    "Processor {0} %": "المعالج {0} %",
+    "Memory {0} free": "الذاكرة {0} متاحة",
+    "Head unit load": "حمل وحدة الرأس"
   }
 }

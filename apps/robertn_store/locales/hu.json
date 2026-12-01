@@ -212,6 +212,11 @@
     "Queue": "Sor",
     "Restart to finish": "Újraindítás a befejezéshez",
     "Automatic updates": "Automatikus frissítések",
-    "In the background, one at a time": "A háttérben, egyenként"
+    "In the background, one at a time": "A háttérben, egyenként",
+    "Storage": "Tárhely",
+    "{0} free of {1}": "{0} szabad / {1}",
+    "Processor {0} %": "Processzor {0} %",
+    "Memory {0} free": "Memória {0} szabad",
+    "Head unit load": "Egység terhelése"
   }
 }

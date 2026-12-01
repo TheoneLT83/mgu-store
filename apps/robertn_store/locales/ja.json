@@ -212,6 +212,11 @@
     "Queue": "待機中",
     "Restart to finish": "再起動して完了",
     "Automatic updates": "自動アップデート",
-    "In the background, one at a time": "バックグラウンドで更新"
+    "In the background, one at a time": "バックグラウンドで更新",
+    "Storage": "ストレージ",
+    "{0} free of {1}": "{1} 中 {0} 空き",
+    "Processor {0} %": "プロセッサ {0} %",
+    "Memory {0} free": "メモリ {0} 空き",
+    "Head unit load": "ヘッドユニットの負荷"
   }
 }

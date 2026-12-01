@@ -212,6 +212,11 @@
     "Queue": "Sıra",
     "Restart to finish": "Bitirmek için yeniden başlat",
     "Automatic updates": "Otomatik güncellemeler",
-    "In the background, one at a time": "Arka planda, tek tek"
+    "In the background, one at a time": "Arka planda, tek tek",
+    "Storage": "Depolama",
+    "{0} free of {1}": "{1} alanın {0} boş",
+    "Processor {0} %": "İşlemci %{0}",
+    "Memory {0} free": "Bellek {0} boş",
+    "Head unit load": "Ünite yükü"
   }
 }

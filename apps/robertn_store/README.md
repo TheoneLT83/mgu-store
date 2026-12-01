@@ -65,7 +65,9 @@ USB, Settings) beside:
   step; Sign in with GitHub while `state.signin` is true; Add token), Proxy
   (Off or its address, with an updater that reports `state.proxy`: its page
   turns it on or off and sets its address, `http://` or `socks5://`, checked
-  before it is sent), Phone access, the head unit and versions, Check now,
+  before it is sent), Phone access, Storage (free space on `/var/opt`) and Head unit
+  load (processor and free memory), read every 2 s while Settings is shown, the head
+  unit and versions, Check now,
   Restart head unit.
 
 Confirm steps are a sheet over the page, Cancel first. Every page is a host

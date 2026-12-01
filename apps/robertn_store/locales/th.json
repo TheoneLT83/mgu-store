@@ -212,6 +212,11 @@
     "Queue": "คิว",
     "Restart to finish": "รีสตาร์ทเพื่อเสร็จสิ้น",
     "Automatic updates": "อัปเดตอัตโนมัติ",
-    "In the background, one at a time": "ในเบื้องหลัง ทีละรายการ"
+    "In the background, one at a time": "ในเบื้องหลัง ทีละรายการ",
+    "Storage": "พื้นที่จัดเก็บ",
+    "{0} free of {1}": "ว่าง {0} จาก {1}",
+    "Processor {0} %": "โปรเซสเซอร์ {0} %",
+    "Memory {0} free": "หน่วยความจำว่าง {0}",
+    "Head unit load": "ภาระของเครื่อง"
   }
 }

@@ -212,6 +212,11 @@
     "Queue": "Очередь",
     "Restart to finish": "Перезапустите для завершения",
     "Automatic updates": "Автообновления",
-    "In the background, one at a time": "В фоне, по одному"
+    "In the background, one at a time": "В фоне, по одному",
+    "Storage": "Хранилище",
+    "{0} free of {1}": "{0} свободно из {1}",
+    "Processor {0} %": "Процессор {0} %",
+    "Memory {0} free": "Память {0} свободно",
+    "Head unit load": "Нагрузка блока"
   }
 }

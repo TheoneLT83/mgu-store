@@ -212,6 +212,11 @@
     "Queue": "File d'attente",
     "Restart to finish": "Redémarrer pour terminer",
     "Automatic updates": "Mises à jour automatiques",
-    "In the background, one at a time": "En arrière-plan, une à la fois"
+    "In the background, one at a time": "En arrière-plan, une à la fois",
+    "Storage": "Stockage",
+    "{0} free of {1}": "{0} libres sur {1}",
+    "Processor {0} %": "Processeur {0} %",
+    "Memory {0} free": "Mémoire {0} libre",
+    "Head unit load": "Charge de l’unité"
   }
 }

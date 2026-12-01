@@ -73,6 +73,7 @@ const { qrPng } = require('./qr.js');
 const { spell } = require('./speller.js');
 const { Drawn, DEPTHS } = require('./store_drawn.js');
 const { typeKey, wifiOf, proxyOf, restartShown, canRestart } = require('./store_ui.js');
+const { UnitLoad } = require('./unit_load.js');
 const { PHASE, percent, rowState, rowAction, groupState, statusLine, sourceLabel, sourceState,
     sourcesState, sourceActions, sourceChannel, sourceAccount, tokenLabel, tokenState, tokenSources, accountsState,
     loginStatus, loginCode, phoneState, phoneAddress, parseSource, pickOptions, probeStatus, neededBy, sourcesMessage, tokenMessage,
@@ -112,6 +113,7 @@ const HIDE_SETTLE_MS = 800;
 const HISTORY_WAIT_MS = 1500;
          // the Store page's panel: its card's history asked for once shown this long
 const WEB_URL_POLL_MS = 1000;           // web-url re-read while Phone access is open and on
+const UNIT_LOAD_MS = 2000;             // storage and load read again while Settings is shown
 const ROW_KEY = 2;                      // a press's row in a raw userEvent's parameterMap
 const VALUE_KEY = 0;                    // a focus event's value
 const QR_PREFIX = 'qr_';
@@ -225,6 +227,9 @@ class Store extends OnlineApp {
         this._visibleStates = new Set();
         this._hideTimer = null;
         this._webUrlTimer = null;
+        this._unitLoad = new UnitLoad();
+        this._unit = null;              // Settings' storage and load (unit_load.js), while it is shown
+        this._unitTimer = null;
         this._visible = false;
         this._sawForeground = false;
         this._shutdownPromise = null;
@@ -807,7 +812,8 @@ class Store extends OnlineApp {
             version: this._version(), note: this._sourcesNote, login: this._login, look: this._look,
             webText: web && web.enabled ? readFile(WEB_URL_FILE) : '', accountsNote: this._accountsNote,
             pick: this._pick && { repo: this._pick.repo, probe: this._pick.probe, tokenNote: !!this._pick.tokenNote },
-            uplinkNote: this._uplinkNote, proxyNote: this._proxyNote, removeNote: this._removeNote, history: this._history, noNet: !!this._noNet, language: i18n.language() };
+            uplinkNote: this._uplinkNote, proxyNote: this._proxyNote, removeNote: this._removeNote, history: this._history, noNet: !!this._noNet, language: i18n.language(),
+            unit: this._unit };
     }
 
     /* A press on the drawn screens (src/store_ui.js acts). */
@@ -1705,6 +1711,7 @@ class Store extends OnlineApp {
         if (this._typing && !(this._drawnUi() && this._drawn.stack.indexOf(this._typing.page) >= 0)) {
             this._typed(null);
         }
+        this._pollUnit(this._visible && !this._shutdownPromise);
         if (!this._visible || this._shutdownPromise) {
             return;
         }
@@ -1868,6 +1875,26 @@ class Store extends OnlineApp {
         } else if (!on && this._webUrlTimer) {
             clearInterval(this._webUrlTimer);
             this._webUrlTimer = null;
+        }
+    }
+
+    /* Settings on the drawn screens shows the head unit's storage and load:
+     * while the Store is shown they are read every UNIT_LOAD_MS that the
+     * Settings tab is up, and drawn again. */
+    _pollUnit(on) {
+        if (on && !this._unitTimer) {
+            this._unitTimer = setInterval(() => {
+                const d = this._drawn;
+                if (!this._drawnUi() || d.mode === null || d.stack.length > 1 || d.tab !== 'settings') {
+                    this._unitLoad.last = null;
+                    return;
+                }
+                this._unitLoad.sample((x) => { this._unit = x; d.render(); });
+            }, UNIT_LOAD_MS);
+        } else if (!on && this._unitTimer) {
+            clearInterval(this._unitTimer);
+            this._unitTimer = null;
+            this._unitLoad.last = null;
         }
     }
 

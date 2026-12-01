@@ -212,6 +212,11 @@
     "Queue": "Front",
     "Restart to finish": "Dokončiť reštartom",
     "Automatic updates": "Automatické aktualizácie",
-    "In the background, one at a time": "Na pozadí, jedna po druhej"
+    "In the background, one at a time": "Na pozadí, jedna po druhej",
+    "Storage": "Úložisko",
+    "{0} free of {1}": "{0} voľných z {1}",
+    "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Pamäť {0} voľná",
+    "Head unit load": "Zaťaženie jednotky"
   }
 }

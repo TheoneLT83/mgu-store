@@ -453,6 +453,22 @@ eq(view(fixture.model({ tab: 'settings', look: 'id8' })).values.look.sel, 1, 'th
 // the head unit's line on the Information row; its page lists the head unit and every version
 const infoRow = f.values.access.items.find((i) => i.id === 'info');
 eq([infoRow.title, infoRow.sub, infoRow.act], ['Information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high', { do: 'open', page: { name: 'information' } }]);
+// the unit's storage and load, rows of Access while Settings is shown (src/unit_load.js), not pressed
+const GB = 1073741824;
+const loadRows = (unit) => view(fixture.model({ tab: 'settings', unit })).values.access.items.filter((i) => i.id === 'storage' || i.id === 'load')
+    .map((i) => [i.title, i.sub, i.subColor === '#ffb020', !i.act]);
+eq(loadRows({ disk: { size: 8 * GB, free: 2.5 * GB }, cpu: 37, mem: { total: 4 * GB, avail: 1.25 * GB } }),
+    [['Storage', '2.5 GB free of 8.0 GB', false, true], ['Head unit load', 'Processor 37 % · Memory 1.3 GB free', false, true]]);
+eq(loadRows({ disk: { size: 8 * GB, free: 0.1 * GB }, cpu: 95, mem: null }),
+    [['Storage', '0.1 GB free of 8.0 GB', true, true], ['Head unit load', 'Processor 95 %', true, true]], 'little space or a busy processor: amber');
+eq([loadRows(undefined), loadRows({ disk: null, cpu: null, mem: null })], [[], []], 'nothing read yet: no rows');
+eq(f.values.access.items.map((i) => i.id).indexOf('info') - 1, f.values.access.items.map((i) => i.id).lastIndexOf('usb'), 'without a reading: Information after USB');
+const UL = require(path.join(__dirname, '..', 'src', 'unit_load.js'));
+eq(UL.parseDf('Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/mmcblk0p9 8000000 5000000 3000000 63% /var/opt\n'),
+    { size: 8000000 * 1024, free: 3000000 * 1024 });
+eq([UL.parseDf(''), UL.parseStat('intr 1'), UL.parseMem('MemTotal: 100 kB\n')], [null, null, null], 'unreadable: null');
+eq(UL.parseStat('cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 1 1 1 1\n'), { busy: 150, total: 1000 });
+eq(UL.parseMem('MemTotal:        4000 kB\nMemFree:  100 kB\nMemAvailable:    1000 kB\n'), { total: 4096000, avail: 1024000 });
 const info = view(fixture.model({ tab: 'settings', stack: [{ name: 'main' }, { name: 'information' }] })).values.list.items;
 eq(info.slice(0, 3).map((i) => [i.title, i.right]), [['iDrive 7', ''], ['Store', 'chip:0.7.0'], ['Updater', 'chip:0.4.0']], 'Information: the head unit, the Store, the updater');
 ok(info.some((i) => i.id === 'mgu-renderd' && i.right === 'chip:1.1.0'), 'Information: an installed renderer and its version');

@@ -212,6 +212,11 @@
     "Queue": "Warteschlange",
     "Restart to finish": "Zum Abschließen neu starten",
     "Automatic updates": "Automatische Updates",
-    "In the background, one at a time": "Im Hintergrund, eins nach dem anderen"
+    "In the background, one at a time": "Im Hintergrund, eins nach dem anderen",
+    "Storage": "Speicher",
+    "{0} free of {1}": "{0} frei von {1}",
+    "Processor {0} %": "Prozessor {0} %",
+    "Memory {0} free": "Arbeitsspeicher {0} frei",
+    "Head unit load": "Auslastung der Headunit"
   }
 }

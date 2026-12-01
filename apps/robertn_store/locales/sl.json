@@ -212,6 +212,11 @@
     "Queue": "Čakalna vrsta",
     "Restart to finish": "Znova zaženi za dokončanje",
     "Automatic updates": "Samodejne posodobitve",
-    "In the background, one at a time": "V ozadju, ena za drugo"
+    "In the background, one at a time": "V ozadju, ena za drugo",
+    "Storage": "Shramba",
+    "{0} free of {1}": "{0} prosto od {1}",
+    "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Pomnilnik {0} prosto",
+    "Head unit load": "Obremenitev enote"
   }
 }

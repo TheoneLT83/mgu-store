@@ -212,6 +212,11 @@
     "Queue": "Kolejka",
     "Restart to finish": "Uruchom ponownie, aby zakończyć",
     "Automatic updates": "Automatyczne aktualizacje",
-    "In the background, one at a time": "W tle, po jednej"
+    "In the background, one at a time": "W tle, po jednej",
+    "Storage": "Pamięć masowa",
+    "{0} free of {1}": "{0} wolne z {1}",
+    "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Pamięć {0} wolna",
+    "Head unit load": "Obciążenie jednostki"
   }
 }

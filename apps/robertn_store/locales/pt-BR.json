@@ -212,6 +212,11 @@
     "Queue": "Fila",
     "Restart to finish": "Reinicie para concluir",
     "Automatic updates": "Atualizações automáticas",
-    "In the background, one at a time": "Em segundo plano, uma por vez"
+    "In the background, one at a time": "Em segundo plano, uma por vez",
+    "Storage": "Armazenamento",
+    "{0} free of {1}": "{0} livres de {1}",
+    "Processor {0} %": "Processador {0} %",
+    "Memory {0} free": "Memória {0} livre",
+    "Head unit load": "Carga da unidade"
   }
 }

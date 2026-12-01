@@ -212,6 +212,11 @@
     "Queue": "Coda",
     "Restart to finish": "Riavvia per completare",
     "Automatic updates": "Aggiornamenti automatici",
-    "In the background, one at a time": "In background, uno alla volta"
+    "In the background, one at a time": "In background, uno alla volta",
+    "Storage": "Memoria",
+    "{0} free of {1}": "{0} liberi su {1}",
+    "Processor {0} %": "Processore {0} %",
+    "Memory {0} free": "RAM {0} libera",
+    "Head unit load": "Carico dell’unità"
   }
 }

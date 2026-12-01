@@ -216,7 +216,12 @@ module.exports = [
    "Queue": "قائمة الانتظار",
    "Restart to finish": "أعد التشغيل للإنهاء",
    "Automatic updates": "التحديثات التلقائية",
-   "In the background, one at a time": "في الخلفية، واحدًا تلو الآخر"
+   "In the background, one at a time": "في الخلفية، واحدًا تلو الآخر",
+   "Storage": "التخزين",
+   "{0} free of {1}": "{0} متاح من {1}",
+   "Processor {0} %": "المعالج {0} %",
+   "Memory {0} free": "الذاكرة {0} متاحة",
+   "Head unit load": "حمل وحدة الرأس"
   }
  },
  {
@@ -434,7 +439,12 @@ module.exports = [
    "Queue": "Fronta",
    "Restart to finish": "Dokončit restartem",
    "Automatic updates": "Automatické aktualizace",
-   "In the background, one at a time": "Na pozadí, jedna po druhé"
+   "In the background, one at a time": "Na pozadí, jedna po druhé",
+   "Storage": "Úložiště",
+   "{0} free of {1}": "{0} volných z {1}",
+   "Processor {0} %": "Procesor {0} %",
+   "Memory {0} free": "Paměť {0} volná",
+   "Head unit load": "Zatížení jednotky"
   }
  },
  {
@@ -652,7 +662,12 @@ module.exports = [
    "Queue": "Kø",
    "Restart to finish": "Genstart for at afslutte",
    "Automatic updates": "Automatiske opdateringer",
-   "In the background, one at a time": "I baggrunden, én ad gangen"
+   "In the background, one at a time": "I baggrunden, én ad gangen",
+   "Storage": "Lager",
+   "{0} free of {1}": "{0} ledig af {1}",
+   "Processor {0} %": "Processor {0} %",
+   "Memory {0} free": "Hukommelse {0} ledig",
+   "Head unit load": "Enhedens belastning"
   }
  },
  {
@@ -870,7 +885,12 @@ module.exports = [
    "Queue": "Warteschlange",
    "Restart to finish": "Zum Abschließen neu starten",
    "Automatic updates": "Automatische Updates",
-   "In the background, one at a time": "Im Hintergrund, eins nach dem anderen"
+   "In the background, one at a time": "Im Hintergrund, eins nach dem anderen",
+   "Storage": "Speicher",
+   "{0} free of {1}": "{0} frei von {1}",
+   "Processor {0} %": "Prozessor {0} %",
+   "Memory {0} free": "Arbeitsspeicher {0} frei",
+   "Head unit load": "Auslastung der Headunit"
   }
  },
  {
@@ -1088,7 +1108,12 @@ module.exports = [
    "Queue": "Ουρά",
    "Restart to finish": "Επανεκκίνηση για ολοκλήρωση",
    "Automatic updates": "Αυτόματες ενημερώσεις",
-   "In the background, one at a time": "Στο παρασκήνιο, μία τη φορά"
+   "In the background, one at a time": "Στο παρασκήνιο, μία τη φορά",
+   "Storage": "Αποθηκευτικός χώρος",
+   "{0} free of {1}": "{0} ελεύθερα από {1}",
+   "Processor {0} %": "Επεξεργαστής {0} %",
+   "Memory {0} free": "Μνήμη {0} ελεύθερη",
+   "Head unit load": "Φόρτος μονάδας"
   }
  },
  {
@@ -1306,7 +1331,12 @@ module.exports = [
    "Queue": "Cola",
    "Restart to finish": "Reinicia para terminar",
    "Automatic updates": "Actualizaciones automáticas",
-   "In the background, one at a time": "En segundo plano, de una en una"
+   "In the background, one at a time": "En segundo plano, de una en una",
+   "Storage": "Almacenamiento",
+   "{0} free of {1}": "{0} libres de {1}",
+   "Processor {0} %": "Procesador {0} %",
+   "Memory {0} free": "Memoria {0} libre",
+   "Head unit load": "Carga de la unidad"
   }
  },
  {
@@ -1524,7 +1554,12 @@ module.exports = [
    "Queue": "Cola",
    "Restart to finish": "Reinicia para terminar",
    "Automatic updates": "Actualizaciones automáticas",
-   "In the background, one at a time": "En segundo plano, de una en una"
+   "In the background, one at a time": "En segundo plano, de una en una",
+   "Storage": "Almacenamiento",
+   "{0} free of {1}": "{0} libres de {1}",
+   "Processor {0} %": "Procesador {0} %",
+   "Memory {0} free": "Memoria {0} libre",
+   "Head unit load": "Carga de la unidad"
   }
  },
  {
@@ -1742,7 +1777,12 @@ module.exports = [
    "Queue": "Jono",
    "Restart to finish": "Viimeistele käynnistämällä uudelleen",
    "Automatic updates": "Automaattiset päivitykset",
-   "In the background, one at a time": "Taustalla, yksi kerrallaan"
+   "In the background, one at a time": "Taustalla, yksi kerrallaan",
+   "Storage": "Tallennustila",
+   "{0} free of {1}": "{0} vapaana / {1}",
+   "Processor {0} %": "Suoritin {0} %",
+   "Memory {0} free": "Muistia {0} vapaana",
+   "Head unit load": "Yksikön kuormitus"
   }
  },
  {
@@ -1960,7 +2000,12 @@ module.exports = [
    "Queue": "File d'attente",
    "Restart to finish": "Redémarrer pour terminer",
    "Automatic updates": "Mises à jour automatiques",
-   "In the background, one at a time": "En arrière-plan, une à la fois"
+   "In the background, one at a time": "En arrière-plan, une à la fois",
+   "Storage": "Stockage",
+   "{0} free of {1}": "{0} libres sur {1}",
+   "Processor {0} %": "Processeur {0} %",
+   "Memory {0} free": "Mémoire {0} libre",
+   "Head unit load": "Charge de l’unité"
   }
  },
  {
@@ -2178,7 +2223,12 @@ module.exports = [
    "Queue": "File d'attente",
    "Restart to finish": "Redémarrer pour terminer",
    "Automatic updates": "Mises à jour automatiques",
-   "In the background, one at a time": "En arrière-plan, une à la fois"
+   "In the background, one at a time": "En arrière-plan, une à la fois",
+   "Storage": "Stockage",
+   "{0} free of {1}": "{0} libres sur {1}",
+   "Processor {0} %": "Processeur {0} %",
+   "Memory {0} free": "Mémoire {0} libre",
+   "Head unit load": "Charge de l’unité"
   }
  },
  {
@@ -2396,7 +2446,12 @@ module.exports = [
    "Queue": "תור",
    "Restart to finish": "הפעל מחדש לסיום",
    "Automatic updates": "עדכונים אוטומטיים",
-   "In the background, one at a time": "ברקע, אחד בכל פעם"
+   "In the background, one at a time": "ברקע, אחד בכל פעם",
+   "Storage": "אחסון",
+   "{0} free of {1}": "{0} פנוי מתוך {1}",
+   "Processor {0} %": "מעבד {0} %",
+   "Memory {0} free": "זיכרון {0} פנוי",
+   "Head unit load": "עומס היחידה"
   }
  },
  {
@@ -2614,7 +2669,12 @@ module.exports = [
    "Queue": "Sor",
    "Restart to finish": "Újraindítás a befejezéshez",
    "Automatic updates": "Automatikus frissítések",
-   "In the background, one at a time": "A háttérben, egyenként"
+   "In the background, one at a time": "A háttérben, egyenként",
+   "Storage": "Tárhely",
+   "{0} free of {1}": "{0} szabad / {1}",
+   "Processor {0} %": "Processzor {0} %",
+   "Memory {0} free": "Memória {0} szabad",
+   "Head unit load": "Egység terhelése"
   }
  },
  {
@@ -2832,7 +2892,12 @@ module.exports = [
    "Queue": "Antrean",
    "Restart to finish": "Mulai ulang untuk menyelesaikan",
    "Automatic updates": "Pembaruan otomatis",
-   "In the background, one at a time": "Di latar belakang, satu per satu"
+   "In the background, one at a time": "Di latar belakang, satu per satu",
+   "Storage": "Penyimpanan",
+   "{0} free of {1}": "{0} kosong dari {1}",
+   "Processor {0} %": "Prosesor {0} %",
+   "Memory {0} free": "Memori {0} kosong",
+   "Head unit load": "Beban unit"
   }
  },
  {
@@ -3050,7 +3115,12 @@ module.exports = [
    "Queue": "Coda",
    "Restart to finish": "Riavvia per completare",
    "Automatic updates": "Aggiornamenti automatici",
-   "In the background, one at a time": "In background, uno alla volta"
+   "In the background, one at a time": "In background, uno alla volta",
+   "Storage": "Memoria",
+   "{0} free of {1}": "{0} liberi su {1}",
+   "Processor {0} %": "Processore {0} %",
+   "Memory {0} free": "RAM {0} libera",
+   "Head unit load": "Carico dell’unità"
   }
  },
  {
@@ -3268,7 +3338,12 @@ module.exports = [
    "Queue": "待機中",
    "Restart to finish": "再起動して完了",
    "Automatic updates": "自動アップデート",
-   "In the background, one at a time": "バックグラウンドで更新"
+   "In the background, one at a time": "バックグラウンドで更新",
+   "Storage": "ストレージ",
+   "{0} free of {1}": "{1} 中 {0} 空き",
+   "Processor {0} %": "プロセッサ {0} %",
+   "Memory {0} free": "メモリ {0} 空き",
+   "Head unit load": "ヘッドユニットの負荷"
   }
  },
  {
@@ -3486,7 +3561,12 @@ module.exports = [
    "Queue": "대기 중",
    "Restart to finish": "재시작하여 완료",
    "Automatic updates": "자동 업데이트",
-   "In the background, one at a time": "백그라운드에서 업데이트"
+   "In the background, one at a time": "백그라운드에서 업데이트",
+   "Storage": "저장 공간",
+   "{0} free of {1}": "{1} 중 {0} 사용 가능",
+   "Processor {0} %": "프로세서 {0} %",
+   "Memory {0} free": "메모리 {0} 사용 가능",
+   "Head unit load": "헤드 유닛 부하"
   }
  },
  {
@@ -3704,7 +3784,12 @@ module.exports = [
    "Queue": "Kø",
    "Restart to finish": "Start på nytt for å fullføre",
    "Automatic updates": "Automatiske oppdateringer",
-   "In the background, one at a time": "I bakgrunnen, én om gangen"
+   "In the background, one at a time": "I bakgrunnen, én om gangen",
+   "Storage": "Lagring",
+   "{0} free of {1}": "{0} ledig av {1}",
+   "Processor {0} %": "Prosessor {0} %",
+   "Memory {0} free": "Minne {0} ledig",
+   "Head unit load": "Enhetens belastning"
   }
  },
  {
@@ -3924,7 +4009,12 @@ module.exports = [
    "Queue": "Wachtrij",
    "Restart to finish": "Herstart om af te ronden",
    "Automatic updates": "Automatische updates",
-   "In the background, one at a time": "Op de achtergrond, één tegelijk"
+   "In the background, one at a time": "Op de achtergrond, één tegelijk",
+   "Storage": "Opslag",
+   "{0} free of {1}": "{0} vrij van {1}",
+   "Processor {0} %": "Processor {0} %",
+   "Memory {0} free": "Geheugen {0} vrij",
+   "Head unit load": "Belasting van de unit"
   }
  },
  {
@@ -4142,7 +4232,12 @@ module.exports = [
    "Queue": "Kolejka",
    "Restart to finish": "Uruchom ponownie, aby zakończyć",
    "Automatic updates": "Automatyczne aktualizacje",
-   "In the background, one at a time": "W tle, po jednej"
+   "In the background, one at a time": "W tle, po jednej",
+   "Storage": "Pamięć masowa",
+   "{0} free of {1}": "{0} wolne z {1}",
+   "Processor {0} %": "Procesor {0} %",
+   "Memory {0} free": "Pamięć {0} wolna",
+   "Head unit load": "Obciążenie jednostki"
   }
  },
  {
@@ -4360,7 +4455,12 @@ module.exports = [
    "Queue": "Fila",
    "Restart to finish": "Reinicie para concluir",
    "Automatic updates": "Atualizações automáticas",
-   "In the background, one at a time": "Em segundo plano, uma por vez"
+   "In the background, one at a time": "Em segundo plano, uma por vez",
+   "Storage": "Armazenamento",
+   "{0} free of {1}": "{0} livres de {1}",
+   "Processor {0} %": "Processador {0} %",
+   "Memory {0} free": "Memória {0} livre",
+   "Head unit load": "Carga da unidade"
   }
  },
  {
@@ -4578,7 +4678,12 @@ module.exports = [
    "Queue": "Fila",
    "Restart to finish": "Reinicie para concluir",
    "Automatic updates": "Atualizações automáticas",
-   "In the background, one at a time": "Em segundo plano, uma de cada vez"
+   "In the background, one at a time": "Em segundo plano, uma de cada vez",
+   "Storage": "Armazenamento",
+   "{0} free of {1}": "{0} livres de {1}",
+   "Processor {0} %": "Processador {0} %",
+   "Memory {0} free": "Memória {0} livre",
+   "Head unit load": "Carga da unidade"
   }
  },
  {
@@ -4796,7 +4901,12 @@ module.exports = [
    "Queue": "Coadă",
    "Restart to finish": "Repornește pentru a termina",
    "Automatic updates": "Actualizări automate",
-   "In the background, one at a time": "În fundal, câte una"
+   "In the background, one at a time": "În fundal, câte una",
+   "Storage": "Stocare",
+   "{0} free of {1}": "{0} liberi din {1}",
+   "Processor {0} %": "Procesor {0} %",
+   "Memory {0} free": "Memorie {0} liberă",
+   "Head unit load": "Încărcarea unității"
   }
  },
  {
@@ -5014,7 +5124,12 @@ module.exports = [
    "Queue": "Очередь",
    "Restart to finish": "Перезапустите для завершения",
    "Automatic updates": "Автообновления",
-   "In the background, one at a time": "В фоне, по одному"
+   "In the background, one at a time": "В фоне, по одному",
+   "Storage": "Хранилище",
+   "{0} free of {1}": "{0} свободно из {1}",
+   "Processor {0} %": "Процессор {0} %",
+   "Memory {0} free": "Память {0} свободно",
+   "Head unit load": "Нагрузка блока"
   }
  },
  {
@@ -5232,7 +5347,12 @@ module.exports = [
    "Queue": "Front",
    "Restart to finish": "Dokončiť reštartom",
    "Automatic updates": "Automatické aktualizácie",
-   "In the background, one at a time": "Na pozadí, jedna po druhej"
+   "In the background, one at a time": "Na pozadí, jedna po druhej",
+   "Storage": "Úložisko",
+   "{0} free of {1}": "{0} voľných z {1}",
+   "Processor {0} %": "Procesor {0} %",
+   "Memory {0} free": "Pamäť {0} voľná",
+   "Head unit load": "Zaťaženie jednotky"
   }
  },
  {
@@ -5450,7 +5570,12 @@ module.exports = [
    "Queue": "Čakalna vrsta",
    "Restart to finish": "Znova zaženi za dokončanje",
    "Automatic updates": "Samodejne posodobitve",
-   "In the background, one at a time": "V ozadju, ena za drugo"
+   "In the background, one at a time": "V ozadju, ena za drugo",
+   "Storage": "Shramba",
+   "{0} free of {1}": "{0} prosto od {1}",
+   "Processor {0} %": "Procesor {0} %",
+   "Memory {0} free": "Pomnilnik {0} prosto",
+   "Head unit load": "Obremenitev enote"
   }
  },
  {
@@ -5668,7 +5793,12 @@ module.exports = [
    "Queue": "Kö",
    "Restart to finish": "Starta om för att slutföra",
    "Automatic updates": "Automatiska uppdateringar",
-   "In the background, one at a time": "I bakgrunden, en i taget"
+   "In the background, one at a time": "I bakgrunden, en i taget",
+   "Storage": "Lagring",
+   "{0} free of {1}": "{0} ledigt av {1}",
+   "Processor {0} %": "Processor {0} %",
+   "Memory {0} free": "Minne {0} ledigt",
+   "Head unit load": "Enhetens belastning"
   }
  },
  {
@@ -5886,7 +6016,12 @@ module.exports = [
    "Queue": "คิว",
    "Restart to finish": "รีสตาร์ทเพื่อเสร็จสิ้น",
    "Automatic updates": "อัปเดตอัตโนมัติ",
-   "In the background, one at a time": "ในเบื้องหลัง ทีละรายการ"
+   "In the background, one at a time": "ในเบื้องหลัง ทีละรายการ",
+   "Storage": "พื้นที่จัดเก็บ",
+   "{0} free of {1}": "ว่าง {0} จาก {1}",
+   "Processor {0} %": "โปรเซสเซอร์ {0} %",
+   "Memory {0} free": "หน่วยความจำว่าง {0}",
+   "Head unit load": "ภาระของเครื่อง"
   }
  },
  {
@@ -6104,7 +6239,12 @@ module.exports = [
    "Queue": "Sıra",
    "Restart to finish": "Bitirmek için yeniden başlat",
    "Automatic updates": "Otomatik güncellemeler",
-   "In the background, one at a time": "Arka planda, tek tek"
+   "In the background, one at a time": "Arka planda, tek tek",
+   "Storage": "Depolama",
+   "{0} free of {1}": "{1} alanın {0} boş",
+   "Processor {0} %": "İşlemci %{0}",
+   "Memory {0} free": "Bellek {0} boş",
+   "Head unit load": "Ünite yükü"
   }
  },
  {
@@ -6322,7 +6462,12 @@ module.exports = [
    "Queue": "Черга",
    "Restart to finish": "Перезапустіть для завершення",
    "Automatic updates": "Автооновлення",
-   "In the background, one at a time": "У фоні, по одному"
+   "In the background, one at a time": "У фоні, по одному",
+   "Storage": "Сховище",
+   "{0} free of {1}": "{0} вільно з {1}",
+   "Processor {0} %": "Процесор {0} %",
+   "Memory {0} free": "Пам’ять {0} вільно",
+   "Head unit load": "Навантаження блока"
   }
  },
  {
@@ -6540,7 +6685,12 @@ module.exports = [
    "Queue": "Hàng đợi",
    "Restart to finish": "Khởi động lại để hoàn tất",
    "Automatic updates": "Cập nhật tự động",
-   "In the background, one at a time": "Chạy nền, từng cái một"
+   "In the background, one at a time": "Chạy nền, từng cái một",
+   "Storage": "Bộ nhớ lưu trữ",
+   "{0} free of {1}": "Còn trống {0} / {1}",
+   "Processor {0} %": "Bộ xử lý {0} %",
+   "Memory {0} free": "Bộ nhớ trống {0}",
+   "Head unit load": "Tải của thiết bị"
   }
  },
  {
@@ -6760,7 +6910,12 @@ module.exports = [
    "Queue": "等待中",
    "Restart to finish": "重启以完成",
    "Automatic updates": "自动更新",
-   "In the background, one at a time": "在后台更新"
+   "In the background, one at a time": "在后台更新",
+   "Storage": "存储",
+   "{0} free of {1}": "可用 {0}，共 {1}",
+   "Processor {0} %": "CPU {0} %",
+   "Memory {0} free": "内存可用 {0}",
+   "Head unit load": "主机负载"
   }
  },
  {
@@ -6980,7 +7135,12 @@ module.exports = [
    "Queue": "等待中",
    "Restart to finish": "重新啟動以完成",
    "Automatic updates": "自動更新",
-   "In the background, one at a time": "在後面更新"
+   "In the background, one at a time": "在後面更新",
+   "Storage": "儲存",
+   "{0} free of {1}": "可用 {0}，共 {1}",
+   "Processor {0} %": "CPU {0} %",
+   "Memory {0} free": "記憶體可用 {0}",
+   "Head unit load": "主機負載"
   }
  }
 ];

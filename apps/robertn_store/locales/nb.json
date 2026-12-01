@@ -212,6 +212,11 @@
     "Queue": "Kø",
     "Restart to finish": "Start på nytt for å fullføre",
     "Automatic updates": "Automatiske oppdateringer",
-    "In the background, one at a time": "I bakgrunnen, én om gangen"
+    "In the background, one at a time": "I bakgrunnen, én om gangen",
+    "Storage": "Lagring",
+    "{0} free of {1}": "{0} ledig av {1}",
+    "Processor {0} %": "Prosessor {0} %",
+    "Memory {0} free": "Minne {0} ledig",
+    "Head unit load": "Enhetens belastning"
   }
 }

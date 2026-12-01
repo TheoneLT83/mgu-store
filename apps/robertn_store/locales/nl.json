@@ -214,6 +214,11 @@
     "Queue": "Wachtrij",
     "Restart to finish": "Herstart om af te ronden",
     "Automatic updates": "Automatische updates",
-    "In the background, one at a time": "Op de achtergrond, één tegelijk"
+    "In the background, one at a time": "Op de achtergrond, één tegelijk",
+    "Storage": "Opslag",
+    "{0} free of {1}": "{0} vrij van {1}",
+    "Processor {0} %": "Processor {0} %",
+    "Memory {0} free": "Geheugen {0} vrij",
+    "Head unit load": "Belasting van de unit"
   }
 }
