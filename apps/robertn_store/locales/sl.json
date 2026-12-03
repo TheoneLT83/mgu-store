@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} prosto od {1}",
     "Processor {0} %": "Procesor {0} %",
     "Memory {0} free": "Pomnilnik {0} prosto",
-    "Head unit load": "Obremenitev enote"
+    "Head unit load": "Obremenitev enote",
+    "Not owned": "Ni v lasti",
+    "Accepted": "Sprejeto",
+    "Not accepted": "Ni sprejeto",
+    "Scan to buy": "Skenirajte za nakup",
+    "Enter licence code": "Vnesi licenčno kodo",
+    "Add licence code": "Dodaj licenčno kodo",
+    "Remove licence code?": "Odstrani licenčno kodo?",
+    "Checking licence code": "Preverjanje licenčne kode",
+    "Licence code added": "Licenčna koda dodana",
+    "A licence code is 4 to 64 letters, digits or -": "Licenčna koda ima od 4 do 64 črk, številk ali -",
+    "Add licence code failed: {0}": "Dodajanje licenčne kode ni uspelo: {0}",
+    "Pending": "V teku"
   }
 }

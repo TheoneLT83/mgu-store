@@ -219,6 +219,18 @@
     "{0} free of {1}": "{0} vrij van {1}",
     "Processor {0} %": "Processor {0} %",
     "Memory {0} free": "Geheugen {0} vrij",
-    "Head unit load": "Belasting van de unit"
+    "Head unit load": "Belasting van de unit",
+    "Not owned": "Niet in bezit",
+    "Accepted": "Geaccepteerd",
+    "Not accepted": "Niet geaccepteerd",
+    "Scan to buy": "Scan om te kopen",
+    "Enter licence code": "Licentiecode invoeren",
+    "Add licence code": "Licentiecode toevoegen",
+    "Remove licence code?": "Licentiecode verwijderen?",
+    "Checking licence code": "Licentiecode controleren",
+    "Licence code added": "Licentiecode toegevoegd",
+    "A licence code is 4 to 64 letters, digits or -": "Een licentiecode is 4 tot 64 letters, cijfers of -",
+    "Add licence code failed: {0}": "Licentiecode toevoegen mislukt: {0}",
+    "Pending": "In behandeling"
   }
 }

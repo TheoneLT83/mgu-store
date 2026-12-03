@@ -219,6 +219,18 @@
         "{0} free of {1}": "可用 {0}，共 {1}",
         "Processor {0} %": "CPU {0} %",
         "Memory {0} free": "記憶體可用 {0}",
-        "Head unit load": "主機負載"
+        "Head unit load": "主機負載",
+        "Not owned": "未擁有",
+        "Accepted": "已接受",
+        "Not accepted": "未接受",
+        "Scan to buy": "掃描以購買",
+        "Enter licence code": "輸入授權碼",
+        "Add licence code": "新增授權碼",
+        "Remove licence code?": "移除此授權碼？",
+        "Checking licence code": "正在檢查授權碼",
+        "Licence code added": "已新增授權碼",
+        "A licence code is 4 to 64 letters, digits or -": "授權碼為 4 到 64 個字母、數字或 -",
+        "Add licence code failed: {0}": "新增授權碼失敗：{0}",
+        "Pending": "待處理"
     }
 }

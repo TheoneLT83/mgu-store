@@ -217,6 +217,18 @@
     "{0} free of {1}": "{1} alanın {0} boş",
     "Processor {0} %": "İşlemci %{0}",
     "Memory {0} free": "Bellek {0} boş",
-    "Head unit load": "Ünite yükü"
+    "Head unit load": "Ünite yükü",
+    "Not owned": "Sahip olunmuyor",
+    "Accepted": "Kabul edildi",
+    "Not accepted": "Kabul edilmedi",
+    "Scan to buy": "Satın almak için tarayın",
+    "Enter licence code": "Lisans kodu gir",
+    "Add licence code": "Lisans kodu ekle",
+    "Remove licence code?": "Lisans kodu kaldırılsın mı?",
+    "Checking licence code": "Lisans kodu denetleniyor",
+    "Licence code added": "Lisans kodu eklendi",
+    "A licence code is 4 to 64 letters, digits or -": "Bir lisans kodu 4 ila 64 harf, rakam veya - içerir",
+    "Add licence code failed: {0}": "Lisans kodu eklenemedi: {0}",
+    "Pending": "Beklemede"
   }
 }

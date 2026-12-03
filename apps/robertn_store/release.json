@@ -3,6 +3,6 @@
   "requires": {
     "mgu-deploy": "0.8.15",
     "mgu-updater": "0.8.35",
-    "mgu-render": "0.3.1"
+    "mgu-render": "0.6.33"
   }
 }

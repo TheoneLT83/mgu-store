@@ -217,6 +217,18 @@
     "{0} free of {1}": "ว่าง {0} จาก {1}",
     "Processor {0} %": "โปรเซสเซอร์ {0} %",
     "Memory {0} free": "หน่วยความจำว่าง {0}",
-    "Head unit load": "ภาระของเครื่อง"
+    "Head unit load": "ภาระของเครื่อง",
+    "Not owned": "ยังไม่ได้เป็นเจ้าของ",
+    "Accepted": "ยอมรับแล้ว",
+    "Not accepted": "ไม่ได้รับการยอมรับ",
+    "Scan to buy": "สแกนเพื่อซื้อ",
+    "Enter licence code": "ป้อนรหัสใบอนุญาต",
+    "Add licence code": "เพิ่มรหัสใบอนุญาต",
+    "Remove licence code?": "ลบรหัสใบอนุญาตนี้?",
+    "Checking licence code": "กำลังตรวจสอบรหัสใบอนุญาต",
+    "Licence code added": "เพิ่มรหัสใบอนุญาตแล้ว",
+    "A licence code is 4 to 64 letters, digits or -": "รหัสใบอนุญาตมี 4 ถึง 64 ตัวอักษร ตัวเลข หรือ -",
+    "Add licence code failed: {0}": "เพิ่มรหัสใบอนุญาตไม่สำเร็จ: {0}",
+    "Pending": "รอดำเนินการ"
   }
 }

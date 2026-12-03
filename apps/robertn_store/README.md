@@ -7,7 +7,7 @@ It is the screen of [mgu-updater](../../native/mgu-updater/README.md),
 which does all the work; the app shows the state the updater streams over
 its socket and sends it requests: check, install and reboot, and the
 privileged ones (uninstall, source-add, source-probe, source-remove, token-add, token-remove,
-login-start, login-cancel, web, proxy-set, and uplink-prefer, wifi-enable, wifi-5ghz, wifi-scan, wifi-connect,
+login-start, login-cancel, code-add, code-remove, web, proxy-set, and uplink-prefer, wifi-enable, wifi-5ghz, wifi-scan, wifi-connect,
 wifi-forget, which the updater relays to [mgu-uplink](../../native/mgu-uplink/README.md)),
 which carry the secret the updater leaves in the app's data folder
 (`data/updater-secret`, read again for every request). It is for iDrive 7
@@ -57,6 +57,22 @@ USB, Settings) beside:
   waiting (an install, update or removal, a queued one, an update, a failure,
   a restart pending) come first; while the focus is on a row, the rows and
   Restart now stay as they are.
+- **Offers** (the updater's `offers`: apps a source lists without a
+  download) are tiles on Store after the components, tagged `Not owned`,
+  or `Pending` while the offer has a `status`.
+  An offer's page has its picture, name, author and source, the
+  description, the QR code of its `buyUrl` under `Scan to buy`, and
+  **Enter licence code**, which takes a code in the speller (on iDrive
+  8's drawn screens the keyboard page, showing its last four characters)
+  and sends it to the offer's source (`code-add`). The line above the
+  button says `Checking licence code`, `Licence code added` or `Add
+  licence code failed: <the source's answer>`. An offer with a `status`
+  (`Preparing build`: one the owner already has a code for) shows only
+  that status, where an app page shows its install's progress; its
+  `buyUrl` and Enter licence code show once the status is gone. A code that unlocks the app turns the page into the
+  component's, with Install. An open offer page whose offer another
+  source now gives shows that one, and one whose app a source lists turns
+  into that app's page (the widget screens close it, back to its list).
 - **USB**: the components of the sticks' sources.
 - **Settings**: the sources (each opens its page: channel, account,
   components, error, Remove with a confirm step, and while a sign-in does
@@ -195,6 +211,7 @@ after the head unit's next start.
 | `Car Data` · `Not for this head unit` | nothing (installed; the updater marks the new version `compat: "no"`); *Remove?* when `uninstallable` |
 | `DOOM` · `Failed, retry` | try again (the status line names the error); a removal the last start failed to apply is removed again (*Remove?*); an install it failed to apply is installed again, and its page also has *Remove* (when `uninstallable`), which clears it |
 | `Renderer` · `Install 0.2.0` | install it (beside another installed renderer) |
+| `Radar` · `Not owned` (`Pending` with a status) | an offer: its page (`Radar` · `Not owned`, or · its status; Enter licence code, Scan to buy and the QR code of its buyUrl, none of them with a status; the description) |
 
 Each row's name ends with its author, as on the Store's tiles: `DOOM (cauliflowermossgrape)`.
 
@@ -247,7 +264,11 @@ pasting tokens and for logs). A source's page shows its label and status,
 **Channel** (`Releases`, `Branch <name>`, `Tags`), **Account** (the GitHub
 login that reads it), **Components** (how many it lists), its error in full and
 **Remove** (with a confirm step, *Remove source?*; not for the Store's own
-source or a USB source).
+source or a USB source). An https source's page also lists its codes
+(`····9TDA`, the last four characters, with the source's answer: its
+status, `Accepted` or `Not accepted`); pressing one opens *Remove licence
+code?* (`code-remove`), whose refusal shows above Add licence code. **Add
+licence code** adds one as Enter licence code does.
 
 **Accounts** are the updater's tokens, which belong to no source: the
 updater reads each source with whichever one reaches it, so one account
@@ -446,15 +467,15 @@ tools/test_fit.js          every language's words on every drawn screen: nothing
 tools/shots.js             screenshots of the drawn screens through mgu-render --replay (STORE_LANGUAGE: in that language)
 tools/test_drag.js         a drag frame against the frame built whole, through mgu-render --replay
 tools/make_icon.py         the 140x140 tile icon from tools/store_icon.svg (headless Chromium)
-robertn_store@0.9.83/       staged package tree (no javascript/: the build writes it)
+robertn_store@0.9.84/       staged package tree (no javascript/: the build writes it)
 ```
 
 ## Build
 
 ```sh
 cd apps/robertn_store
-node tools/build.js                                # robertn_store@0.9.83.src.tgz
-node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.83.tgz (MGU_SDK_DONOR)
+node tools/build.js                                # robertn_store@0.9.84.src.tgz
+node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.84.tgz (MGU_SDK_DONOR)
 node tools/test_view.js && node tools/test_rhmi.js && node tools/test_qr.js && node tools/test_speller.js &&
     node tools/test_screens.js && node tools/test_store.js && STORE_HMI=ID8 node tools/test_store.js &&
     node tools/test_i18n.js

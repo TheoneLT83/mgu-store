@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} vapaana / {1}",
     "Processor {0} %": "Suoritin {0} %",
     "Memory {0} free": "Muistia {0} vapaana",
-    "Head unit load": "Yksikön kuormitus"
+    "Head unit load": "Yksikön kuormitus",
+    "Not owned": "Ei omistettu",
+    "Accepted": "Hyväksytty",
+    "Not accepted": "Ei hyväksytty",
+    "Scan to buy": "Skannaa ja osta",
+    "Enter licence code": "Syötä lisenssikoodi",
+    "Add licence code": "Lisää lisenssikoodi",
+    "Remove licence code?": "Poistetaanko lisenssikoodi?",
+    "Checking licence code": "Tarkistetaan lisenssikoodia",
+    "Licence code added": "Lisenssikoodi lisätty",
+    "A licence code is 4 to 64 letters, digits or -": "Lisenssikoodissa on 4–64 kirjainta, numeroa tai -",
+    "Add licence code failed: {0}": "Lisenssikoodin lisäys epäonnistui: {0}",
+    "Pending": "Odottaa"
   }
 }

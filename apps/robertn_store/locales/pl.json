@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} wolne z {1}",
     "Processor {0} %": "Procesor {0} %",
     "Memory {0} free": "Pamięć {0} wolna",
-    "Head unit load": "Obciążenie jednostki"
+    "Head unit load": "Obciążenie jednostki",
+    "Not owned": "Nieposiadana",
+    "Accepted": "Zaakceptowany",
+    "Not accepted": "Niezaakceptowany",
+    "Scan to buy": "Zeskanuj, aby kupić",
+    "Enter licence code": "Wpisz kod licencji",
+    "Add licence code": "Dodaj kod licencji",
+    "Remove licence code?": "Usunąć kod licencji?",
+    "Checking licence code": "Sprawdzanie kodu licencji",
+    "Licence code added": "Dodano kod licencji",
+    "A licence code is 4 to 64 letters, digits or -": "Kod licencji ma od 4 do 64 liter, cyfr lub -",
+    "Add licence code failed: {0}": "Nie udało się dodać kodu licencji: {0}",
+    "Pending": "Oczekuje"
   }
 }

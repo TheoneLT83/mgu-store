@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} kosong dari {1}",
     "Processor {0} %": "Prosesor {0} %",
     "Memory {0} free": "Memori {0} kosong",
-    "Head unit load": "Beban unit"
+    "Head unit load": "Beban unit",
+    "Not owned": "Belum dimiliki",
+    "Accepted": "Diterima",
+    "Not accepted": "Tidak diterima",
+    "Scan to buy": "Pindai untuk membeli",
+    "Enter licence code": "Masukkan kode lisensi",
+    "Add licence code": "Tambah kode lisensi",
+    "Remove licence code?": "Hapus kode lisensi?",
+    "Checking licence code": "Memeriksa kode lisensi",
+    "Licence code added": "Kode lisensi ditambahkan",
+    "A licence code is 4 to 64 letters, digits or -": "Kode lisensi terdiri dari 4 hingga 64 huruf, angka, atau -",
+    "Add licence code failed: {0}": "Gagal menambah kode lisensi: {0}",
+    "Pending": "Tertunda"
   }
 }

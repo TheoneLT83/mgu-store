@@ -217,6 +217,18 @@
     "{0} free of {1}": "Còn trống {0} / {1}",
     "Processor {0} %": "Bộ xử lý {0} %",
     "Memory {0} free": "Bộ nhớ trống {0}",
-    "Head unit load": "Tải của thiết bị"
+    "Head unit load": "Tải của thiết bị",
+    "Not owned": "Chưa sở hữu",
+    "Accepted": "Đã chấp nhận",
+    "Not accepted": "Bị từ chối",
+    "Scan to buy": "Quét để mua",
+    "Enter licence code": "Nhập mã giấy phép",
+    "Add licence code": "Thêm mã giấy phép",
+    "Remove licence code?": "Xóa mã giấy phép?",
+    "Checking licence code": "Đang kiểm tra mã giấy phép",
+    "Licence code added": "Đã thêm mã giấy phép",
+    "A licence code is 4 to 64 letters, digits or -": "Mã giấy phép gồm 4 đến 64 chữ cái, chữ số hoặc -",
+    "Add licence code failed: {0}": "Không thêm được mã giấy phép: {0}",
+    "Pending": "Đang chờ xử lý"
   }
 }

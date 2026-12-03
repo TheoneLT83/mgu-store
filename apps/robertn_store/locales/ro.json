@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} liberi din {1}",
     "Processor {0} %": "Procesor {0} %",
     "Memory {0} free": "Memorie {0} liberă",
-    "Head unit load": "Încărcarea unității"
+    "Head unit load": "Încărcarea unității",
+    "Not owned": "Nedeținută",
+    "Accepted": "Acceptat",
+    "Not accepted": "Neacceptat",
+    "Scan to buy": "Scanați pentru a cumpăra",
+    "Enter licence code": "Introduceți codul de licență",
+    "Add licence code": "Adăugare cod de licență",
+    "Remove licence code?": "Eliminați codul de licență?",
+    "Checking licence code": "Se verifică codul de licență",
+    "Licence code added": "Cod de licență adăugat",
+    "A licence code is 4 to 64 letters, digits or -": "Un cod de licență are între 4 și 64 de litere, cifre sau -",
+    "Add licence code failed: {0}": "Adăugarea codului de licență a eșuat: {0}",
+    "Pending": "În așteptare"
   }
 }

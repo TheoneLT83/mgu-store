@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} szabad / {1}",
     "Processor {0} %": "Processzor {0} %",
     "Memory {0} free": "Memória {0} szabad",
-    "Head unit load": "Egység terhelése"
+    "Head unit load": "Egység terhelése",
+    "Not owned": "Nincs megvásárolva",
+    "Accepted": "Elfogadva",
+    "Not accepted": "Nincs elfogadva",
+    "Scan to buy": "Szkennelje a vásárláshoz",
+    "Enter licence code": "Licenckód megadása",
+    "Add licence code": "Licenckód hozzáadása",
+    "Remove licence code?": "Eltávolítja a licenckódot?",
+    "Checking licence code": "Licenckód ellenőrzése…",
+    "Licence code added": "Licenckód hozzáadva",
+    "A licence code is 4 to 64 letters, digits or -": "A licenckód 4–64 betű, számjegy vagy -",
+    "Add licence code failed: {0}": "Sikertelen licenckód-hozzáadás: {0}",
+    "Pending": "Függőben"
   }
 }

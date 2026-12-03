@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} פנוי מתוך {1}",
     "Processor {0} %": "מעבד {0} %",
     "Memory {0} free": "זיכרון {0} פנוי",
-    "Head unit load": "עומס היחידה"
+    "Head unit load": "עומס היחידה",
+    "Not owned": "לא בבעלותך",
+    "Accepted": "התקבל",
+    "Not accepted": "לא התקבל",
+    "Scan to buy": "סרקו לרכישה",
+    "Enter licence code": "הזנת קוד רישיון",
+    "Add licence code": "הוספת קוד רישיון",
+    "Remove licence code?": "להסיר את קוד הרישיון?",
+    "Checking licence code": "בודק את קוד הרישיון",
+    "Licence code added": "קוד הרישיון נוסף",
+    "A licence code is 4 to 64 letters, digits or -": "קוד רישיון הוא 4 עד 64 אותיות, ספרות או -",
+    "Add licence code failed: {0}": "הוספת קוד הרישיון נכשלה: {0}",
+    "Pending": "בהמתנה"
   }
 }

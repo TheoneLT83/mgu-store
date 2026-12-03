@@ -725,7 +725,13 @@ class Drawn extends EventEmitter {
         this.drawn = json;
         this.drawnFocus = this.focus;
         const tm = t0 ? msNow() : 0;
-        const r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout, press: this._pressNow() });
+        let r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout, press: this._pressNow() });
+        // a page whose items shrank under the focus (a button hidden): the focus on its last item
+        if (this.focus >= r.items.length && r.items.length) {
+            this.focus = r.items.length - 1;
+            this.drawnFocus = this.focus;
+            r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout, press: this._pressNow() });
+        }
         if (t0) { this.timing.model += tm - t0; this.timing.layout += msNow() - tm; }
         const rec = r.rec;
         this._shimmer(r.moving);

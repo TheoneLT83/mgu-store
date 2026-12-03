@@ -217,6 +217,18 @@
     "{0} free of {1}": "{1} 中 {0} 空き",
     "Processor {0} %": "プロセッサ {0} %",
     "Memory {0} free": "メモリ {0} 空き",
-    "Head unit load": "ヘッドユニットの負荷"
+    "Head unit load": "ヘッドユニットの負荷",
+    "Not owned": "未所有",
+    "Accepted": "承認済み",
+    "Not accepted": "未承認",
+    "Scan to buy": "スキャンして購入",
+    "Enter licence code": "ライセンスコードを入力",
+    "Add licence code": "ライセンスコードを追加",
+    "Remove licence code?": "ライセンスコードを削除しますか？",
+    "Checking licence code": "ライセンスコードを確認中",
+    "Licence code added": "ライセンスコードを追加しました",
+    "A licence code is 4 to 64 letters, digits or -": "ライセンスコードは4〜64文字の英字、数字、-です",
+    "Add licence code failed: {0}": "ライセンスコードを追加できません：{0}",
+    "Pending": "保留中"
   }
 }

@@ -217,6 +217,18 @@
     "{0} free of {1}": "{1} 중 {0} 사용 가능",
     "Processor {0} %": "프로세서 {0} %",
     "Memory {0} free": "메모리 {0} 사용 가능",
-    "Head unit load": "헤드 유닛 부하"
+    "Head unit load": "헤드 유닛 부하",
+    "Not owned": "미보유",
+    "Accepted": "승인됨",
+    "Not accepted": "승인되지 않음",
+    "Scan to buy": "스캔하여 구매",
+    "Enter licence code": "라이선스 코드 입력",
+    "Add licence code": "라이선스 코드 추가",
+    "Remove licence code?": "라이선스 코드를 제거할까요?",
+    "Checking licence code": "라이선스 코드 확인 중",
+    "Licence code added": "라이선스 코드 추가됨",
+    "A licence code is 4 to 64 letters, digits or -": "라이선스 코드는 4~64자의 문자, 숫자 또는 -입니다",
+    "Add licence code failed: {0}": "라이선스 코드 추가 실패: {0}",
+    "Pending": "대기 중"
   }
 }

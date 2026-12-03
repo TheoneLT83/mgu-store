@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} voľných z {1}",
     "Processor {0} %": "Procesor {0} %",
     "Memory {0} free": "Pamäť {0} voľná",
-    "Head unit load": "Zaťaženie jednotky"
+    "Head unit load": "Zaťaženie jednotky",
+    "Not owned": "Nevlastníte",
+    "Accepted": "Prijatý",
+    "Not accepted": "Neprijatý",
+    "Scan to buy": "Naskenujte a kúpte",
+    "Enter licence code": "Zadať licenčný kód",
+    "Add licence code": "Pridať licenčný kód",
+    "Remove licence code?": "Odstrániť licenčný kód?",
+    "Checking licence code": "Overuje sa licenčný kód",
+    "Licence code added": "Licenčný kód pridaný",
+    "A licence code is 4 to 64 letters, digits or -": "Licenčný kód má 4 až 64 písmen, číslic alebo -",
+    "Add licence code failed: {0}": "Pridanie licenčného kódu zlyhalo: {0}",
+    "Pending": "Čaká sa"
   }
 }

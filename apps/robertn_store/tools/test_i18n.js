@@ -237,22 +237,29 @@ all.filter((l) => l.drawn !== false).forEach((l) => {
         eq(Array.from(v).filter((ch) => !f.glyphs[ch.codePointAt(0)]), [], `release/texts/${l.code}.json: ${id} ${k} drawn whole`);
     })));
 });
-// mgu-render's glyph texture (src/gfx.c gfx_atlas): two 1024-px columns of 4096 rows, shared by every app
-// and never emptied while it runs: Inter's atlases and any language's fit, and, uploaded in this order, those
-// of a change between two of the largest (Chinese, Japanese, Korean)
+// mgu-render's glyph pages (src/gfx.c gfx_atlas, mgu-render 0.6.33 and later, release.json): pages of two 1024-px
+// columns of up to 4096 rows, 64 MB in all, shared by every app: Inter's atlases and any language's fit, and, uploaded
+// in this order, those of a change between two of the largest (Chinese, Japanese, Korean)
 const rows = (m) => (m.sizes || [].concat(...Object.keys(m.faces).map((k) => m.faces[k].sizes))).map((a) => a.atlasH);
-const shelves = (heights) => heights.reduce((col, h) => {
-    const c = col[0] <= col[1] ? 0 : 1;
-    col[c] += h + 1;
-    return col;
-}, [0, 0]);
+// the pages' columns, each atlas in the first column with room, else on a new page
+const PAGE_ROWS = 4096;
+const PAGES = (64 << 20) / (2048 * PAGE_ROWS);
+const shelves = (heights) => heights.reduce((cols, h) => {
+    const c = cols.findIndex((used) => used + h <= PAGE_ROWS);
+    if (c < 0) {
+        cols.push(h, 0);
+    } else {
+        cols[c] += h;
+    }
+    return cols;
+}, []);
 const interRows = rows(require(path.join(SRC, 'font_regular.js'))).concat(rows(require(path.join(SRC, 'font_semibold.js'))));
 const ownRows = (name) => rows(JSON.parse(fs.readFileSync(path.join(TREE, 'fonts', `${name}.json`), 'utf8')));
 const langFonts = Array.from(new Set(all.map((l) => l.font).filter(Boolean)));
 const CJK = ['chinese', 'chinese-tc', 'japanese', 'korean'];
 langFonts.forEach((a) => langFonts.filter((b) => b === a || (CJK.indexOf(a) >= 0 && CJK.indexOf(b) >= 0)).forEach((b) => {
     const col = shelves(interRows.concat(ownRows(a), a === b ? [] : ownRows(b)));
-    ok(Math.max(...col) <= 4096, `${a} then ${b}: Inter's and their atlases in the glyph texture (${col})`);
+    ok(Math.max(...col) <= PAGE_ROWS && col.length / 2 <= PAGES, `${a} then ${b}: Inter's and their atlases in the glyph pages (${col})`);
 }));
 // every character of a Chinese, Japanese or Korean language's words in its sharp 40 px set (tools/bake_cjk.py)
 all.filter((l) => CJK.indexOf(l.font) >= 0).forEach((l) => {

@@ -517,6 +517,30 @@ one that is there. Until it exists the updater reads the built-in source
 and the default sources not yet added; adding a default source, or the
 first change to the sources, writes it.
 
+## Codes
+
+An https source can unlock downloads with codes the owner types in the
+Store (docs/PUBLISHING.md, "Offers and codes").
+
+- Kept in `credentials_dir/codes.json` (root, 0600), by source: at most 16
+  per source, each 4 to 64 characters `A–Z a–z 0–9 -`. Removing a source
+  removes its codes.
+- Sent with every request to the source's catalog host, in one header
+  (`MGU-Codes: <code>, <code>`), only over https; never on a redirect and
+  never to another host (downloads, icons). GitHub, folder and USB sources
+  have no codes.
+- Codes match whatever their case: one already kept in another case is
+  refused, and the source's answers count for a code in any case.
+- Adding a code reads the catalog with it first. A source that answers
+  `ok: false` for it, or answers `codes` without it, has it refused (the
+  error is the source's `status`, else `Not accepted`); a source that
+  answers no `codes` takes it. A kept code's listing is the source's
+  while its codes are still the ones it was read with. Removing one reads
+  the source again, after a read under way with it.
+- The Store and the phone page get only each code's last 4 characters and
+  the source's answer for it, never the code; the source's kept listing
+  (`state/sources/<id>.json`) holds the answers by code id.
+
 ## What it does
 
 - **Reading the sources.** At start (after `first_check_s`, 10 minutes, so
@@ -876,6 +900,9 @@ each request, and whenever it changes (at most every 250 ms). A client whose `he
       "saved": [ "Phone" ], "scanning": false, "error": null } },
   "busy": { "id": "doom", "phase": "download", "progress": 524288, "total": 2080457 },
   "rebooting": false, "rebootError": null, "safeMode": null,
+  "offers": [ { "id": "acme_radar", "kind": "app", "title": "Radar", "description": "…", "texts": null, "author": "Acme",
+    "icon": null, "mguHmi": ["ID7"], "compat": "yes", "buyUrl": "https://example.com/buy/acme_radar", "status": null,
+    "source": "s-3f9a", "from": "https://example.org/repo/catalog.json" } ],
   "components": [ { "id": "doom", "kind": "app", "title": "DOOM", "version": "1.0.1",
     "installed": "1.0.0", "size": 2080457, "status": "update", "source": "idrive7-apps",
     "build": null, "optional": false, "uninstallable": true, "revision": null,
@@ -965,6 +992,16 @@ each request, and whenever it changes (at most every 250 ms). A client whose `he
   source's channel in use; `auth` the token that reads it (null: none, or
   none reaches it); `error` of an `ok` source names the components it left
   out.
+- `codes` of an https source: its codes (`[{ "id", "last4", "ok", "status" }]`:
+  `ok` the source's last answer for it: true, or false when it refused it
+  or answered `codes` without it); null for other sources.
+- `offers`: what each source lists without a download (docs/PUBLISHING.md,
+  "Offers and codes"), with its `source`, `from` and kept `icon` as a
+  component's; none whose id is installed, or a component the Store lists
+  (for this head unit, or installed) has. Each id once: of several sources'
+  offers, one for this head unit, then one with a `status`, then one from a
+  source whose last finished read did not fail (no internet is no
+  failure), then an https source's, then the first source's.
 - `tokens`: the stored tokens ("Tokens"), never their text; `usedBy` the
   sources each one reads, `rejected` when GitHub refuses it.
 - `signin`: true when a GitHub App client id is configured; only then do
@@ -1020,6 +1057,8 @@ client says what it is, at each connection (below, "The Store's update"); a
 | `{"op":"source-remove","id"}` | removes a source (not the built-in one); what it installed keeps it as its origin in `origins.json`, and the ids `aliases.json` keeps for it stay |
 | `{"op":"token-add","token","label"?}` | stores a token GitHub accepts ("Tokens"), labelled (else with its account), and reads the sources that need one |
 | `{"op":"token-remove","id"}` | removes a token; its sources are read with another one, else need one |
+| `{"op":"code-add","source","code"}` | adds a code to an https source ("Codes"); refused with the source's status when it does not take it |
+| `{"op":"code-remove","source","id"}` | removes an https source's code and reads the source again |
 | `{"op":"login-start"}`, `{"op":"login-cancel"}` | GitHub sign-in, which adds a token |
 | `{"op":"proxy-set","url"}` | the proxy downloads go through (`""`: none), checked and kept in `updater.local.conf`; the sources are read again |
 | `{"op":"web","enable":true\|false}` | the phone page on or off, kept across restarts (`state/web.json`) |
@@ -1096,6 +1135,7 @@ bin/mgu-updater          supervisor, the service's main process
 js/updater.js            daemon and command line
 js/sources.js            sources.json, USB media, reading each layout
 js/tokens.js             the tokens (credentials/), and the per-source files of 0.2.x converted
+js/codes.js              an https source's codes (credentials/codes.json)
 js/catalog.js            catalog parsing (schema 1 and 2), installed-vs-source plan
 js/tar.js                .tar.gz in memory: reading a repo tarball, packing a component
 js/build.js              a repo's build script, as the build uid

@@ -71,11 +71,12 @@ LOCALES.filter((l) => l.drawn !== false && (!only.length || only.indexOf(l.code)
         cutWords(shown[screen], l.words).filter((k) => !enCut.has(k))
             .forEach((k) => problems.push(`${l.code} ${screen}: "${l.words[k]}" (${k})`));
         // texts with values in them: no more cut than in English, but for a network's name after its state
-        // or a row's source author at its end
+        // or a row's source author, or a source's address, at its end
         const tails = ['Online{0}', 'Connected{0}', 'Connecting{0}'].map((k) => l.words[k].replace('{0}', ' · '));
         const author = (s) => { const a = / · ([^·]+)…$/.exec(s); return !!a && authors.some((n) => n.indexOf(a[1]) === 0); };
+        const address = (s) => /https:\/\/[^ ·]*…$/.test(s);
         const cut = (texts) => texts.filter((s) => /…$/.test(s) && !Object.keys(l.words).some((k) => l.words[k] === s || l.words[k].toUpperCase() === s) &&
-            !tails.some((tl) => s.indexOf(tl) === 0) && !author(s));
+            !tails.some((tl) => s.indexOf(tl) === 0) && !author(s) && !address(s));
         if (cut(shown[screen]).length > cut(english[screen]).length) {
             problems.push(`${l.code} ${screen}: ${cut(shown[screen]).join(' | ')}`);
         }

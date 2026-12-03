@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} вільно з {1}",
     "Processor {0} %": "Процесор {0} %",
     "Memory {0} free": "Пам’ять {0} вільно",
-    "Head unit load": "Навантаження блока"
+    "Head unit load": "Навантаження блока",
+    "Not owned": "Не придбано",
+    "Accepted": "Прийнято",
+    "Not accepted": "Не прийнято",
+    "Scan to buy": "Скануйте, щоб купити",
+    "Enter licence code": "Ввести ліцензійний код",
+    "Add licence code": "Додати ліцензійний код",
+    "Remove licence code?": "Видалити ліцензійний код?",
+    "Checking licence code": "Перевірка ліцензійного коду",
+    "Licence code added": "Ліцензійний код додано",
+    "A licence code is 4 to 64 letters, digits or -": "Ліцензійний код складається з 4–64 літер, цифр або -",
+    "Add licence code failed: {0}": "Не вдалося додати ліцензійний код: {0}",
+    "Pending": "Очікується"
   }
 }

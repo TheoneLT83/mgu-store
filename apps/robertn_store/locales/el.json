@@ -217,6 +217,18 @@
     "{0} free of {1}": "{0} ελεύθερα από {1}",
     "Processor {0} %": "Επεξεργαστής {0} %",
     "Memory {0} free": "Μνήμη {0} ελεύθερη",
-    "Head unit load": "Φόρτος μονάδας"
+    "Head unit load": "Φόρτος μονάδας",
+    "Not owned": "Δεν ανήκει σε εσάς",
+    "Accepted": "Αποδεκτός",
+    "Not accepted": "Μη αποδεκτός",
+    "Scan to buy": "Σάρωση για αγορά",
+    "Enter licence code": "Εισαγωγή κωδικού άδειας",
+    "Add licence code": "Προσθήκη κωδικού άδειας",
+    "Remove licence code?": "Κατάργηση κωδικού άδειας;",
+    "Checking licence code": "Έλεγχος κωδικού άδειας",
+    "Licence code added": "Ο κωδικός άδειας προστέθηκε",
+    "A licence code is 4 to 64 letters, digits or -": "Ο κωδικός άδειας έχει 4 έως 64 γράμματα, ψηφία ή -",
+    "Add licence code failed: {0}": "Αποτυχία προσθήκης κωδικού άδειας: {0}",
+    "Pending": "Σε εκκρεμότητα"
   }
 }

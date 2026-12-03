@@ -221,7 +221,19 @@ module.exports = [
    "{0} free of {1}": "{0} متاح من {1}",
    "Processor {0} %": "المعالج {0} %",
    "Memory {0} free": "الذاكرة {0} متاحة",
-   "Head unit load": "حمل وحدة الرأس"
+   "Head unit load": "حمل وحدة الرأس",
+   "Not owned": "غير مملوك",
+   "Accepted": "مقبول",
+   "Not accepted": "غير مقبول",
+   "Scan to buy": "امسح للشراء",
+   "Enter licence code": "إدخال رمز الترخيص",
+   "Add licence code": "إضافة رمز ترخيص",
+   "Remove licence code?": "إزالة رمز الترخيص؟",
+   "Checking licence code": "جارٍ التحقق من رمز الترخيص",
+   "Licence code added": "تمت إضافة رمز الترخيص",
+   "A licence code is 4 to 64 letters, digits or -": "يتكون رمز الترخيص من 4 إلى 64 حرفًا أو رقمًا أو -",
+   "Add licence code failed: {0}": "تعذرت إضافة رمز الترخيص: {0}",
+   "Pending": "قيد الانتظار"
   }
  },
  {
@@ -444,7 +456,19 @@ module.exports = [
    "{0} free of {1}": "{0} volných z {1}",
    "Processor {0} %": "Procesor {0} %",
    "Memory {0} free": "Paměť {0} volná",
-   "Head unit load": "Zatížení jednotky"
+   "Head unit load": "Zatížení jednotky",
+   "Not owned": "Nevlastníte",
+   "Accepted": "Přijato",
+   "Not accepted": "Nepřijato",
+   "Scan to buy": "Naskenujte a kupte",
+   "Enter licence code": "Zadat licenční kód",
+   "Add licence code": "Přidat licenční kód",
+   "Remove licence code?": "Odebrat licenční kód?",
+   "Checking licence code": "Kontrola licenčního kódu",
+   "Licence code added": "Licenční kód přidán",
+   "A licence code is 4 to 64 letters, digits or -": "Licenční kód má 4 až 64 písmen, číslic nebo -",
+   "Add licence code failed: {0}": "Licenční kód se nepodařilo přidat: {0}",
+   "Pending": "Čeká se"
   }
  },
  {
@@ -667,7 +691,19 @@ module.exports = [
    "{0} free of {1}": "{0} ledig af {1}",
    "Processor {0} %": "Processor {0} %",
    "Memory {0} free": "Hukommelse {0} ledig",
-   "Head unit load": "Enhedens belastning"
+   "Head unit load": "Enhedens belastning",
+   "Not owned": "Ikke ejet",
+   "Accepted": "Accepteret",
+   "Not accepted": "Ikke accepteret",
+   "Scan to buy": "Scan for at købe",
+   "Enter licence code": "Indtast licenskode",
+   "Add licence code": "Tilføj licenskode",
+   "Remove licence code?": "Fjern licenskode?",
+   "Checking licence code": "Kontrollerer licenskode",
+   "Licence code added": "Licenskode tilføjet",
+   "A licence code is 4 to 64 letters, digits or -": "En licenskode er 4 til 64 bogstaver, tal eller -",
+   "Add licence code failed: {0}": "Kunne ikke tilføje licenskode: {0}",
+   "Pending": "Afventer"
   }
  },
  {
@@ -890,7 +926,19 @@ module.exports = [
    "{0} free of {1}": "{0} frei von {1}",
    "Processor {0} %": "Prozessor {0} %",
    "Memory {0} free": "Arbeitsspeicher {0} frei",
-   "Head unit load": "Auslastung der Headunit"
+   "Head unit load": "Auslastung der Headunit",
+   "Not owned": "Nicht erworben",
+   "Accepted": "Akzeptiert",
+   "Not accepted": "Nicht akzeptiert",
+   "Scan to buy": "Zum Kaufen scannen",
+   "Enter licence code": "Lizenzcode eingeben",
+   "Add licence code": "Lizenzcode hinzufügen",
+   "Remove licence code?": "Lizenzcode entfernen?",
+   "Checking licence code": "Lizenzcode wird geprüft",
+   "Licence code added": "Lizenzcode hinzugefügt",
+   "A licence code is 4 to 64 letters, digits or -": "Ein Lizenzcode hat 4 bis 64 Buchstaben, Ziffern oder -",
+   "Add licence code failed: {0}": "Lizenzcode hinzufügen fehlgeschlagen: {0}",
+   "Pending": "Ausstehend"
   }
  },
  {
@@ -1113,7 +1161,19 @@ module.exports = [
    "{0} free of {1}": "{0} ελεύθερα από {1}",
    "Processor {0} %": "Επεξεργαστής {0} %",
    "Memory {0} free": "Μνήμη {0} ελεύθερη",
-   "Head unit load": "Φόρτος μονάδας"
+   "Head unit load": "Φόρτος μονάδας",
+   "Not owned": "Δεν ανήκει σε εσάς",
+   "Accepted": "Αποδεκτός",
+   "Not accepted": "Μη αποδεκτός",
+   "Scan to buy": "Σάρωση για αγορά",
+   "Enter licence code": "Εισαγωγή κωδικού άδειας",
+   "Add licence code": "Προσθήκη κωδικού άδειας",
+   "Remove licence code?": "Κατάργηση κωδικού άδειας;",
+   "Checking licence code": "Έλεγχος κωδικού άδειας",
+   "Licence code added": "Ο κωδικός άδειας προστέθηκε",
+   "A licence code is 4 to 64 letters, digits or -": "Ο κωδικός άδειας έχει 4 έως 64 γράμματα, ψηφία ή -",
+   "Add licence code failed: {0}": "Αποτυχία προσθήκης κωδικού άδειας: {0}",
+   "Pending": "Σε εκκρεμότητα"
   }
  },
  {
@@ -1336,7 +1396,19 @@ module.exports = [
    "{0} free of {1}": "{0} libres de {1}",
    "Processor {0} %": "Procesador {0} %",
    "Memory {0} free": "Memoria {0} libre",
-   "Head unit load": "Carga de la unidad"
+   "Head unit load": "Carga de la unidad",
+   "Not owned": "No adquirida",
+   "Accepted": "Aceptado",
+   "Not accepted": "No aceptado",
+   "Scan to buy": "Escanea para comprar",
+   "Enter licence code": "Ingresar código de licencia",
+   "Add licence code": "Agregar código de licencia",
+   "Remove licence code?": "¿Eliminar código de licencia?",
+   "Checking licence code": "Verificando código de licencia",
+   "Licence code added": "Código de licencia agregado",
+   "A licence code is 4 to 64 letters, digits or -": "Un código de licencia tiene de 4 a 64 letras, dígitos o -",
+   "Add licence code failed: {0}": "Error al agregar código de licencia: {0}",
+   "Pending": "Pendiente"
   }
  },
  {
@@ -1559,7 +1631,19 @@ module.exports = [
    "{0} free of {1}": "{0} libres de {1}",
    "Processor {0} %": "Procesador {0} %",
    "Memory {0} free": "Memoria {0} libre",
-   "Head unit load": "Carga de la unidad"
+   "Head unit load": "Carga de la unidad",
+   "Not owned": "No adquirida",
+   "Accepted": "Aceptado",
+   "Not accepted": "No aceptado",
+   "Scan to buy": "Escanea para comprar",
+   "Enter licence code": "Introducir código de licencia",
+   "Add licence code": "Añadir código de licencia",
+   "Remove licence code?": "¿Eliminar código de licencia?",
+   "Checking licence code": "Comprobando código de licencia",
+   "Licence code added": "Código de licencia añadido",
+   "A licence code is 4 to 64 letters, digits or -": "Un código de licencia tiene de 4 a 64 letras, dígitos o -",
+   "Add licence code failed: {0}": "Error al añadir código de licencia: {0}",
+   "Pending": "Pendiente"
   }
  },
  {
@@ -1782,7 +1866,19 @@ module.exports = [
    "{0} free of {1}": "{0} vapaana / {1}",
    "Processor {0} %": "Suoritin {0} %",
    "Memory {0} free": "Muistia {0} vapaana",
-   "Head unit load": "Yksikön kuormitus"
+   "Head unit load": "Yksikön kuormitus",
+   "Not owned": "Ei omistettu",
+   "Accepted": "Hyväksytty",
+   "Not accepted": "Ei hyväksytty",
+   "Scan to buy": "Skannaa ja osta",
+   "Enter licence code": "Syötä lisenssikoodi",
+   "Add licence code": "Lisää lisenssikoodi",
+   "Remove licence code?": "Poistetaanko lisenssikoodi?",
+   "Checking licence code": "Tarkistetaan lisenssikoodia",
+   "Licence code added": "Lisenssikoodi lisätty",
+   "A licence code is 4 to 64 letters, digits or -": "Lisenssikoodissa on 4–64 kirjainta, numeroa tai -",
+   "Add licence code failed: {0}": "Lisenssikoodin lisäys epäonnistui: {0}",
+   "Pending": "Odottaa"
   }
  },
  {
@@ -2005,7 +2101,19 @@ module.exports = [
    "{0} free of {1}": "{0} libres sur {1}",
    "Processor {0} %": "Processeur {0} %",
    "Memory {0} free": "Mémoire {0} libre",
-   "Head unit load": "Charge de l’unité"
+   "Head unit load": "Charge de l’unité",
+   "Not owned": "Non acquise",
+   "Accepted": "Accepté",
+   "Not accepted": "Non accepté",
+   "Scan to buy": "Balayer pour acheter",
+   "Enter licence code": "Entrer un code de licence",
+   "Add licence code": "Ajouter un code de licence",
+   "Remove licence code?": "Supprimer le code de licence?",
+   "Checking licence code": "Vérification du code de licence",
+   "Licence code added": "Code de licence ajouté",
+   "A licence code is 4 to 64 letters, digits or -": "Un code de licence compte de 4 à 64 lettres, chiffres ou -",
+   "Add licence code failed: {0}": "Échec de l'ajout du code de licence : {0}",
+   "Pending": "En attente"
   }
  },
  {
@@ -2228,7 +2336,19 @@ module.exports = [
    "{0} free of {1}": "{0} libres sur {1}",
    "Processor {0} %": "Processeur {0} %",
    "Memory {0} free": "Mémoire {0} libre",
-   "Head unit load": "Charge de l’unité"
+   "Head unit load": "Charge de l’unité",
+   "Not owned": "Non acquise",
+   "Accepted": "Accepté",
+   "Not accepted": "Non accepté",
+   "Scan to buy": "Scanner pour acheter",
+   "Enter licence code": "Saisir un code de licence",
+   "Add licence code": "Ajouter un code de licence",
+   "Remove licence code?": "Supprimer le code de licence ?",
+   "Checking licence code": "Vérification du code de licence",
+   "Licence code added": "Code de licence ajouté",
+   "A licence code is 4 to 64 letters, digits or -": "Un code de licence compte de 4 à 64 lettres, chiffres ou -",
+   "Add licence code failed: {0}": "Échec de l'ajout du code de licence : {0}",
+   "Pending": "En attente"
   }
  },
  {
@@ -2451,7 +2571,19 @@ module.exports = [
    "{0} free of {1}": "{0} פנוי מתוך {1}",
    "Processor {0} %": "מעבד {0} %",
    "Memory {0} free": "זיכרון {0} פנוי",
-   "Head unit load": "עומס היחידה"
+   "Head unit load": "עומס היחידה",
+   "Not owned": "לא בבעלותך",
+   "Accepted": "התקבל",
+   "Not accepted": "לא התקבל",
+   "Scan to buy": "סרקו לרכישה",
+   "Enter licence code": "הזנת קוד רישיון",
+   "Add licence code": "הוספת קוד רישיון",
+   "Remove licence code?": "להסיר את קוד הרישיון?",
+   "Checking licence code": "בודק את קוד הרישיון",
+   "Licence code added": "קוד הרישיון נוסף",
+   "A licence code is 4 to 64 letters, digits or -": "קוד רישיון הוא 4 עד 64 אותיות, ספרות או -",
+   "Add licence code failed: {0}": "הוספת קוד הרישיון נכשלה: {0}",
+   "Pending": "בהמתנה"
   }
  },
  {
@@ -2674,7 +2806,19 @@ module.exports = [
    "{0} free of {1}": "{0} szabad / {1}",
    "Processor {0} %": "Processzor {0} %",
    "Memory {0} free": "Memória {0} szabad",
-   "Head unit load": "Egység terhelése"
+   "Head unit load": "Egység terhelése",
+   "Not owned": "Nincs megvásárolva",
+   "Accepted": "Elfogadva",
+   "Not accepted": "Nincs elfogadva",
+   "Scan to buy": "Szkennelje a vásárláshoz",
+   "Enter licence code": "Licenckód megadása",
+   "Add licence code": "Licenckód hozzáadása",
+   "Remove licence code?": "Eltávolítja a licenckódot?",
+   "Checking licence code": "Licenckód ellenőrzése…",
+   "Licence code added": "Licenckód hozzáadva",
+   "A licence code is 4 to 64 letters, digits or -": "A licenckód 4–64 betű, számjegy vagy -",
+   "Add licence code failed: {0}": "Sikertelen licenckód-hozzáadás: {0}",
+   "Pending": "Függőben"
   }
  },
  {
@@ -2897,7 +3041,19 @@ module.exports = [
    "{0} free of {1}": "{0} kosong dari {1}",
    "Processor {0} %": "Prosesor {0} %",
    "Memory {0} free": "Memori {0} kosong",
-   "Head unit load": "Beban unit"
+   "Head unit load": "Beban unit",
+   "Not owned": "Belum dimiliki",
+   "Accepted": "Diterima",
+   "Not accepted": "Tidak diterima",
+   "Scan to buy": "Pindai untuk membeli",
+   "Enter licence code": "Masukkan kode lisensi",
+   "Add licence code": "Tambah kode lisensi",
+   "Remove licence code?": "Hapus kode lisensi?",
+   "Checking licence code": "Memeriksa kode lisensi",
+   "Licence code added": "Kode lisensi ditambahkan",
+   "A licence code is 4 to 64 letters, digits or -": "Kode lisensi terdiri dari 4 hingga 64 huruf, angka, atau -",
+   "Add licence code failed: {0}": "Gagal menambah kode lisensi: {0}",
+   "Pending": "Tertunda"
   }
  },
  {
@@ -3120,7 +3276,19 @@ module.exports = [
    "{0} free of {1}": "{0} liberi su {1}",
    "Processor {0} %": "Processore {0} %",
    "Memory {0} free": "RAM {0} libera",
-   "Head unit load": "Carico dell’unità"
+   "Head unit load": "Carico dell’unità",
+   "Not owned": "Non posseduta",
+   "Accepted": "Accettato",
+   "Not accepted": "Non accettato",
+   "Scan to buy": "Scansiona per acquistare",
+   "Enter licence code": "Inserisci codice di licenza",
+   "Add licence code": "Aggiungi codice di licenza",
+   "Remove licence code?": "Rimuovere il codice di licenza?",
+   "Checking licence code": "Verifica codice di licenza",
+   "Licence code added": "Codice di licenza aggiunto",
+   "A licence code is 4 to 64 letters, digits or -": "Un codice di licenza ha da 4 a 64 lettere, cifre o -",
+   "Add licence code failed: {0}": "Aggiunta codice di licenza non riuscita: {0}",
+   "Pending": "In sospeso"
   }
  },
  {
@@ -3343,7 +3511,19 @@ module.exports = [
    "{0} free of {1}": "{1} 中 {0} 空き",
    "Processor {0} %": "プロセッサ {0} %",
    "Memory {0} free": "メモリ {0} 空き",
-   "Head unit load": "ヘッドユニットの負荷"
+   "Head unit load": "ヘッドユニットの負荷",
+   "Not owned": "未所有",
+   "Accepted": "承認済み",
+   "Not accepted": "未承認",
+   "Scan to buy": "スキャンして購入",
+   "Enter licence code": "ライセンスコードを入力",
+   "Add licence code": "ライセンスコードを追加",
+   "Remove licence code?": "ライセンスコードを削除しますか？",
+   "Checking licence code": "ライセンスコードを確認中",
+   "Licence code added": "ライセンスコードを追加しました",
+   "A licence code is 4 to 64 letters, digits or -": "ライセンスコードは4〜64文字の英字、数字、-です",
+   "Add licence code failed: {0}": "ライセンスコードを追加できません：{0}",
+   "Pending": "保留中"
   }
  },
  {
@@ -3566,7 +3746,19 @@ module.exports = [
    "{0} free of {1}": "{1} 중 {0} 사용 가능",
    "Processor {0} %": "프로세서 {0} %",
    "Memory {0} free": "메모리 {0} 사용 가능",
-   "Head unit load": "헤드 유닛 부하"
+   "Head unit load": "헤드 유닛 부하",
+   "Not owned": "미보유",
+   "Accepted": "승인됨",
+   "Not accepted": "승인되지 않음",
+   "Scan to buy": "스캔하여 구매",
+   "Enter licence code": "라이선스 코드 입력",
+   "Add licence code": "라이선스 코드 추가",
+   "Remove licence code?": "라이선스 코드를 제거할까요?",
+   "Checking licence code": "라이선스 코드 확인 중",
+   "Licence code added": "라이선스 코드 추가됨",
+   "A licence code is 4 to 64 letters, digits or -": "라이선스 코드는 4~64자의 문자, 숫자 또는 -입니다",
+   "Add licence code failed: {0}": "라이선스 코드 추가 실패: {0}",
+   "Pending": "대기 중"
   }
  },
  {
@@ -3789,7 +3981,19 @@ module.exports = [
    "{0} free of {1}": "{0} ledig av {1}",
    "Processor {0} %": "Prosessor {0} %",
    "Memory {0} free": "Minne {0} ledig",
-   "Head unit load": "Enhetens belastning"
+   "Head unit load": "Enhetens belastning",
+   "Not owned": "Ikke eid",
+   "Accepted": "Godtatt",
+   "Not accepted": "Ikke godtatt",
+   "Scan to buy": "Skann for å kjøpe",
+   "Enter licence code": "Skriv inn lisenskode",
+   "Add licence code": "Legg til lisenskode",
+   "Remove licence code?": "Fjerne lisenskoden?",
+   "Checking licence code": "Sjekker lisenskode",
+   "Licence code added": "Lisenskode lagt til",
+   "A licence code is 4 to 64 letters, digits or -": "En lisenskode er 4 til 64 bokstaver, sifre eller -",
+   "Add licence code failed: {0}": "Kunne ikke legge til lisenskode: {0}",
+   "Pending": "Venter"
   }
  },
  {
@@ -4014,7 +4218,19 @@ module.exports = [
    "{0} free of {1}": "{0} vrij van {1}",
    "Processor {0} %": "Processor {0} %",
    "Memory {0} free": "Geheugen {0} vrij",
-   "Head unit load": "Belasting van de unit"
+   "Head unit load": "Belasting van de unit",
+   "Not owned": "Niet in bezit",
+   "Accepted": "Geaccepteerd",
+   "Not accepted": "Niet geaccepteerd",
+   "Scan to buy": "Scan om te kopen",
+   "Enter licence code": "Licentiecode invoeren",
+   "Add licence code": "Licentiecode toevoegen",
+   "Remove licence code?": "Licentiecode verwijderen?",
+   "Checking licence code": "Licentiecode controleren",
+   "Licence code added": "Licentiecode toegevoegd",
+   "A licence code is 4 to 64 letters, digits or -": "Een licentiecode is 4 tot 64 letters, cijfers of -",
+   "Add licence code failed: {0}": "Licentiecode toevoegen mislukt: {0}",
+   "Pending": "In behandeling"
   }
  },
  {
@@ -4237,7 +4453,19 @@ module.exports = [
    "{0} free of {1}": "{0} wolne z {1}",
    "Processor {0} %": "Procesor {0} %",
    "Memory {0} free": "Pamięć {0} wolna",
-   "Head unit load": "Obciążenie jednostki"
+   "Head unit load": "Obciążenie jednostki",
+   "Not owned": "Nieposiadana",
+   "Accepted": "Zaakceptowany",
+   "Not accepted": "Niezaakceptowany",
+   "Scan to buy": "Zeskanuj, aby kupić",
+   "Enter licence code": "Wpisz kod licencji",
+   "Add licence code": "Dodaj kod licencji",
+   "Remove licence code?": "Usunąć kod licencji?",
+   "Checking licence code": "Sprawdzanie kodu licencji",
+   "Licence code added": "Dodano kod licencji",
+   "A licence code is 4 to 64 letters, digits or -": "Kod licencji ma od 4 do 64 liter, cyfr lub -",
+   "Add licence code failed: {0}": "Nie udało się dodać kodu licencji: {0}",
+   "Pending": "Oczekuje"
   }
  },
  {
@@ -4460,7 +4688,19 @@ module.exports = [
    "{0} free of {1}": "{0} livres de {1}",
    "Processor {0} %": "Processador {0} %",
    "Memory {0} free": "Memória {0} livre",
-   "Head unit load": "Carga da unidade"
+   "Head unit load": "Carga da unidade",
+   "Not owned": "Não adquirido",
+   "Accepted": "Aceito",
+   "Not accepted": "Não aceito",
+   "Scan to buy": "Escaneie para comprar",
+   "Enter licence code": "Inserir código de licença",
+   "Add licence code": "Adicionar código de licença",
+   "Remove licence code?": "Remover código de licença?",
+   "Checking licence code": "Verificando código de licença",
+   "Licence code added": "Código de licença adicionado",
+   "A licence code is 4 to 64 letters, digits or -": "Um código de licença tem de 4 a 64 letras, dígitos ou -",
+   "Add licence code failed: {0}": "Falha ao adicionar código de licença: {0}",
+   "Pending": "Pendente"
   }
  },
  {
@@ -4683,7 +4923,19 @@ module.exports = [
    "{0} free of {1}": "{0} livres de {1}",
    "Processor {0} %": "Processador {0} %",
    "Memory {0} free": "Memória {0} livre",
-   "Head unit load": "Carga da unidade"
+   "Head unit load": "Carga da unidade",
+   "Not owned": "Não adquirida",
+   "Accepted": "Aceite",
+   "Not accepted": "Não aceite",
+   "Scan to buy": "Digitalize para comprar",
+   "Enter licence code": "Introduzir código de licença",
+   "Add licence code": "Adicionar código de licença",
+   "Remove licence code?": "Remover código de licença?",
+   "Checking licence code": "A verificar código de licença",
+   "Licence code added": "Código de licença adicionado",
+   "A licence code is 4 to 64 letters, digits or -": "Um código de licença tem de 4 a 64 letras, algarismos ou -",
+   "Add licence code failed: {0}": "Falha ao adicionar código de licença: {0}",
+   "Pending": "Pendente"
   }
  },
  {
@@ -4906,7 +5158,19 @@ module.exports = [
    "{0} free of {1}": "{0} liberi din {1}",
    "Processor {0} %": "Procesor {0} %",
    "Memory {0} free": "Memorie {0} liberă",
-   "Head unit load": "Încărcarea unității"
+   "Head unit load": "Încărcarea unității",
+   "Not owned": "Nedeținută",
+   "Accepted": "Acceptat",
+   "Not accepted": "Neacceptat",
+   "Scan to buy": "Scanați pentru a cumpăra",
+   "Enter licence code": "Introduceți codul de licență",
+   "Add licence code": "Adăugare cod de licență",
+   "Remove licence code?": "Eliminați codul de licență?",
+   "Checking licence code": "Se verifică codul de licență",
+   "Licence code added": "Cod de licență adăugat",
+   "A licence code is 4 to 64 letters, digits or -": "Un cod de licență are între 4 și 64 de litere, cifre sau -",
+   "Add licence code failed: {0}": "Adăugarea codului de licență a eșuat: {0}",
+   "Pending": "În așteptare"
   }
  },
  {
@@ -5129,7 +5393,19 @@ module.exports = [
    "{0} free of {1}": "{0} свободно из {1}",
    "Processor {0} %": "Процессор {0} %",
    "Memory {0} free": "Память {0} свободно",
-   "Head unit load": "Нагрузка блока"
+   "Head unit load": "Нагрузка блока",
+   "Not owned": "Не приобретено",
+   "Accepted": "Принят",
+   "Not accepted": "Не принят",
+   "Scan to buy": "Сканируйте для покупки",
+   "Enter licence code": "Ввести лицензионный код",
+   "Add licence code": "Добавить код лицензии",
+   "Remove licence code?": "Удалить лицензионный код?",
+   "Checking licence code": "Проверка лицензионного кода",
+   "Licence code added": "Лицензионный код добавлен",
+   "A licence code is 4 to 64 letters, digits or -": "Лицензионный код состоит из 4–64 букв, цифр или -",
+   "Add licence code failed: {0}": "Не удалось добавить лицензионный код: {0}",
+   "Pending": "Ожидается"
   }
  },
  {
@@ -5352,7 +5628,19 @@ module.exports = [
    "{0} free of {1}": "{0} voľných z {1}",
    "Processor {0} %": "Procesor {0} %",
    "Memory {0} free": "Pamäť {0} voľná",
-   "Head unit load": "Zaťaženie jednotky"
+   "Head unit load": "Zaťaženie jednotky",
+   "Not owned": "Nevlastníte",
+   "Accepted": "Prijatý",
+   "Not accepted": "Neprijatý",
+   "Scan to buy": "Naskenujte a kúpte",
+   "Enter licence code": "Zadať licenčný kód",
+   "Add licence code": "Pridať licenčný kód",
+   "Remove licence code?": "Odstrániť licenčný kód?",
+   "Checking licence code": "Overuje sa licenčný kód",
+   "Licence code added": "Licenčný kód pridaný",
+   "A licence code is 4 to 64 letters, digits or -": "Licenčný kód má 4 až 64 písmen, číslic alebo -",
+   "Add licence code failed: {0}": "Pridanie licenčného kódu zlyhalo: {0}",
+   "Pending": "Čaká sa"
   }
  },
  {
@@ -5575,7 +5863,19 @@ module.exports = [
    "{0} free of {1}": "{0} prosto od {1}",
    "Processor {0} %": "Procesor {0} %",
    "Memory {0} free": "Pomnilnik {0} prosto",
-   "Head unit load": "Obremenitev enote"
+   "Head unit load": "Obremenitev enote",
+   "Not owned": "Ni v lasti",
+   "Accepted": "Sprejeto",
+   "Not accepted": "Ni sprejeto",
+   "Scan to buy": "Skenirajte za nakup",
+   "Enter licence code": "Vnesi licenčno kodo",
+   "Add licence code": "Dodaj licenčno kodo",
+   "Remove licence code?": "Odstrani licenčno kodo?",
+   "Checking licence code": "Preverjanje licenčne kode",
+   "Licence code added": "Licenčna koda dodana",
+   "A licence code is 4 to 64 letters, digits or -": "Licenčna koda ima od 4 do 64 črk, številk ali -",
+   "Add licence code failed: {0}": "Dodajanje licenčne kode ni uspelo: {0}",
+   "Pending": "V teku"
   }
  },
  {
@@ -5798,7 +6098,19 @@ module.exports = [
    "{0} free of {1}": "{0} ledigt av {1}",
    "Processor {0} %": "Processor {0} %",
    "Memory {0} free": "Minne {0} ledigt",
-   "Head unit load": "Enhetens belastning"
+   "Head unit load": "Enhetens belastning",
+   "Not owned": "Inte ägd",
+   "Accepted": "Godkänd",
+   "Not accepted": "Inte godkänd",
+   "Scan to buy": "Skanna för att köpa",
+   "Enter licence code": "Ange licenskod",
+   "Add licence code": "Lägg till licenskod",
+   "Remove licence code?": "Ta bort licenskoden?",
+   "Checking licence code": "Kontrollerar licenskod",
+   "Licence code added": "Licenskod tillagd",
+   "A licence code is 4 to 64 letters, digits or -": "En licenskod har 4 till 64 bokstäver, siffror eller -",
+   "Add licence code failed: {0}": "Licenskoden kunde inte läggas till: {0}",
+   "Pending": "Väntar"
   }
  },
  {
@@ -6021,7 +6333,19 @@ module.exports = [
    "{0} free of {1}": "ว่าง {0} จาก {1}",
    "Processor {0} %": "โปรเซสเซอร์ {0} %",
    "Memory {0} free": "หน่วยความจำว่าง {0}",
-   "Head unit load": "ภาระของเครื่อง"
+   "Head unit load": "ภาระของเครื่อง",
+   "Not owned": "ยังไม่ได้เป็นเจ้าของ",
+   "Accepted": "ยอมรับแล้ว",
+   "Not accepted": "ไม่ได้รับการยอมรับ",
+   "Scan to buy": "สแกนเพื่อซื้อ",
+   "Enter licence code": "ป้อนรหัสใบอนุญาต",
+   "Add licence code": "เพิ่มรหัสใบอนุญาต",
+   "Remove licence code?": "ลบรหัสใบอนุญาตนี้?",
+   "Checking licence code": "กำลังตรวจสอบรหัสใบอนุญาต",
+   "Licence code added": "เพิ่มรหัสใบอนุญาตแล้ว",
+   "A licence code is 4 to 64 letters, digits or -": "รหัสใบอนุญาตมี 4 ถึง 64 ตัวอักษร ตัวเลข หรือ -",
+   "Add licence code failed: {0}": "เพิ่มรหัสใบอนุญาตไม่สำเร็จ: {0}",
+   "Pending": "รอดำเนินการ"
   }
  },
  {
@@ -6244,7 +6568,19 @@ module.exports = [
    "{0} free of {1}": "{1} alanın {0} boş",
    "Processor {0} %": "İşlemci %{0}",
    "Memory {0} free": "Bellek {0} boş",
-   "Head unit load": "Ünite yükü"
+   "Head unit load": "Ünite yükü",
+   "Not owned": "Sahip olunmuyor",
+   "Accepted": "Kabul edildi",
+   "Not accepted": "Kabul edilmedi",
+   "Scan to buy": "Satın almak için tarayın",
+   "Enter licence code": "Lisans kodu gir",
+   "Add licence code": "Lisans kodu ekle",
+   "Remove licence code?": "Lisans kodu kaldırılsın mı?",
+   "Checking licence code": "Lisans kodu denetleniyor",
+   "Licence code added": "Lisans kodu eklendi",
+   "A licence code is 4 to 64 letters, digits or -": "Bir lisans kodu 4 ila 64 harf, rakam veya - içerir",
+   "Add licence code failed: {0}": "Lisans kodu eklenemedi: {0}",
+   "Pending": "Beklemede"
   }
  },
  {
@@ -6467,7 +6803,19 @@ module.exports = [
    "{0} free of {1}": "{0} вільно з {1}",
    "Processor {0} %": "Процесор {0} %",
    "Memory {0} free": "Пам’ять {0} вільно",
-   "Head unit load": "Навантаження блока"
+   "Head unit load": "Навантаження блока",
+   "Not owned": "Не придбано",
+   "Accepted": "Прийнято",
+   "Not accepted": "Не прийнято",
+   "Scan to buy": "Скануйте, щоб купити",
+   "Enter licence code": "Ввести ліцензійний код",
+   "Add licence code": "Додати ліцензійний код",
+   "Remove licence code?": "Видалити ліцензійний код?",
+   "Checking licence code": "Перевірка ліцензійного коду",
+   "Licence code added": "Ліцензійний код додано",
+   "A licence code is 4 to 64 letters, digits or -": "Ліцензійний код складається з 4–64 літер, цифр або -",
+   "Add licence code failed: {0}": "Не вдалося додати ліцензійний код: {0}",
+   "Pending": "Очікується"
   }
  },
  {
@@ -6690,7 +7038,19 @@ module.exports = [
    "{0} free of {1}": "Còn trống {0} / {1}",
    "Processor {0} %": "Bộ xử lý {0} %",
    "Memory {0} free": "Bộ nhớ trống {0}",
-   "Head unit load": "Tải của thiết bị"
+   "Head unit load": "Tải của thiết bị",
+   "Not owned": "Chưa sở hữu",
+   "Accepted": "Đã chấp nhận",
+   "Not accepted": "Bị từ chối",
+   "Scan to buy": "Quét để mua",
+   "Enter licence code": "Nhập mã giấy phép",
+   "Add licence code": "Thêm mã giấy phép",
+   "Remove licence code?": "Xóa mã giấy phép?",
+   "Checking licence code": "Đang kiểm tra mã giấy phép",
+   "Licence code added": "Đã thêm mã giấy phép",
+   "A licence code is 4 to 64 letters, digits or -": "Mã giấy phép gồm 4 đến 64 chữ cái, chữ số hoặc -",
+   "Add licence code failed: {0}": "Không thêm được mã giấy phép: {0}",
+   "Pending": "Đang chờ xử lý"
   }
  },
  {
@@ -6915,7 +7275,19 @@ module.exports = [
    "{0} free of {1}": "可用 {0}，共 {1}",
    "Processor {0} %": "CPU {0} %",
    "Memory {0} free": "内存可用 {0}",
-   "Head unit load": "主机负载"
+   "Head unit load": "主机负载",
+   "Not owned": "未拥有",
+   "Accepted": "已接受",
+   "Not accepted": "未接受",
+   "Scan to buy": "扫码购买",
+   "Enter licence code": "输入许可证代码",
+   "Add licence code": "添加许可证代码",
+   "Remove licence code?": "移除此许可证代码？",
+   "Checking licence code": "正在检查许可证代码",
+   "Licence code added": "已添加许可证代码",
+   "A licence code is 4 to 64 letters, digits or -": "许可证代码为 4 到 64 个字母、数字或 -",
+   "Add licence code failed: {0}": "添加许可证代码失败：{0}",
+   "Pending": "待处理"
   }
  },
  {
@@ -7140,7 +7512,19 @@ module.exports = [
    "{0} free of {1}": "可用 {0}，共 {1}",
    "Processor {0} %": "CPU {0} %",
    "Memory {0} free": "記憶體可用 {0}",
-   "Head unit load": "主機負載"
+   "Head unit load": "主機負載",
+   "Not owned": "未擁有",
+   "Accepted": "已接受",
+   "Not accepted": "未接受",
+   "Scan to buy": "掃描以購買",
+   "Enter licence code": "輸入授權碼",
+   "Add licence code": "新增授權碼",
+   "Remove licence code?": "移除此授權碼？",
+   "Checking licence code": "正在檢查授權碼",
+   "Licence code added": "已新增授權碼",
+   "A licence code is 4 to 64 letters, digits or -": "授權碼為 4 到 64 個字母、數字或 -",
+   "Add licence code failed: {0}": "新增授權碼失敗：{0}",
+   "Pending": "待處理"
   }
  }
 ];
