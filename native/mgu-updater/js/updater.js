@@ -76,7 +76,9 @@ const STORE_HELLO_MS = Number(process.env.MGU_UPDATER_STORE_HELLO_MS || 120000);
 /* Repositories that moved (lower case): a stored source on the old one reads the new one from the next start (moveSources). */
 const MOVED_SOURCES = {
     // Waze on cluster became Cluster functions in TheoneLT83/Cluster-apps (with waze-on-cluster and the cluster renderer)
-    'robertnisipeanu/idrive-apps': { repo: 'TheoneLT83/Cluster-apps', channel: 'releases' }
+    'robertnisipeanu/idrive-apps': { repo: 'TheoneLT83/Cluster-apps', channel: 'releases' },
+    // the iDrive 7 apps (ambient, DTC scanner, renderer, input gate) come from TheoneLT83's fork of them
+    'cauliflowermossgrape/idrive7-apps': { repo: 'TheoneLT83/idrive7-apps', channel: 'branch' }
 };
 // The uplink takes up a new fetch uid within its 5 s rescan of uids.d.
 const UPLINK_RESCAN_MS = Number(process.env.MGU_UPDATER_UPLINK_RESCAN_MS || 6000);
@@ -1721,8 +1723,12 @@ class Updater {
     /* MOVED_SOURCES: a stored source on a repository that moved reads the new one, under its own id, so what was
      * installed from it (origins.json) updates from the new one as it did from the old (Waze on cluster to Cluster
      * functions included, whose title changed); its listing is read afresh. With a source of the new repository there
-     * already, the old one goes and what came from it counts as that one's. One the owner removed brings nothing
-     * back: the new repository is not added as a default source in its place. */
+     * already, the old one goes and what came from it counts as that one's, and the ids aliases.json kept for that
+     * one's listing beside the old one's (an app of the same id listed by both) go when nothing is installed under
+     * them, so its listing updates the app installed from the old one. One the owner removed brings nothing back: the
+     * new repository is not added as a default source in its place. A source the owner added on the built-in
+     * source's repository (Robert's Store with TheoneLT83/mgu-store added for Switch to TheoneLT83 store) goes the
+     * same way into the built-in one. */
     moveSources() {
         if (this.sourcesError) {
             return;
@@ -1732,6 +1738,30 @@ class Updater {
         let list = this.stored;
         let moved = false;
         let originsMoved = false;
+        let aliasesMoved = false;
+        // the old source goes; what came from it counts as there's, and there's unused aliases go
+        const into = (was, there) => {
+            list = list.filter((d) => d !== was);
+            Object.keys(this.origins).forEach((id) => {
+                if (this.origins[id] && this.origins[id].source === was.id) {
+                    this.origins[id].source = there.id;
+                    originsMoved = true;
+                }
+            });
+            [was.id, there.id].forEach((origin) => Object.keys(this.aliases).forEach((k) => {
+                if (k.indexOf(`${origin}:`) === 0 && !this.origins[this.aliases[k]]) {
+                    delete this.aliases[k];
+                    aliasesMoved = true;
+                }
+            }));
+            rmIfThere(this.cacheFile(was.id));
+            moved = true;
+        };
+        const self = list.find((d) => d.builtin);
+        list.filter((d) => self && d !== self && !d.builtin && d.type === 'github' && lower(d.repo) === lower(self.repo)).forEach((was) => {
+            into(was, self);
+            console.log(`source ${was.id}: ${was.repo} is the built-in source's repository; ${was.id} removed, what came from it updates from ${self.id}`);
+        });
         Object.keys(MOVED_SOURCES).forEach((old) => {
             const to = MOVED_SOURCES[old];
             const was = ofRepo(list, old);
@@ -1741,13 +1771,7 @@ class Updater {
             }
             const there = ofRepo(list, to.repo);
             if (there) {
-                list = list.filter((d) => d !== was);
-                Object.keys(this.origins).forEach((id) => {
-                    if (this.origins[id] && this.origins[id].source === was.id) {
-                        this.origins[id].source = there.id;
-                        originsMoved = true;
-                    }
-                });
+                into(was, there);
                 console.log(`source ${was.id}: ${was.repo} moved to ${to.repo}, which source ${there.id} reads; ${was.id} removed, what came from it updates from ${there.id}`);
             } else {
                 const def = Object.assign({}, was, { repo: to.repo });
@@ -1771,6 +1795,9 @@ class Updater {
         }
         if (originsMoved) {
             this.saveOrigins();
+        }
+        if (aliasesMoved) {
+            this.saveAliases();
         }
         this.src = new Map();
         list.forEach((def) => this.addRuntime(def));

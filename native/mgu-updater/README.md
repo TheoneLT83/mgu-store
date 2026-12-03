@@ -68,9 +68,15 @@ them:
   that moved reads the new one from the next start, under its own id, so what
   was installed from it updates from the new one as before:
   `robertnisipeanu/idrive-apps` reads `TheoneLT83/Cluster-apps` (releases),
-  where Waze on cluster is Cluster functions. With a source of the new one
-  there already, the old one goes and what came from it counts as that
-  one's. One the owner removed brings nothing back.
+  where Waze on cluster is Cluster functions, and
+  `cauliflowermossgrape/idrive7-apps` reads `TheoneLT83/idrive7-apps` (branch).
+  With a source of the new one there already, the old one goes, what came
+  from it counts as that one's, and the aliases kept for that one's listing
+  that nothing is installed under go (so its listing updates the app, not a
+  second copy). One the owner removed brings nothing back. A source the
+  owner added on the built-in source's repository (TheoneLT83/mgu-store,
+  added on Robert's Store to install Switch to TheoneLT83's Store) goes into
+  the built-in one the same way.
 - **Default sources** (`default_sources`: `<owner>/<repo>[:<channel>]`
   separated by spaces; `TheoneLT83/idrive7-apps:branch
   TheoneLT83/Cluster-apps:releases`): each is

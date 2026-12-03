@@ -1,5 +1,13 @@
 # Updater changelog
 
+## 0.8.71
+
+A car switched from robertnisipeanu's Store needs no hand cleanup: the old iDrive 7 apps source
+(cauliflowermossgrape/idrive7-apps) reads TheoneLT83/idrive7-apps, or goes into the source of it already there,
+so ambient and the other iDrive 7 apps update from TheoneLT83's repository under their own ids (no second copy
+such as `ambient_config2`); the TheoneLT83/mgu-store source added to install Switch to TheoneLT83's Store goes
+into the Store's own source.
+
 ## 0.8.70
 
 robertnisipeanu/mgu-store's offers and licence codes: an https source can list apps it sells (offers, shown without a
