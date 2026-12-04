@@ -6,7 +6,9 @@
  *        (updater.local.conf) and the repo of that source in its saved list (sources.json), which the updater
  *        takes over the setting. What it installed (the Store, the updater, the deploy tool and the Store's
  *        tools) takes its updates from there, as its versions there are newer, once the updater starts again
- *   off  that line taken out, and the saved source back on the repo it read before (store-switch.json)
+ *   off  that line taken out, and the saved source back on the repo it read before (store-switch.json), except
+ *        when the installed updater is TheoneLT83's (its own updater.conf reads TheoneLT83/mgu-store): then the
+ *        Store's own source stays on TheoneLT83/mgu-store, as that updater's updates come only from there
  *
  * Run by the deploy tool as root, the tool's activate (on) and deactivate (off), on the head unit's Node 8. The rest of the file is kept;
  * root's alone (it can hold a proxy's password) and on disk before it returns, as the updater writes it. The
@@ -63,6 +65,16 @@ function sourcesFile() {
     return process.env.MGU_UPDATER_SOURCES || file;
 }
 
+/* Whether the installed updater's own settings (updater.conf, beside its updater.js) read REPO. */
+function updaterOwn() {
+    const files = process.env.MGU_UPDATER_OWN_CONF ? [process.env.MGU_UPDATER_OWN_CONF]
+        : [path.join(DIR, 'current', 'updater.conf'), path.join(DIR, 'updater.conf')];
+    return files.some((file) => read(file).some((l) => {
+        const m = /^\s*builtin_repo\s*=\s*(\S+)/.exec(l);
+        return m && m[1].toLowerCase() === REPO.toLowerCase();
+    }));
+}
+
 /* The repo of the saved built-in source set to repo (none: the one recorded in WAS). Returns whether it changed. */
 function setSaved(on) {
     const file = sourcesFile();
@@ -78,7 +90,7 @@ function setSaved(on) {
     } else {
         try { repo = JSON.parse(fs.readFileSync(WAS, 'utf8')).repo; } catch (e) { /* none recorded */ }
         try { fs.unlinkSync(WAS); } catch (e) { /* none */ }
-        if (!repo || own.repo !== REPO) return false;
+        if (!repo || own.repo !== REPO || updaterOwn()) return false;
     }
     own.repo = repo;
     write(file, JSON.stringify(doc, null, 2) + '\n');
@@ -99,5 +111,5 @@ function main(arg) {
     return 0;
 }
 
-module.exports = { set, read, setSaved, FILE, KEY, REPO };
+module.exports = { set, read, setSaved, updaterOwn, FILE, KEY, REPO };
 if (require.main === module) process.exitCode = main(process.argv[2]);

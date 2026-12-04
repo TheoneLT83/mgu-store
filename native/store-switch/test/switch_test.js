@@ -28,6 +28,15 @@ ok((fs.statSync(src).mode & 0o777) === 0o600, 'sources.json root\'s alone');
 ok(last(run('on')).status, 'on again: nothing changed');
 ok(last(run('off')).reboot && repoOf() === 'robertnisipeanu/mgu-store', 'off: the saved source back on the repo it read before');
 ok(!fs.existsSync(path.join(dir, 'mgu-updater', 'store-switch.json')), 'off: the record gone');
+// the installed updater is TheoneLT83's: off takes the line out and leaves the saved source on TheoneLT83/mgu-store
+fs.writeFileSync(src, saved('robertnisipeanu/mgu-store'));
+run('on');
+fs.mkdirSync(path.join(dir, 'mgu-updater', 'current'));
+fs.writeFileSync(path.join(dir, 'mgu-updater', 'current', 'updater.conf'), 'state_dir = /x\nbuiltin_repo = TheoneLT83/mgu-store\n');
+run('off');
+ok(repoOf() === 'TheoneLT83/mgu-store' && fs.readFileSync(file, 'utf8') === 'proxy = socks5://h:1\n' &&
+    !fs.existsSync(path.join(dir, 'mgu-updater', 'store-switch.json')), 'TheoneLT83\'s updater installed: off leaves the source on TheoneLT83/mgu-store');
+fs.unlinkSync(path.join(dir, 'mgu-updater', 'current', 'updater.conf'));
 fs.writeFileSync(src, saved('TheoneLT83/mgu-store'));
 run('on'); run('off');
 ok(repoOf() === 'TheoneLT83/mgu-store', 'already TheoneLT83/mgu-store: off leaves it');

@@ -6526,6 +6526,42 @@ function testMovedSources() {
     u = new Updater(conf());
     ok('moved: Robert\'s source removed by the owner: Cluster-apps is not added in its place',
         stored().map((d) => d.id).join() === 'mgu-store,idrive7-apps', JSON.stringify(stored()));
+    // the old iDrive 7 apps source beside TheoneLT83's: ambient installed from the old one, its listing in
+    // TheoneLT83's kept under an alias nothing is installed under; another alias in use stays
+    fs.writeFileSync(file, JSON.stringify({ schema: 1, sources: [store,
+        { id: 'idrive7-apps', type: 'github', repo: 'cauliflowermossgrape/idrive7-apps', channel: 'branch' },
+        { id: 's-c7b0', type: 'github', repo: 'TheoneLT83/idrive7-apps', channel: 'branch' },
+        { id: 'cluster-apps', type: 'github', repo: 'TheoneLT83/Cluster-apps', channel: 'releases' }] }));
+    origins({ ambient_config: { source: 'idrive7-apps', commit: 'a' }, dtc_scanner: { source: 'idrive7-apps' },
+        doom2: { source: 's-c7b0' } });
+    fs.writeFileSync(path.join(D, 'state', 'aliases.json'), JSON.stringify({ 's-c7b0:ambient_config': 'ambient_config2',
+        's-c7b0:doom': 'doom2' }));
+    const aliases = () => JSON.parse(fs.readFileSync(path.join(D, 'state', 'aliases.json'), 'utf8'));
+    u = new Updater(conf());
+    ok('moved: the old iDrive 7 apps source goes into TheoneLT83\'s; its apps update from there under their own ids',
+        stored().map((d) => d.id).join() === 'mgu-store,s-c7b0,cluster-apps' && !u.src.has('idrive7-apps') &&
+        origins().ambient_config.source === 's-c7b0' && origins().dtc_scanner.source === 's-c7b0' &&
+        JSON.stringify(aliases()) === JSON.stringify({ 's-c7b0:doom': 'doom2' }) && !u.aliases['s-c7b0:ambient_config'],
+        JSON.stringify([stored(), origins(), aliases()]));
+    // only the old one: it reads TheoneLT83's under its own id
+    fs.writeFileSync(file, JSON.stringify({ schema: 1, sources: [store,
+        { id: 'idrive7-apps', type: 'github', repo: 'cauliflowermossgrape/idrive7-apps', channel: 'branch' }] }));
+    origins({ ambient_config: { source: 'idrive7-apps' } });
+    u = new Updater(conf());
+    ok('moved: the old iDrive 7 apps source alone reads TheoneLT83/idrive7-apps under its own id',
+        stored().length === 2 && stored()[1].repo === 'TheoneLT83/idrive7-apps' && stored()[1].id === 'idrive7-apps' &&
+        origins().ambient_config.source === 'idrive7-apps', JSON.stringify(stored()));
+    // TheoneLT83/mgu-store added by the owner beside the built-in source of that repository (Switch to TheoneLT83 store)
+    fs.writeFileSync(file, JSON.stringify({ schema: 1, sources: [store, seven,
+        { id: 's-ba66', type: 'github', repo: 'theonelt83/mgu-store' }] }));
+    origins({ 'store-switch': { source: 's-ba66', commit: null }, ambient_config: { source: 'idrive7-apps' } });
+    u = new Updater(conf());
+    ok('moved: a source on the built-in source\'s repository goes into the built-in one',
+        stored().map((d) => d.id).join() === 'mgu-store,idrive7-apps' && !u.src.has('s-ba66') &&
+        origins()['store-switch'].source === 'mgu-store' && origins().ambient_config.source === 'idrive7-apps',
+        JSON.stringify([stored(), origins()]));
+    u = new Updater(conf());
+    ok('moved: built-in duplicate once', stored().length === 2, JSON.stringify(stored()));
 }
 
 /* A default source of a repo whose catalog release is read through the API,

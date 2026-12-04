@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- Removing the tool once TheoneLT83's updater is installed leaves the Store's own source on TheoneLT83/mgu-store
+  (that updater's updates come only from there); with robertnisipeanu's updater still installed it switches back.
+
 ## 1.0.2
 
 - Switches a car whose updater has saved its sources (every car that has run the Store): the Store's own

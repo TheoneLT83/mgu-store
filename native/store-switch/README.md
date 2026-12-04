@@ -15,6 +15,8 @@ there to the same repo, recording the one it read before in `store-switch.json`.
 After the next start of the head unit, the Store's own source is this repository: the Store, the updater, the
 deploy tool and the Store's tools take their updates from here, as updates (their versions here are newer).
 Removing the tool takes the line out and puts the saved source back on the recorded repo; what was updated stays.
+Once TheoneLT83's updater is installed (its own `updater.conf` reads TheoneLT83/mgu-store), removing the tool
+leaves the saved source on TheoneLT83/mgu-store.
 
 - `activate`: `node switch.js on`; `deactivate`: `node switch.js off` (root, by the deploy tool). The rest of
   each file is kept, each root's alone (0600), on disk before it returns. A change asks for a head-unit
