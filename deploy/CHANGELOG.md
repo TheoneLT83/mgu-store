@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.41
+
+robertnisipeanu/mgu-store's 0.8.37 with this repository's 0.8.40:
+- iDrive 7: when the app manager rejects an app's install or update, the failure says what failed inside it, not only its code (`UPDATE_FAILED`). When the apps on the head unit already reserve more disk space than it gives all apps, which makes the app manager refuse every install and update, the failure names the apps that reserve the most.
+
 ## 0.8.40
 
 robertnisipeanu/mgu-store's 0.8.36 with this repository's 0.8.39:

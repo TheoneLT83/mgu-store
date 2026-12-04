@@ -243,7 +243,10 @@ var HOOK = 'if(!__mguDeployGuard.on);else if(isMainapp&&section===mainAppSection
  * manager) that no group or other user can write. One runs at a time:
  * the status file answers it with its id, "running" and then "done" or
  * "failed"; "refused" when it is past notAfter, malformed, or the app's
- * registration does not match the action. It runs the manager's own
+ * registration does not match the action. A failure's error is the
+ * manager's reason code (UPDATE_FAILED, APP_ALREADY_UPDATED, ...), else its
+ * message; with a reason code, cause carries the message, which names what
+ * failed inside the installer. It runs the manager's own
  * install(app), update(app, "PLATFORM"), which takes a newer package from
  * preinstalled_apps, or uninstall(app), which stops the app, unregisters
  * it (its tile goes) and removes its folders; each touches only that app.
@@ -365,11 +368,11 @@ function inplaceSource(requestPath, statusPath, v) {
         '{pid:process.pid,start:start,at:Date.now()},o))+"\\n");fs.renameSync(OUT+".tmp",OUT);lastPut=k}catch(e){}},' +
         'own=(p,dir)=>{const s=fs.lstatSync(p);return(dir?s.isDirectory():s.isFile())&&' +
         '(0===s.uid||s.uid===process.getuid())&&!(18&s.mode)},' +
-        'tell=(r,state,why)=>{cur={request:r.id,app:r.app,action:r.action,state:state,error:why||null,' +
+        'tell=(r,state,why,cause)=>{cur={request:r.id,app:r.app,action:r.action,state:state,error:why||null,cause:cause||null,' +
         'taken:"running"===state?Date.now():cur&&cur.request===r.id?cur.taken:null};' +
         'put(Object.assign({trace:trace()},cur));' +
         'try{log.info(`mgu-deploy in-place ${r.action} ${r.app}: ${state}${why?" ("+why+")":""}`)}catch(e){}},' +
-        'done=(r,state,why)=>{clearInterval(bt),bt=null,busy=!1,tell(r,state,why);try{poll()}catch(e){}},' +
+        'done=(r,state,why,cause)=>{clearInterval(bt),bt=null,busy=!1,tell(r,state,why,cause);try{poll()}catch(e){}},' +
         'poll=()=>{if(busy)return;let r;try{if(!own(DIR,!0)||!own(REQ,!1))return;' +
         'r=JSON.parse(fs.readFileSync(REQ,"utf8"))}catch(e){return}' +
         'if(!r||"string"!=typeof r.id||r.id===last)return;last=r.id;' +
@@ -382,7 +385,8 @@ function inplaceSource(requestPath, statusPath, v) {
         'bt=setInterval(()=>{try{busy&&cur&&(unhold(),put(Object.assign({trace:trace()},cur)))}catch(e){}},1e3);' +
         'bt&&bt.unref&&bt.unref();' +
         'Promise.resolve().then(()=>' + v.run + ')' +
-        '.then(()=>{done(r,"done")},e=>{done(r,"failed",String(e&&(e.reason||e.message)||e))})},' +
+        '.then(()=>{done(r,"done")},e=>{done(r,"failed",String(e&&(e.reason||e.message)||e),' +
+        'e&&e.reason&&e.message?String(e.message).slice(0,4e3):null)})},' +
         // a request not yet handed to the installer while a network retry delay holds the queue (another app's
         // failed online update - a bench without BMW's servers): the delay is cleared, as MainApp's own install()
         // and update() do, so the queue goes on to ours (first in it); asked each second while a request runs (bt)
