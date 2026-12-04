@@ -1,5 +1,11 @@
 # Updater changelog
 
+## 0.8.71
+
+robertnisipeanu/mgu-store's unreleased (#420) with this repository's 0.8.70:
+- The check for updates that opening the Store starts reads the sources without asking the deploy tool again; at the head unit's start the first ask of the deploy tool waits until it has been up a minute; the Store gets the state once when it connects, in its language.
+- A check asked for while one runs is still made once more after it; the light one of the Store opening is not.
+
 ## 0.8.70
 
 robertnisipeanu/mgu-store's offers and licence codes: an https source can list apps it sells (offers, shown without a

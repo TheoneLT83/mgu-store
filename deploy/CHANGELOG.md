@@ -1,8 +1,8 @@
 # Deploy tool changelog
 
-## Unreleased
+## 0.8.42
 
-robertnisipeanu/mgu-store's unreleased (#420):
+robertnisipeanu/mgu-store's unreleased (#420) with this repository's 0.8.41:
 - An app's code cache is made right after its install or update, as the app's own first start would make it, so the first start after an install runs from it, without compiling the app in a second Node within its memory limit. When that fails, the app makes it at its first start as before.
 - The Store and Maps on cluster are built for a fast start on head units whose oap-sdk the deploy tool knows: without joynr and full lodash, which they do not use (about half the code), and with their start-up steps side by side. On another oap-sdk they are built as before.
 - A source package's `onDemand` modules ship beside the app's bundle and load when the app first uses them.

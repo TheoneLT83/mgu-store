@@ -1,5 +1,13 @@
 # mgu-render changelog
 
+## 0.6.38
+
+robertnisipeanu/mgu-store's unreleased (#420) with this repository's 0.6.37:
+- The foreground gate is a native program on the unit's vsomeip, in place of the Node one: it watches only the apps the HMI shows, reports the app in front sooner after the renderer starts, and takes about 12 MB of memory instead of 77 MB. Units without vsomeip 3.1's libvsomeip3, or where the native gate cannot run, keep the Node gate.
+- Decodes PNG pictures and inflates compressed glyph atlases itself for apps that send them that way (X_PNG 0x4d520008,
+  X_ATLAS_Z 0x4d520009; X_READY caps 1024, upstream's 512, as this repository's bridge and fingers keep 0x4d520006/7).
+  Apps that send pixels keep working as they are.
+
 ## 0.6.37
 
 robertnisipeanu/mgu-store's 0.6.29 with this repository's 0.6.36:
