@@ -80,6 +80,13 @@ function makeImage(w, h, data) {
     imageById.set(img.imageId, img);
     return img;
 }
+/* A picture the renderer decodes itself (mgu_render_client.js, info.packed): the PNG file's bytes, w x h as it
+   comes out fitted to max px (kit_png.js size()); only the file's path is kept once they are sent. */
+function makePng(file, png, w, h, max) {
+    const img = { imageId: ++imageSeq, w, h, file, png, max };
+    imageById.set(img.imageId, img);
+    return img;
+}
 function dropImage(img) { imageById.delete(img.imageId); }
 
 class Recorder {
@@ -363,7 +370,7 @@ function play(words, real) {
             i += k * 8; break;
         }
         case OP.LAYER: { const L = layerById.get(u[i]); if (L) cv.blit(softLayer(L), f[i + 1], f[i + 2]); i += 3; break; }
-        case OP.IMAGE: { const img = imageById.get(u[i + 5]); if (img) cv.image(img, f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], alpha); i += 6; break; }
+        case OP.IMAGE: { const img = imageById.get(u[i + 5]); if (img && img.data) cv.image(img, f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], alpha); i += 6; break; }
         case OP.CLIP: clip = [f[i], f[i + 1], f[i + 2], f[i + 3]]; i += 4; break;     // (software path: ignored)
         case OP.NOCLIP: clip = null; break;
         case OP.ALPHA: alpha = f[i]; i += 1; break;
@@ -376,4 +383,4 @@ function play(words, real) {
 }
 
 module.exports = { Recorder, OP, pack, unpack, rampId, rampList, atlasId, atlasList, atlasById, dropAtlases, makeLayer, dropLayer, layerById,
-    makeImage, dropImage, imageById, play, softLayer };
+    makeImage, makePng, dropImage, imageById, play, softLayer };

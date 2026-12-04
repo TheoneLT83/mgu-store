@@ -94,6 +94,11 @@ enum {
     X_BUSY = 0x4d520040,    /* u32 on: 1 the app is slow on purpose (the Store installing): inputs that leave its
                                picture as it is don't hand touch and the controller to the HMI, for at most BUSY_MAX_US
                                after the last 1; 0 counts them again (a number upstream does not use) */
+    X_PNG = 0x4d520008,     /* u32 id, u32 max side (1..1024), then a PNG file: decoded, scaled down to fit max and
+                               kept as MI_IMAGE's picture id (same id space, limits and replace); X_PICTURE answers
+                               (upstream numbers it 0x4d520007, this fork's X_FINGERS) */
+    X_ATLAS_Z = 0x4d520009, /* u32 id, u32 w, u32 h, then a zlib stream of the w*h alpha bytes: as M_ATLAS (upstream:
+                               0x4d520008) */
 };
 
 /* pixmap formats */
@@ -135,6 +140,8 @@ enum {
     X_FINGER = 0x4d520104,  /* u32 phase (1 down, 2 move, 3 up, 4 cancel: its UP was lost, not a tap), u32 finger id
                                (0..15), f32 x, f32 y logical px: one finger of a gesture that began in a claim
                                (after X_FINGERS 1) */
+    X_PICTURE = 0x4d520105, /* u32 id, u32 w, u32 h: the picture X_PNG made, its size; 0 0 when there is none (an
+                               E_ERROR says why) */
 };
 
 enum {
@@ -150,6 +157,7 @@ enum {
                                   this fork's CAP_FINGERS) */
     CAP_VIDEO_NV12 = 512,   /* video frame files may be NV12 (mgu_video_head format 1) (upstream: 256, this fork's
                                CAP_CONTROLLER_HOLD) */
+    CAP_PACKED = 1024,      /* X_PNG / X_PICTURE / X_ATLAS_Z (upstream: 512, this fork's CAP_VIDEO_NV12) */
 };
 
 /* X_GRAB's hold: the parts of the controller the HMI doesn't get while the app grabs it */

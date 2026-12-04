@@ -129,17 +129,20 @@ Client to daemon:
 | 0x4d520006 | X_BRIDGE | u32 on (embed, caps 64): 1 the HMI changes the app's page now, the app's frames show on the renderer's layer over the box for `embed_bridge_ms` (a second one holds it longer, up to twice that from when it showed); 0 hide that layer now (an HMI popup took the page's focus). README.md, "Page changes" |
 | 0x4d520007 | X_FINGERS | u32 on: every finger of a gesture in the app's claims comes as X_FINGER, with its id; TOUCH no longer comes. Off by default (caps 128; upstream numbers it 0x4d520006, caps 64, which X_BRIDGE has here) |
 | 0x4d520040 | X_BUSY | u32 on: 1 the app is slow on purpose (the Store installing): inputs that leave its picture as it is don't hand touch and the controller to the HMI, for at most 3 min after the last 1 (send it again to keep it); 0 counts them again. A renderer without it ignores it (a number upstream does not use) |
+| 0x4d520008 | X_PNG | u32 id, u32 max (1..1024), then a PNG file: decoded by the renderer, scaled down (box filter, weighted by alpha) so neither side is over max, and kept as IMAGE's picture `id`. X_PICTURE answers. Files: 8-bit grey, grey + alpha, RGB, RGBA; palette at 1, 2, 4 or 8 bits; tRNS; not interlaced; 1..1024 px a side |
+| 0x4d520009 | X_ATLAS_Z | u32 id, w, h, then the w×h alpha bytes as one zlib stream: as ATLAS |
 
 Daemon to client:
 
 | Type | Name | Payload |
 |---|---|---|
-| 0x4d520101 | X_READY | u32 version (1), modes (bit 0 layer, bit 1 embed: offered now), caps (1 touch routing, 2 controller gate loaded in the HMI and its event socket ours or free, 4 front gate, 8 pixmaps, 16 video, 32 embed frames drawn zero-copy, 64 X_BRIDGE, 128 X_FINGERS, 256 the loaded gate holds only the parts X_GRAB's hold names, 512 NV12 video frames (upstream: 256)), i32 embed box x, y, w, h (0 when no embed), i32 app area x, y, w, h, u32 largest pixmap side, refresh mHz |
+| 0x4d520101 | X_READY | u32 version (1), modes (bit 0 layer, bit 1 embed: offered now), caps (1 touch routing, 2 controller gate loaded in the HMI and its event socket ours or free, 4 front gate, 8 pixmaps, 16 video, 32 embed frames drawn zero-copy, 64 X_BRIDGE, 128 X_FINGERS, 256 the loaded gate holds only the parts X_GRAB's hold names, 512 NV12 video frames (upstream: 256), 1024 X_PNG and X_ATLAS_Z (upstream: 512)), i32 embed box x, y, w, h (0 when no embed), i32 app area x, y, w, h, u32 largest pixmap side, refresh mHz |
 | 0x4d520102 | X_STATE | u32 mode, on screen, in front (the HMI shows the app's screen); sent whenever one changes |
 | 0x4d520103 | X_CCU | as upstream's CCU |
 | 0x4d520104 | X_FINGER | u32 phase (1 down, 2 move, 3 up, 4 cancel), u32 finger id (0..15, the display's), f32 x, y logical px: one finger of a gesture that began in a claim (after X_FINGERS 1). Cancel: the finger's lift was never seen and it is gone (x, y where it was last): drop it without acting on it, never as a tap or a release there |
+| 0x4d520105 | X_PICTURE | u32 id, w, h: the picture X_PNG made, its size after scaling; 0 0 when the file made none (an ERROR says why) |
 
-Pixmaps share the id space of IMAGE pictures. Pictures, upstream images and
+Pixmaps and X_PNG's pictures share the id space of IMAGE pictures. Pictures, upstream images and
 pixmaps count towards 64 per app and 96 MiB for all apps; pictures also
 towards 32 MiB per app. An upload past them gets an ERROR and draws nothing.
 Videos have limits of their own (below).

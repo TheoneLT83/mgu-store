@@ -521,11 +521,14 @@ function legend(cv, t, xr, cy, names, colors, size) {
 // pictures (element image): decoded once per src. ponytail: the 32 most recent srcs are kept, older ones dropped
 // (an edited element leaves its old picture behind; the renderer frees it as least recently used)
 const pictures = new Map();          // src -> record.js picture, or null (unreadable)
-// pictures an app hands over at run time (ScreenApp.setImage, e.g. store icons): elements name them 'key:<name>'
+// pictures an app hands over at run time (e.g. store icons): elements name them 'key:<name>'; one not handed over yet is
+// asked of the app's source (setPictureSource) as the frame is built
 const keyed = new Map();
+let source = null;
 function setPicture(key, img) { if (img) keyed.set(key, img); else keyed.delete(key); }
+function setPictureSource(fn) { source = fn; }
 function picture(src) {
-    if (/^key:/.test(src)) return keyed.get(src.slice(4)) || null;
+    if (/^key:/.test(src)) return keyed.get(src.slice(4)) || (source && source(src.slice(4))) || null;
     let img = pictures.get(src);
     if (img !== undefined) return img;
     try {
@@ -605,4 +608,4 @@ const TRY = {
     }, { drag: true }),
 };
 
-module.exports = { DRAW, TRY, ICONS, icon, chevron, legend, surface, wrap, fit, shrink, picture, setPicture, tabCells, id7, panel7, caps, litUp, halo, sweep, up, sp, big };
+module.exports = { DRAW, TRY, ICONS, icon, chevron, legend, surface, wrap, fit, shrink, picture, setPicture, setPictureSource, tabCells, id7, panel7, caps, litUp, halo, sweep, up, sp, big };

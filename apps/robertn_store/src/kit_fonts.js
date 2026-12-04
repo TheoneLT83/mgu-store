@@ -52,6 +52,7 @@ function atlas(s, keyBase) {
     Object.defineProperty(f, 'alpha', {
         get() { return this._pixels || (this._pixels = zlib.inflateSync(Buffer.from(this._alpha, 'base64'))); }
     });
+    f.packed = function () { return this._pixels ? null : Buffer.from(this._alpha, 'base64'); };
     return f;
 }
 
