@@ -43,6 +43,14 @@ extern const std::vector<std::string> INTERFACES;
 /* The interface description: the first of files with instances, else the copy in <apps>/oap_<uid>/someipInterfaces/
  * with the most. */
 bool find_interface(const std::vector<std::string> &files, const std::string &apps_dir, std::string &file, Json &config);
+/* RemoteHmiApplication descriptions in the src-gen folders (two levels deep at most) of the packages under lib */
+std::vector<std::string> src_gen_interfaces(const std::string &lib);
+
+/* The vsomeip API of a library, by its real path: 3 for libvsomeip3.so.3.1.*, whose classes are vsomeip 3.1's
+ * (third_party/vsomeip); 2 for libvsomeip.so.2.<minor>.* from 2.10 on (COVESA's 2.10 to 2.14, and the 2.99 layer
+ * over vsomeip 3 that units with vsomeip 3 carry), whose classes begin as vsomeip 2.14's (third_party/vsomeip2);
+ * 0 for any other. */
+int vsomeip_api(const std::string &path);
 
 /* RHMI uuid -> uid of the installed apps. A uuid more than one folder claims goes to the one the app manager has
  * registered (<apps>/oap_12201/data/apps/<appId>.json), when exactly one of them is; else it is left out. */

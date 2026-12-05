@@ -316,9 +316,59 @@ static bool folder_uid(const std::string &name, uint32_t &uid)
     return true;
 }
 
+/* the RemoteHmiApplication descriptions in the src-gen folders of the packages under lib, two levels deep at most
+ * (another app manager build, as MainApp 6.5.5's single bundle), sorted as found */
+static bool interface_name(const char *n)
+{
+    return !strcmp(n, "de_bmw_infotainment_hmi_remote_RemoteHmiApplication.json") ||
+           !strcmp(n, "de_bmw_infotainment_hmi_remote2_RemoteHmiApplication2.json");
+}
+
+static void src_gen_look(const std::string &dir, int depth, std::vector<std::string> &out)
+{
+    DIR *d = opendir(dir.c_str());
+    if (!d)
+        return;
+    std::vector<std::string> names;
+    while (struct dirent *de = readdir(d)) {
+        if (strcmp(de->d_name, ".") && strcmp(de->d_name, ".."))
+            names.push_back(de->d_name);
+    }
+    closedir(d);
+    std::sort(names.begin(), names.end());
+    for (auto &n : names) {
+        if (interface_name(n.c_str()))
+            out.push_back(dir + "/" + n);
+        else if (depth > 0)
+            src_gen_look(dir + "/" + n, depth - 1, out);
+    }
+}
+
+std::vector<std::string> src_gen_interfaces(const std::string &lib)
+{
+    std::vector<std::string> out;
+    DIR *d = opendir(lib.c_str());
+    if (!d)
+        return out;
+    std::vector<std::string> pkgs;
+    while (struct dirent *de = readdir(d)) {
+        if (strcmp(de->d_name, ".") && strcmp(de->d_name, ".."))
+            pkgs.push_back(de->d_name);
+    }
+    closedir(d);
+    std::sort(pkgs.begin(), pkgs.end());
+    for (auto &p : pkgs)
+        src_gen_look(lib + "/" + p + "/src-gen", 2, out);
+    return out;
+}
+
 bool find_interface(const std::vector<std::string> &files, const std::string &apps_dir, std::string &file, Json &config)
 {
-    for (auto &f : files) {
+    // the known files, then any in the src-gen folders under /usr/lib, then the apps' copies
+    std::vector<std::string> all = files;
+    for (auto &f : src_gen_interfaces("/usr/lib"))
+        all.push_back(f);
+    for (auto &f : all) {
         Json c;
         if (read_json(f, MAX_INTERFACE_JSON, c) && instance_count(c)) {
             file = f;
@@ -339,6 +389,19 @@ bool find_interface(const std::vector<std::string> &files, const std::string &ap
         }
     }
     return best > 0;
+}
+
+int vsomeip_api(const std::string &path)
+{
+    std::string name = path.substr(path.rfind('/') + 1);
+    const std::string v3 = "libvsomeip3.so.3.1.", v2 = "libvsomeip.so.2.";
+    if (!name.compare(0, v3.size(), v3))
+        return 3;
+    if (name.compare(0, v2.size(), v2))
+        return 0;
+    size_t digits = strspn(name.c_str() + v2.size(), "0123456789");
+    return digits >= 2 && digits <= 3 && name[v2.size() + digits] == '.' &&
+           atoi(name.c_str() + v2.size()) >= 10 ? 2 : 0;
 }
 
 /* the uids the app manager has registered: its registry, <apps>/oap_12201/data/apps/<appId>.json (its own folder:
@@ -678,6 +741,11 @@ bool Hmi::load(const Json &c, std::string &error)
         return false;
     }
     stack_event = (uint16_t)v;
+    /* without a notify event the app in front is still reported; what covers it is not */
+    if (!path(c, {"events", "notify"})) {
+        notify_schema = nullptr;
+        return true;
+    }
     if (!get_id(path(c, {"events", "notify", "id"}), 0xffff, v) || !notify_schema ||
         !groups(path(c, {"events", "notify", "groups"}), notify_groups)) {
         error = "no notify event";

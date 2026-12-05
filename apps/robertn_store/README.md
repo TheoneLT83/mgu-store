@@ -231,7 +231,8 @@ the updater to leave it, and the tools start at the next start of the head
 unit), a **Check for updates** button, a progress bar for the running
 install (hidden when none runs), the rows **Apps** and **Head-unit tools**,
 each showing its running install, `Failed` or its number of updates,
-**Sources** (`Sign in` or `Error` when a source needs it), **Phone access**
+**Wi-Fi** and **Preferred connection** (while the uplink reports its Wi-Fi;
+"Wi-Fi", below), **Sources** (`Sign in` or `Error` when a source needs it), **Phone access**
 (`On` / `Off`), and **Restart head unit**. Apps and Head-unit tools each
 open their own list of the rows above, one row per component the updater
 lists. Opening the Store also asks for a check. Sources and Phone access
@@ -414,7 +415,23 @@ Phone (Android and iPhone tethering): the uplink's `preferred` values
 uplink has it (mgu-uplink 0.7.7, `usbPhone`, through mgu-updater 0.8.32),
 **Phone over USB** is a switch (`usb-phone`): off, the uplink leaves phones
 plugged in over USB alone, so they keep playing audio and are not asked to
-trust the car. The widget screens have none of this.
+trust the car.
+
+The widget screens have the same on their start screen, under the same
+condition, so the head unit can get online without the renderer:
+**Wi-Fi** (its state, as Settings' row) opens *Wi-Fi*: the state, the
+uplink's error or the refusal of the last request, **Use Wi-Fi** (`On` /
+`Off`), **Allow 5 GHz** (`On` / `Off`, while Wi-Fi is on and the uplink has
+it), **Scan** (`Scanning` while it scans; also asked when the page opens)
+and a row per network (its name | its state and signal), whose press joins it
+or, for a secured one not saved yet, opens the HMI's speller for its
+password (iDrive 7; iDrive 8's HMI has no speller for it, so there an open or
+saved network, Phone over USB or Phone access gets the head unit online). **Preferred connection** (the group preferred) opens its page:
+what the uplink is online or connecting through (or the refusal), a row
+per group (`Preferred`, `In use`) and **Phone over USB** (`On` / `Off`,
+while the uplink has it). There is no Forget there. On iDrive 8, whose rows
+show only a few characters of their second column, the state of these rows
+follows the name (`Wi-Fi · Not used`, `Home · Secured · Strong`).
 
 An app installs or updates in place when the running MainApp can do it:
 only that app stops and starts. Otherwise the installer restarts MainApp's
@@ -467,15 +484,15 @@ tools/test_fit.js          every language's words on every drawn screen: nothing
 tools/shots.js             screenshots of the drawn screens through mgu-render --replay (STORE_LANGUAGE: in that language)
 tools/test_drag.js         a drag frame against the frame built whole, through mgu-render --replay
 tools/make_icon.py         the 140x140 tile icon from tools/store_icon.svg (headless Chromium)
-robertn_store@0.9.85/       staged package tree (no javascript/: the build writes it)
+robertn_store@0.9.86/       staged package tree (no javascript/: the build writes it)
 ```
 
 ## Build
 
 ```sh
 cd apps/robertn_store
-node tools/build.js                                # robertn_store@0.9.85.src.tgz
-node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.85.tgz (MGU_SDK_DONOR)
+node tools/build.js                                # robertn_store@0.9.86.src.tgz
+node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.86.tgz (MGU_SDK_DONOR)
 node tools/test_view.js && node tools/test_rhmi.js && node tools/test_qr.js && node tools/test_speller.js &&
     node tools/test_screens.js && node tools/test_store.js && STORE_HMI=ID8 node tools/test_store.js &&
     node tools/test_i18n.js

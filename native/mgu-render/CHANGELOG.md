@@ -1,5 +1,16 @@
 # mgu-render changelog
 
+## 0.6.39
+
+robertnisipeanu/mgu-store's 0.6.31 with this repository's 0.6.38:
+- The native foreground gate runs on every head unit software: on vsomeip 3.1, and on vsomeip 2 from 2.10 on (the
+  oldest iDrive 7 software has 2.10 or 2.14), with the libstdc++ of the oldest software (GCC 5), so the Node gate is
+  gone: foreground_gate.js only starts the native gate, for a renderer still running with a configuration that names
+  it. A description without the HMI's notify event still reports the app in front, and a gate that cannot run on the
+  unit counts as unavailable, so the apps show their own screens.
+- The native gate also looks for the HMI's description in the src-gen folders of the packages under /usr/lib (as
+  MainApp 6.5.5's single bundle keeps it), as this repository's Node gate did.
+
 ## 0.6.38
 
 robertnisipeanu/mgu-store's unreleased (#420) with this repository's 0.6.37:
@@ -47,6 +58,17 @@ I420 files stay as they are.
 ## 0.6.30
 
 robertnisipeanu/mgu-store's comment changes in the configuration and source: no change on the unit.
+
+## 0.6.31
+
+- The native foreground gate runs on every head unit software: on vsomeip 3.1, and on vsomeip 2 from 2.10 on (the
+  oldest iDrive 7 software has 2.10 or 2.14; current software carries a vsomeip 2 layer over vsomeip 3), with the
+  libstdc++ of the oldest software (GCC 5), so the Node gate is gone: foreground_gate.js only starts the native
+  gate, for a renderer still running with a configuration that names it. A description without the HMI's notify
+  event still reports the app in front, and a gate that cannot run on the unit counts as unavailable, so the apps
+  show their own screens.
+
+## 0.6.30
 
 - The foreground gate is a native program on the unit's vsomeip, in place of the Node one: it watches only the apps the HMI shows, reports the app in front sooner after the renderer starts, and takes about 12 MB of memory instead of 77 MB. Units without vsomeip 3.1's libvsomeip3, or where the native gate cannot run (an older libstdc++), keep the Node gate.
 - Decodes PNG pictures and inflates compressed glyph atlases itself for apps that send them that way (X_PNG,
