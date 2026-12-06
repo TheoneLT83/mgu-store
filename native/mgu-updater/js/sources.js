@@ -47,6 +47,8 @@ const ICON_BYTES = 128 << 10; // a component's icon (PNG)
 // a GitHub component read file by file (githubReader partFiles): at most this many files, this many at a time (go/fetch.go)
 const PART_FILES = 400;
 const PART_PARALLEL = 6;
+const MANIFEST_PARALLEL = 6;
+const COPY_CHUNK = 256 << 10;
 // what one queue's installs keep (batchCache): repo files by git id, and the last whole repo read
 const BATCH_BYTES = 16 << 20;
 const WHOLE_BYTES = 32 << 20;
@@ -68,8 +70,9 @@ function readJsonFile(file) {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-/* Writes a root-only file by rename: no reader sees it half written. */
-function writePrivate(file, text) {
+/* Writes a root-only file by rename: no reader sees it half written.
+ * sync: false skips fsync for content-addressed cache entries verified on read. */
+function writePrivate(file, text, sync) {
     try {
         if (fs.readFileSync(file).equals(Buffer.isBuffer(text) ? text : Buffer.from(text))) {
             return;
@@ -82,12 +85,119 @@ function writePrivate(file, text) {
     const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
     try {
         fs.writeSync(fd, text);
-        fs.fsyncSync(fd);
+        if (sync !== false) {
+            fs.fsyncSync(fd);
+        }
     } finally {
         fs.closeSync(fd);
     }
     fs.chmodSync(tmp, 0o600);
     fs.renameSync(tmp, file);
+}
+
+/* Maps items with at most limit concurrent calls to fn(item, index), preserving order. */
+function mapLimit(items, limit, fn) {
+    const out = new Array(items.length);
+    let next = 0;
+    let failed = false;
+    const worker = () => {
+        if (failed || next >= items.length) {
+            return Promise.resolve();
+        }
+        const i = next++;
+        return Promise.resolve().then(() => fn(items[i], i)).then((v) => {
+            out[i] = v;
+            return worker();
+        }, (err) => {
+            failed = true;
+            throw err;
+        });
+    };
+    const n = Math.max(0, Math.min(limit, items.length));
+    return Promise.all(Array.from({ length: n }, worker)).then(() => out);
+}
+
+/* Streams regular file src (opened with O_NOFOLLOW|O_NONBLOCK) to dst (string or
+ * function(size) -> path, mode 0600) in COPY_CHUNK pieces, hashing with sha256.
+ * Resolves with { file, size, sha256 }. */
+function copyFileHashed(src, to, maxBytes, opts) {
+    const nonEmpty = !!(opts && opts.nonEmpty);
+    const sizeErr = (opts && opts.sizeError) || 'download is not a file of the expected size';
+    return new Promise((resolve, reject) => {
+        let inFd = null;
+        let outFd = null;
+        let dst = null;
+        let closed = false;
+        const finish = (err, res) => {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            if (inFd !== null) {
+                try { fs.closeSync(inFd); } catch (e) { /* closed */ }
+            }
+            if (outFd !== null) {
+                try { fs.closeSync(outFd); } catch (e) { /* closed */ }
+            }
+            if (err) {
+                if (dst) {
+                    rmQuiet(dst);
+                }
+                reject(err);
+            } else {
+                resolve(res);
+            }
+        };
+        try {
+            inFd = fs.openSync(src, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+            const st = fs.fstatSync(inFd);
+            if (!st.isFile() || (maxBytes && st.size > maxBytes) || (nonEmpty && st.size === 0)) {
+                throw new Error(sizeErr);
+            }
+            dst = typeof to === 'function' ? to(st.size) : to;
+            mkdirPrivate(path.dirname(dst));
+            outFd = fs.openSync(dst, 'w', (opts && opts.mode) || 0o600);
+        } catch (e) {
+            finish(e);
+            return;
+        }
+        const buf = Buffer.allocUnsafe(COPY_CHUNK);
+        const hash = crypto.createHash('sha256');
+        let total = 0;
+        const writeAll = (len, off) => {
+            fs.write(outFd, buf, off, len - off, null, (err, w) => {
+                if (err) {
+                    finish(err);
+                } else if (off + w < len) {
+                    writeAll(len, off + w);
+                } else {
+                    step();
+                }
+            });
+        };
+        const step = () => {
+            fs.read(inFd, buf, 0, buf.length, null, (err, n) => {
+                if (err) {
+                    finish(err);
+                } else if (!n) {
+                    if (nonEmpty && total === 0) {
+                        finish(new Error(sizeErr));
+                    } else {
+                        finish(null, { file: dst, size: total, sha256: hash.digest('hex') });
+                    }
+                } else {
+                    total += n;
+                    if (maxBytes && total > maxBytes) {
+                        finish(new Error(sizeErr));
+                        return;
+                    }
+                    hash.update(n === buf.length ? buf : buf.slice(0, n));
+                    writeAll(n, 0);
+                }
+            });
+        };
+        step();
+    });
 }
 
 function mkdirPrivate(dir) {
@@ -318,9 +428,8 @@ function checkScript(b, vars) {
         (Array.isArray(b.network) && b.network.every((x) => typeof x === 'string')));
     if (!b || typeof b !== 'object' || (b.node === undefined) === (b.python === undefined) || !safeRel(b.node || b.python) ||
         !strings(b.args) || !network ||
-        (b.output !== undefined && typeof b.output !== 'string') || (b.sdk !== undefined && !safeRel(b.sdk)) ||
-        (b.shared !== undefined && !(strings(b.shared) && b.shared.every((x) => safeRel(x))))) {
-        throw new Error('build must be {"node" or "python": "<script in the repo>", "args": [...], "output", "sdk", "network", "shared"}');
+        (b.output !== undefined && typeof b.output !== 'string') || (b.sdk !== undefined && !safeRel(b.sdk))) {
+        throw new Error('build must be {"node" or "python": "<script in the repo>", "args": [...], "output", "sdk", "network"}');
     }
     const output = b.output === undefined ? null : fill(b.output, vars);
     if (output !== null && !safeRel(output)) {
@@ -331,9 +440,7 @@ function checkScript(b, vars) {
         args: (b.args || []).map((a) => fill(a, vars)),
         output,
         sdk: b.sdk || null,
-        network: Array.isArray(b.network) ? b.network.indexOf(vars.id) >= 0 : !!b.network,
-        // the repo's files every app is built from (none named: the script's top folder)
-        shared: b.shared ? b.shared.slice() : null
+        network: Array.isArray(b.network) ? b.network.indexOf(vars.id) >= 0 : !!b.network
     };
 }
 
@@ -440,8 +547,10 @@ function repoEntries(doc, listDir) {
  * package.json, in its folder). A tool is its folder's component.json, or a
  * service the entry describes; neither has a build step.
  * revision: the short commit shown for a component (a branch channel).
+ * On a branch channel each component has its content (contentOf) at the
+ * commit from treeOf() (resolves with the commit's tree, null when unknown).
  * Components that cannot be used are left out, each reason in `skipped`. */
-function repoCatalog(readFile, commit, revision, listDir) {
+function repoCatalog(readFile, commit, revision, listDir, treeOf) {
     return readFile('mgu-repo.json').then((buf) => {
         const doc = parseJson(buf, 'mgu-repo.json');
         if (!doc || doc.schema !== 1 || !(Array.isArray(doc.components) || doc.apps !== undefined || Array.isArray(doc.tools))) {
@@ -457,12 +566,16 @@ function repoCatalog(readFile, commit, revision, listDir) {
             }
             return readFile(n).then((b) => ({ name: n, data: b }));
         }), Promise.reject(Object.assign(new Error('none'), { missing: true })));
-        return entries.reduce((p, rc) => p.then((list) => {
+        const slots = entries.map((rc) => {
             if (!rc || !ID.test(rc.id) || ['app', 'tool'].indexOf(rc.kind) < 0 || !safeRel(rc.path) || seen.has(rc.id)) {
-                skipped.push(`${rc && rc.id}: needs a unique id, kind app or tool and a path`);
-                return list;
+                return { skip: `${rc && rc.id}: needs a unique id, kind app or tool and a path` };
             }
             seen.add(rc.id);
+            return { rc };
+        });
+        const work = slots.filter((s) => s.rc);
+        return mapLimit(work, MANIFEST_PARALLEL, (slot) => {
+            const rc = slot.rc;
             const scripted = rc.kind === 'app' && rc.build !== undefined && rc.build !== 'unit';
             const manifest = typeof rc.manifest === 'string' && /^[A-Za-z0-9._-]+$/.test(rc.manifest) ? [rc.manifest] : null;
             const names = rc.kind === 'tool' ? ['component.json'] : manifest || (scripted ? ['app.json', 'package.json'] : ['mgu-app.json']);
@@ -512,7 +625,7 @@ function repoCatalog(readFile, commit, revision, listDir) {
                     const rhmi = !scripted && rc.kind === 'app' && safeRel(c.tree || '') ? `${rc.path}/${c.tree}/rhmiData/` : null;
                     const iconRef = rc.kind !== 'app' ? null : scripted ? `${rc.path}/${safeRel(rc.icon) ? rc.icon : 'icon.png'}`
                         : rhmi ? `${rhmi}application.json` : null;
-                    return list.concat([Object.assign(catalogLib.checkExtras({
+                    slot.comp = Object.assign(catalogLib.checkExtras({
                         id: rc.id, kind: rc.kind, version: c.version, title: pick('title'), description: pick('description'),
                         texts: pick('texts'),
                         build: rc.kind === 'app' ? 'unit' : null, requires: Object.keys(requires).length ? requires : undefined,
@@ -526,8 +639,9 @@ function repoCatalog(readFile, commit, revision, listDir) {
                         preload: rc.kind === 'tool' && rc.preload !== undefined ? checkPreload(rc.preload) : null,
                         mguNeeds: pick('needs') !== undefined ? pick('needs') : pick('mguNeeds'),
                         icon: iconRef || undefined,
-                        commit: commit || null, revision: revision || null
-                    }), rhmi ? { icon: { ref: iconRef, sha256: null, entryPoint: true } } : {})]);
+                        commit: commit || null, revision: revision || null,
+                        contentSpec: revision ? contentSpec(rc, script) : null
+                    }), rhmi ? { icon: { ref: iconRef, sha256: null, entryPoint: true } } : {});
                 })
                 .catch((err) => {
                     if (err.rateLimited) {
@@ -535,12 +649,117 @@ function repoCatalog(readFile, commit, revision, listDir) {
                     }
                     // a folder a pattern matched that is not an app (no manifest) is no component
                     if (!(rc.pattern && err.missing)) {
-                        skipped.push(`${rc.id}: ${err.missing ? `${names.map((n) => `${rc.path}/${n}`).join(' or ')} is missing` : err.message}`);
+                        slot.skip = `${rc.id}: ${err.missing ? `${names.map((n) => `${rc.path}/${n}`).join(' or ')} is missing` : err.message}`;
                     }
-                    return list;
                 });
-        }), Promise.resolve([])).then((components) => ({ mode: 'repo', commit, components, skipped }));
+        }).then(() => {
+            const components = [];
+            slots.forEach((s) => {
+                if (s.comp) {
+                    components.push(s.comp);
+                } else if (s.skip) {
+                    skipped.push(s.skip);
+                }
+            });
+            return components;
+        }).then((components) => {
+            // a folder leaves out what other components inside it are made of; a build script that names
+            // no shared files reads the whole repo but the other apps' folders
+            const specs = components.filter((c) => c.contentSpec);
+            specs.forEach((c) => {
+                const own = c.contentSpec.paths[0];
+                c.contentSpec.skip = own === '' ? specs.filter((o) => o !== c && o.kind === 'app').map((o) => o.path)
+                    : specs.filter((o) => o !== c && o.contentSpec.paths[0].indexOf(`${own}/`) === 0).map((o) => o.contentSpec.paths[0]);
+            });
+            return (treeOf && revision ? treeOf() : Promise.resolve(null)).then((tree) => {
+                specs.forEach((c) => {
+                    c.content = tree ? contentOf(tree, c.contentSpec) : null;
+                    c.contentSpec.repoId = tree ? repoId(tree) : null;
+                });
+                return { mode: 'repo', commit, components, skipped };
+            });
+        });
     });
+}
+
+/* Where a repo-tree component's content (contentOf) is read from: its
+ * folder (a service or preload tool: the one file of it that it packs); for
+ * an app a build script makes, also the files its build.shared names and
+ * the script, or, when it names none, the whole repo. listing: its
+ * mgu-repo.json entry, a change of which is a change of it too. */
+function contentSpec(rc, script) {
+    const listing = crypto.createHash('sha256').update(JSON.stringify(rc)).digest('hex');
+    // a file name checkService / checkPreload checked
+    const one = rc.kind === 'tool' && ((rc.service && rc.service.exec) || (rc.preload && rc.preload.library));
+    if (one) {
+        return { paths: [`${rc.path}/${one}`], skip: [], listing };
+    }
+    if (!script) {
+        return { paths: [rc.path], skip: [], listing };
+    }
+    const shared = rc.build && Array.isArray(rc.build.shared) && rc.build.shared.length && rc.build.shared.every((p) => typeof p === 'string' && safeRel(p))
+        ? rc.build.shared : null;
+    const run = [rc.build.python, rc.build.node].filter((p) => typeof p === 'string' && safeRel(p));
+    return shared ? { paths: [rc.path].concat(shared, run), skip: [], listing } : { paths: [''], skip: [], listing };
+}
+
+/* What a repo-tree component is made of at a commit, from the commit's
+ * tree ({ sha: the root tree's id, entries: [{ path, sha }] }, git's
+ * recursive listing): the git ids of everything under spec.paths ('' the
+ * whole repo; one not there counts as missing), leaving out the folders in
+ * spec.skip, together with spec.listing. Two commits give the same content
+ * exactly when none of that differs. null when the first path, the
+ * component's own, is not there. */
+function contentOf(tree, spec) {
+    // one walk per tree: its paths' ids and each folder's entries
+    if (!tree.index) {
+        const children = new Map();
+        tree.entries.forEach((e) => {
+            const parent = e.path.indexOf('/') < 0 ? '' : e.path.slice(0, e.path.lastIndexOf('/'));
+            let list = children.get(parent);
+            if (!list) {
+                list = [];
+                children.set(parent, list);
+            }
+            list.push(e.path);
+        });
+        Object.defineProperty(tree, 'index', { value: { sha: new Map(tree.entries.map((e) => [e.path, e.sha])), children } });
+    }
+    const { sha, children } = tree.index;
+    const holds = (p) => spec.skip.some((s) => p === '' || s.indexOf(`${p}/`) === 0);
+    const ids = [];
+    const walk = (p) => {
+        if (spec.skip.indexOf(p) >= 0) {
+            return;
+        }
+        if (p !== '' && !sha.has(p)) {
+            ids.push(`${p} -`);
+        } else if (holds(p)) {
+            (children.get(p) || []).sort().forEach(walk);
+        } else {
+            ids.push(`${p} ${p === '' ? tree.sha : sha.get(p)}`);
+        }
+    };
+    if (spec.paths[0] !== '' && !sha.has(spec.paths[0])) {
+        return null;
+    }
+    spec.paths.forEach(walk);
+    return crypto.createHash('sha256').update(`${spec.listing}\n${ids.join('\n')}`).digest('hex');
+}
+
+/* The git id of a tree's mgu-repo.json, which holds every component's listing. */
+function repoId(tree) {
+    const e = tree.entries.find((x) => x.path === 'mgu-repo.json');
+    return e ? e.sha : null;
+}
+
+/* A component's content at another commit (its tree), for an install
+ * recorded with that commit alone: spec's listing is the newer commit's, so
+ * it stands for that commit's only while mgu-repo.json is the same file
+ * (spec.repoId); otherwise, or when its folder is not there, '-', which
+ * matches no content. */
+function contentThen(tree, spec) {
+    return (spec.repoId && repoId(tree) === spec.repoId && contentOf(tree, spec)) || '-';
 }
 
 const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
@@ -558,7 +777,7 @@ function packComponent(entry, files) {
         if (!c || c.id !== entry.id || c.version !== entry.version) {
             throw new Error(`${entry.path}/mgu-app.json does not name ${entry.id}@${entry.version}`);
         }
-        return tar.tgz(files.map((f) => ({ name: f.name, data: f.data, mode: f.mode & 0o111 ? 0o755 : 0o644 })).sort(byName), MTIME);
+        return tar.tgzAsync(files.map((f) => ({ name: f.name, data: f.data, mode: f.mode & 0o111 ? 0o755 : 0o644 })).sort(byName), MTIME);
     }
     if (entry.daemon) {
         return packService(entry, byPath);
@@ -607,7 +826,7 @@ function packComponent(entry, files) {
     }
     delete manifest.build;
     entries.push({ name: 'component.json', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n'), mode: 0o644 });
-    return tar.tgz(entries.sort(byName), MTIME);
+    return tar.tgzAsync(entries.sort(byName), MTIME);
 }
 
 /* The systemd unit of a service tool (checkService), running its program
@@ -652,7 +871,7 @@ function packService(entry, byPath) {
     if (entry.mguHmi) {
         manifest.mguHmi = entry.mguHmi;
     }
-    return tar.tgz([
+    return tar.tgzAsync([
         { name: 'component.json', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n'), mode: 0o644 },
         { name: `files/${sv.exec}`, data: bin.data, mode: 0o755 },
         { name: `units/${unit}`, data: Buffer.from(serviceUnit(entry)), mode: 0o644 }
@@ -667,9 +886,6 @@ function packService(entry, byPath) {
  * `strikes` starts in a row; <id>-check.service after the unit, which
  * resets the count once the process has run with the library for
  * `healthySeconds`, `checkAfterSeconds` after the start, and never exits;
- * stopped at a normal shutdown while the process that first loaded the
- * library still runs it, it resets the count too, so a start the head unit
- * ends before the timed check is no failure;
  * and the unit's drop-in zz-<id>.conf that pulls both in and reads the env
  * file. Nothing starts now: the unit loads it at the next head-unit start.
  * A new version starts the count again; so does removing and installing. */
@@ -804,7 +1020,7 @@ function packPreload(entry, byPath) {
     if (entry.mguNeeds) {
         manifest.mguNeeds = entry.mguNeeds;
     }
-    return tar.tgz([
+    return tar.tgzAsync([
         { name: 'component.json', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n'), mode: 0o644 },
         { name: `files/${pl.library}`, data: lib.data, mode: 0o755 },
         { name: 'files/guard.sh', data: guardSh, mode: 0o755 },
@@ -921,7 +1137,8 @@ function renameApp(entry, files, unitId) {
  * OAP package's package.json name (flat, under package/, an .mgu's
  * source/); null for a tool kit or anything else. */
 function packageId(bytes, maxBytes) {
-    return tar.untgz(bytes, maxBytes).then((members) => {
+    const input = typeof bytes === 'string' ? fs.createReadStream(bytes) : bytes;
+    return tar.untgz(input, maxBytes).then((members) => {
         const byName = new Map(members.map((m) => [m.name.replace(/^\.\//, ''), m.data]));
         if (byName.has('component.json')) {
             return null;
@@ -974,7 +1191,7 @@ function missing(err) {
 /* Every reader has: network (it needs the internet); catalog() -> { mode,
  * channel, commit, components, skipped }; artifact(entry, onProgress) -> a
  * catalog or releases entry's bytes; icon(entry) -> its icon's bytes (at most
- * ICON_BYTES; readers whose entries can name one); files(commit, onProgress, under) -> the
+ * ICON_BYTES; readers whose entries can name one); files(commit, onProgress, under, paths) -> the
  * repo's files ({ name relative to the repo root, data, mode }) for a
  * repo-tree entry, those under the folder `under` when it is given; paths
  * (partPaths), when given, lets a reader read only the files under them
@@ -997,8 +1214,8 @@ function partPaths(entry) {
     if (!entry.script) {
         return [entry.path];
     }
-    const b = entry.buildSpec || {};
-    return Array.isArray(b.shared) && b.shared.length ? buildPaths(entry) : null;
+    const spec = contentSpec({ kind: 'app', path: entry.path, build: entry.buildSpec }, entry.script);
+    return spec.paths[0] === '' ? null : spec.paths;
 }
 
 /* The paths an app a build script makes is built from when its repo is
@@ -1171,12 +1388,17 @@ function folderReader(root, ctx) {
             }
             throw new Error('no catalog.json or mgu-repo.json');
         }),
-        artifact: (entry, onProgress) => {
+        artifact: (entry, onProgress, opts) => {
             const url = entry.artifact.url || entry.artifact.name;
             if (/^https:\/\//.test(url)) {
-                return ctx.net.get(url, ua(ctx.version), entry.artifact.name, entry.artifact.size, onProgress);
+                return ctx.net.get(url, ua(ctx.version), entry.artifact.name, entry.artifact.size, onProgress, null, opts);
             }
-            return Promise.resolve().then(() => readInside(root, url.replace(/^\.\//, ''), entry.artifact.size));
+            const rel = url.replace(/^\.\//, '');
+            if (opts && opts.to) {
+                return Promise.resolve().then(() => safePath(root, rel))
+                    .then((src) => copyFileHashed(src, opts.to, entry.artifact.size));
+            }
+            return Promise.resolve().then(() => readInside(root, rel, entry.artifact.size));
         },
         // with paths, the files under each (one not there left out, but the first), at most maxBuildBytes in all
         files: (commit, onProgress, under, paths) => Promise.resolve().then(() => {
@@ -1425,8 +1647,9 @@ function httpsReader(s, ctx) {
             return { mode: 'index', commit: null, skipped, components: Array.from(newest.values()).sort((a, b) => (a.id < b.id ? -1 : 1)) };
         });
     };
-    /* An artifact's bytes; an index's package is checked against its sha256 and kept (keep). */
-    const artifact = (entry, onProgress) => {
+    /* An artifact's bytes (or streamed { file, size, sha256 } when opts.to is given
+     * for a plain catalog); an index's package is checked against its sha256 and kept (keep). */
+    const artifact = (entry, onProgress, opts) => {
         const index = entry.artifact.index;
         const file = index && cached(entry.artifact.sha256);
         // what a version 2 index says of a package is the package's own word
@@ -1447,7 +1670,8 @@ function httpsReader(s, ctx) {
         if (!url) {
             return Promise.reject(new Error(`${entry.artifact.name}: not a usable address`));
         }
-        const got = ctx.net.get(url, headersFor(url), entry.artifact.name, entry.artifact.size, onProgress);
+        const reqOpts = !index ? opts : opts && opts.fresh ? { fresh: true } : undefined;
+        const got = ctx.net.get(url, headersFor(url), entry.artifact.name, entry.artifact.size, onProgress, null, reqOpts);
         if (!index) {
             return got;
         }
@@ -1751,7 +1975,7 @@ function githubReader(s, ctx) {
 
     const releasesList = (n) => json(`${repoUrl}/releases?per_page=${n}`, 'releases.json').then((r) => (Array.isArray(r) ? r : []));
 
-    // a commit's tree for partFiles, through the API with or without a token (GitHub's web hosts give none)
+    // a commit's tree for contentOf, through the API with or without a token (GitHub's web hosts give none)
     const treeAt = (sha) => json(`${repoUrl}/git/trees/${sha}?recursive=1`, 'tree.json').then((t) => {
         if (!t || t.truncated || typeof t.sha !== 'string' || !Array.isArray(t.tree)) {
             // asked again it is the same
@@ -1785,7 +2009,14 @@ function githubReader(s, ctx) {
             }
             return items.filter((i) => i && i.type === 'dir' && typeof i.name === 'string').map((i) => i.name);
         }, failed);
-        return repoCatalog(readFile, sha, revision ? sha.slice(0, 7) : null, listDir).then((cat) => Object.assign(cat, { memoKey: unsure ? null : key }), (e) => {
+        // read (an API request) only while something is installed from this source's branch; a tree that
+        // cannot be read leaves the content unknown, and the listing is read again next time
+        const treeOf = () => (!(ctx.needContent && ctx.needContent()) ? Promise.resolve(null) : treeAt(sha).catch((e) => {
+            unsure = unsure || !e.permanent;
+            console.log(`source ${s.id}: no tree at ${sha.slice(0, 7)}: ${e.message}`);
+            return null;
+        }));
+        return repoCatalog(readFile, sha, revision ? sha.slice(0, 7) : null, listDir, treeOf).then((cat) => Object.assign(cat, { memoKey: unsure ? null : key }), (e) => {
             throw e.missing ? new Error(`no mgu-repo.json at ${sha.slice(0, 7)}`) : e;
         });
     };
@@ -1959,31 +2190,6 @@ function githubReader(s, ctx) {
 
     return {
         network: true,
-        /* The files changed between two commits ([path]); null when GitHub
-         * can't tell (too many, too big, unknown commit); undefined when it
-         * wasn't reached (no internet: asked again at the next check). */
-        changedFiles: (base, head) => json(`${repoUrl}/compare/${base}...${head}`, 'compare.json').then((c) => {
-            const files = c && Array.isArray(c.files) ? c.files.map((f) => f && f.filename).filter((f) => typeof f === 'string') : null;
-            return files && files.length < 300 ? files : null;
-        }, (err) => (err && (err.status === 404 || err.status === 422) ? null : undefined)),
-        /* The newest commits (up to 20) that changed any of these paths, on
-         * ref: [{ sha, date, title (the message's first line) }], newest first. */
-        commits: (ref, paths) => Promise.all(paths.map((p) => json(`${repoUrl}/commits?sha=${encodeURIComponent(ref)}&path=${encode(p)}&per_page=20`,
-            'commits.json'))).then((lists) => {
-            const seen = new Map();
-            lists.forEach((list) => (Array.isArray(list) ? list : []).forEach((c) => {
-                const date = c && c.commit && ((c.commit.committer && c.commit.committer.date) || (c.commit.author && c.commit.author.date));
-                if (c && typeof c.sha === 'string' && typeof date === 'string' && !seen.has(c.sha)) {
-                    seen.set(c.sha, { sha: c.sha, date, title: String(c.commit.message || '').split('\n')[0].slice(0, 200) });
-                }
-            }));
-            return Array.from(seen.values()).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0)).slice(0, 20);
-        }),
-        /* A text file of the repo at ref (its default branch without one): without a token from
-         * raw.githubusercontent.com (HEAD: the default branch), outside the API's limit. */
-        text: (rel, ref) => (anonymous() ? raw(`${rawHost}/${s.repo}/${ref || 'HEAD'}/${encode(rel)}`, path.posix.basename(rel), SMALL)
-            : content(`${repoUrl}/contents/${encode(rel)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`, path.posix.basename(rel), SMALL))
-            .then((b) => b.toString('utf8')),
         apiRequests: () => apiRequests,
         /* What the repo can be added on: its name as GitHub spells it,
          * whether it has a release and an x.y.z tag, its default branch and
@@ -2045,13 +2251,14 @@ function githubReader(s, ctx) {
                 throw err;
             });
         },
-        artifact: (entry, onProgress) => tokenOrNone((anon) => raw(entry.artifact.url, entry.artifact.name, entry.artifact.size, onProgress, anon)),
+        artifact: (entry, onProgress, opts) => tokenOrNone((anon) => raw(entry.artifact.url, entry.artifact.name, entry.artifact.size, onProgress, anon, opts)),
         // a repo tree's icon is its file at the listed commit
         icon: (entry) => (/^https:\/\//.test(entry.icon.ref) ? tokenOrNone((anon) => raw(entry.icon.ref, 'icon.png', ICON_BYTES, null, anon))
             : entry.commit && safeRel(entry.icon.ref) ? iconOf(entry, (rel, max) => (safeRel(rel)
                 ? tokenOrNone((anon) => fileAt(entry.commit, rel, max, anon))
                 : Promise.reject(new Error('an icon path stays inside the repo'))))
                 : Promise.reject(new Error('an icon is a release asset, an https url or a file of the repo tree'))),
+        treeAt,
         files: (commit, onProgress, under, paths) => {
             const whole = () => wholeRepo(commit, onProgress).then((files) => files.filter((m) => !under || m.name.indexOf(`${under}/`) === 0));
             if (!paths) {
@@ -2151,16 +2358,20 @@ function packageInfo(members) {
     const pkg = parseJson(byName.get(`${base}package.json`), 'package.json');
     let title = null;
     const rhmi = base === 'source/' ? 'rhmiData/' : `${base}rhmiData/`;
+    let app = null;
+    try {
+        const doc = parseJson(byName.get(`${rhmi}application.json`), 'application.json');
+        app = doc && doc.application ? doc.application : null;
+    } catch (e) { /* no application.json */ }
     // the HMIs its rhmiData has a UI for: application.json's uiDescriptions[].hmi, else its uiDescriptions/<hmi>/ folders
     const hmi = [];
-    try {
-        const uis = parseJson(byName.get(`${rhmi}application.json`), 'application.json').application.uiDescriptions || [];
-        uis.forEach((u) => (u && Array.isArray(u.hmi) ? u.hmi : []).forEach((h) => {
+    if (app && Array.isArray(app.uiDescriptions)) {
+        app.uiDescriptions.forEach((u) => (u && Array.isArray(u.hmi) ? u.hmi : []).forEach((h) => {
             if (catalogLib.HMIS.indexOf(h) >= 0 && hmi.indexOf(h) < 0) {
                 hmi.push(h);
             }
         }));
-    } catch (e) { /* no application.json */ }
+    }
     if (!hmi.length) {
         byName.forEach((data, name) => {
             const m = name.slice(0, rhmi.length) === rhmi && /^uiDescriptions\/([^/]+)\//.exec(name.slice(rhmi.length));
@@ -2169,26 +2380,23 @@ function packageInfo(members) {
             }
         });
     }
-    try {
-        const app = parseJson(byName.get(`${rhmi}application.json`), 'application.json').application;
-        const textId = app.entryPoints && app.entryPoints[0] && app.entryPoints[0].textId;
-        const groups = (app.variantGroups || []).map((g) => String(g.stringsPath || '').replace(/^\.\//, ''));
-        ['variantGroups/Common/texts'].concat(groups).some((dir) => {
-            const t = byName.get(`${rhmi}${dir}/en_GB.json`);
-            const text = t && textId && parseJson(t, 'en_GB.json')[textId];
-            title = typeof text === 'string' && text ? text : null;
-            return !!title;
-        });
-    } catch (e) { /* no entry-point text */ }
+    if (app) {
+        try {
+            const textId = app.entryPoints && app.entryPoints[0] && app.entryPoints[0].textId;
+            const groups = (app.variantGroups || []).map((g) => String(g.stringsPath || '').replace(/^\.\//, ''));
+            ['variantGroups/Common/texts'].concat(groups).some((dir) => {
+                const t = byName.get(`${rhmi}${dir}/en_GB.json`);
+                const text = t && textId && parseJson(t, 'en_GB.json')[textId];
+                title = typeof text === 'string' && text ? text : null;
+                return !!title;
+            });
+        } catch (e) { /* no entry-point text */ }
+    }
     // the store's picture (App Manager 2): icon.png beside package.json, else the entry point's icon;
     // a PNG of at most ICON_BYTES
     let ref = `${base}icon.png`;
     if (!byName.has(ref)) {
-        try {
-            ref = entryIcons(parseJson(byName.get(`${rhmi}application.json`), 'application.json').application, rhmi).find((r) => byName.has(r)) || null;
-        } catch (e) {
-            ref = null;
-        }
+        ref = app ? entryIcons(app, rhmi).find((r) => byName.has(r)) || null : null;
     }
     const ib = ref && byName.get(ref);
     const icon = ib && isIcon(ib)
@@ -2298,8 +2506,8 @@ function label(s) {
 }
 
 module.exports = {
-    load, save, checkStored, writePrivate, mkdirPrivate, reader, label, usbSources, mountPoints,
-    repoCatalog, partPaths, buildPaths, batchCache, packComponent, serviceUnit, preloadFiles, subtree, packageInfo, packageEntry, readInside, walkInside, authError,
+    load, save, checkStored, writePrivate, mkdirPrivate, copyFileHashed, mapLimit, reader, label, usbSources, mountPoints,
+    repoCatalog, contentSpec, contentOf, partPaths, buildPaths, batchCache, contentThen, packComponent, serviceUnit, preloadFiles, subtree, packageInfo, packageEntry, readInside, walkInside, authError,
     renameable, renameApp, packageId, uuid5, orderBranches, entryIcons, isIcon, safePath, parseRefs, REPO, CHANNEL, PACKAGE, ICON_BYTES,
     RATE_LIMIT
 };

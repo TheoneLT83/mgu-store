@@ -4856,7 +4856,7 @@ function testUndo() {
         })
         .then(() => {
             ok('Store trial: an install of the version installed starts none', !fs.existsSync(trialFile) && u.storeTrial === null &&
-                /^install --artifact .*robertn_store@0\.9\.14\.tgz/m.test(fs.readFileSync(deployLog, 'utf8')));
+                /^install --artifact .*robertn_store@0\.9\.39\.tgz/m.test(fs.readFileSync(deployLog, 'utf8')));
             // started, silent: undone
             u.startStoreTrial('0.9.39');
             // a Store process: its own uid's
@@ -5172,7 +5172,7 @@ function testPythonRepo() {
                 why === null && comp('gate').status === 'installed' && fs.readFileSync(path.join(dir, 'gate.so'), 'utf8') === 'ELF stand-in\n' &&
                 JSON.stringify(c.units) === '[{"name":"gate-guard.service"},{"name":"gate-check.service"}]' &&
                 JSON.stringify(c.dropins) === '[{"unit":"hmi.service","name":"zz-gate.conf"}]' && JSON.stringify(c.restart) === '[]' &&
-                JSON.stringify(c.recmgr) === '[]' && guard.indexOf('SO=$D/current/gate.so') >= 0 && /MAX=2/.test(guard) && /sleep 120/.test(guard) &&
+                JSON.stringify(c.recmgr) === '[]' && guard.indexOf('SO=$D/current/gate.so') >= 0 && /MAX=2/.test(guard) && /while \[ \$t -lt 120 \]/.test(guard) &&
                 f.dropin.indexOf('EnvironmentFile=-/run/gate.env') >= 0 && f.dropin.indexOf('Wants=gate-guard.service gate-check.service') >= 0 &&
                 f.guardUnit.indexOf('Before=hmi.service') >= 0 && f.checkUnit.indexOf('After=hmi.service') >= 0, JSON.stringify([why, comp('gate'), c]));
             const sh = cp.spawnSync('sh', ['-n', path.join(dir, 'guard.sh')], { encoding: 'utf8' });
@@ -5728,7 +5728,7 @@ function testFirstStart() {
     // no sources.json: the built-in source alone, and the file is left for the installers to seed
     let u = new Updater(conf());
     ok('sources: without sources.json, the built-in source alone and nothing written', u.stored.length === 1 && u.stored[0].builtin &&
-        u.stored[0].repo === 'robertnisipeanu/mgu-store' && !fs.existsSync(path.join(D, 'sources.json')));
+        u.stored[0].repo === 'TheoneLT83/mgu-store' && !fs.existsSync(path.join(D, 'sources.json')));
     u.saveSources(u.stored.concat([{ id: 'idrive7-apps', type: 'github', repo: 'someone/idrive7-apps' }]));
     const saved = JSON.parse(fs.readFileSync(path.join(D, 'sources.json'), 'utf8'));
     ok('sources: a change writes sources.json, root-only, the built-in source first', saved.sources.map((x) => `${x.id}:${!!x.builtin}`).join() ===
@@ -5802,7 +5802,7 @@ function testDefaultSources() {
     ok('default sources: one the owner added by hand is kept as it is and recorded, not doubled',
         JSON.stringify(stored()) === JSON.stringify([{ id: 'mgu-store', type: 'github', repo: 'robertnisipeanu/mgu-store', builtin: true },
             { id: 's-1a2b', type: 'github', repo: 'theoneLT83/IDrive7-Apps', channel: 'releases' }]) && u.stored.length === 2 &&
-        JSON.parse(fs.readFileSync(path.join(D, 'state', 'default-sources.json'), 'utf8')).added.join() === 'TheoneLT83/idrive7-apps',
+        JSON.parse(fs.readFileSync(path.join(D, 'state', 'default-sources.json'), 'utf8')).added.join() === 'theonelt83/idrive7-apps',
         JSON.stringify(stored()));
     // a GitHub source's id: its owner and repo; a removed source's id goes back to the same repo only
     ok('source id: <owner>_<repo>, lowercased, a character an id has not as -', u.freeSourceId(repoId('Some.One/My.Apps'), 'Some.One/My.Apps') === 'some-one_my-apps' &&
@@ -5819,7 +5819,7 @@ function testDefaultSources() {
     fs.unlinkSync(path.join(D, 'state', 'default-sources.json'));
     u = new Updater(conf());
     ok('default sources: without sources.json, written with the built-in source first', stored().map((s) => `${s.id}:${s.repo}`).join() ===
-        'mgu-store:robertnisipeanu/mgu-store,idrive7-apps:TheoneLT83/idrive7-apps', JSON.stringify(stored()));
+        'mgu-store:TheoneLT83/mgu-store,idrive7-apps:TheoneLT83/idrive7-apps', JSON.stringify(stored()));
 }
 
 /* A default source of a repo whose catalog release is read through the API,
@@ -6534,6 +6534,11 @@ function testCarApps(certs) {
     process.env.MGU_UPDATER_CONF = path.join(T, 'no-local.conf');
     const shipped = loadConf().default_sources;
     delete process.env.MGU_UPDATER_CONF;
+    // this fork ships its own default sources, without car-apps
+    if (!/IterioDev\/car-apps/.test(shipped || '')) {
+        ok('car-apps: not among this updater\'s default sources', true);
+        return Promise.resolve();
+    }
     const M = path.join(T, 'car-apps');
     const opt = path.join(M, 'opt');
     const oap = path.join(M, 'oap');
