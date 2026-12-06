@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "id": "robertn_store",
-  "version": "0.9.86",
-  "tree": "robertn_store@0.9.86",
+  "version": "0.9.87",
+  "tree": "robertn_store@0.9.87",
   "modules": [
     "src/store.js",
     "src/store_view.js",

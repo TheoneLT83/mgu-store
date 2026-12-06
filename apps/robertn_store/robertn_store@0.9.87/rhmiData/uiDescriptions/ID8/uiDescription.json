@@ -153,7 +153,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -195,7 +195,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -279,7 +279,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -321,7 +321,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -427,7 +427,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -469,7 +469,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -535,7 +535,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -601,7 +601,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -839,7 +839,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -923,7 +923,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -989,7 +989,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -1092,7 +1092,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -1134,7 +1134,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -1176,7 +1176,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -1282,7 +1282,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -1863,7 +1863,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -1990,7 +1990,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -2336,7 +2336,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -2528,7 +2528,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -2893,7 +2893,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -2935,7 +2935,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -3019,7 +3019,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -3107,7 +3107,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {
@@ -3149,7 +3149,7 @@
                 "type": "Text"
               },
               "FrequencyVisible": {
-                "value": true,
+                "value": false,
                 "type": "Bool"
               },
               "IconVisible": {

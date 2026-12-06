@@ -1210,7 +1210,7 @@ artifact lays them again.
 its `apply` (below). `rollback mgu-deploy` switches `current` and exits; the
 shim and the updater run that version from the next call.
 
-An app (iDrive 7) goes back to the newest kept older package: the app
+An app goes back to the newest kept older package: the app
 manager takes no older package for an installed app, so `rollback <app>`
 uninstalls it and installs that package, carrying its data folder over
 (owned by the uid it runs as then). When that install fails, the version
@@ -1218,7 +1218,13 @@ that was there is installed again from its kept package (exit 1). Every
 app install keeps its package, and that of the version it replaces (from
 `preinstalled_apps`), in `kept/<id>/`; only the installed version and the
 newest older one stay, and an uninstall removes them. `status --json`
-gives an app's `previous` (null on iDrive 8, where it is refused).
+gives an app's `previous`. On iDrive 8 only while MainApp-21 makes app
+changes in place (`previous` is null otherwise), and every step in place: a
+step MainApp-21 does not take fails the rollback, and the app stays as it
+was or its version is installed again in place; when that cannot happen
+either, or the run is cut short, the app comes back with its data at the
+next start of the head unit. On iDrive 7 a run cut short between the
+uninstall and the install is finished by the updater at the next start.
 
 `status --json` lists as `lost_apps` the apps this tool installed
 (`state.json` `apps`) that MainApp's registry no longer has while the
@@ -2241,8 +2247,7 @@ stdout, read-only, taking no lock, of this shape:
 ## Tests
 
 ```sh
-node deploy/test/run.js              # MGU_TEST_ONLY=testKit,... runs those test functions only; MGU_TEST_INSTALL_EXE=<file> runs an mgu-install executable in place of the script
-sh deploy/test/run.sh                # in Docker: the unit's code on Node 8.16.2 (MGU_TEST_UNIT_NODE)
+sh deploy/test/run.sh                # in Docker, as root: the unit's code on Node 8.16.2 (MGU_TEST_UNIT_NODE); MGU_TEST_ONLY=testKit,... runs those test functions only; MGU_TEST_INSTALL_EXE=<file> runs an mgu-install executable in place of the script
 node tools/test/run.js               # the linker and packer; sh tools/test/run.sh: on Node 8.16.2
 MGU_TEST_NODE_VERSION=8.9.4 sh deploy/test/run.sh   # both run.sh: on the 2019 MGU's Node 8.9.4
 ```
