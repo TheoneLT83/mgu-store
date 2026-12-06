@@ -539,10 +539,20 @@ function deployStatus(conf) {
             return;
         }
         // (a slow unit's status, an app's package read once, takes a while: as the commit of an update waits on it)
-        cp.execFile(conf.deploy, ['status', '--json'], { timeout: 120000, maxBuffer: 1 << 20 }, (err, stdout) => {
+        // (an answer of up to 8 MB: a head unit with many tools and apps passes 256 KB)
+        const start = Date.now();
+        cp.execFile(conf.deploy, ['status', '--json'], { timeout: 120000, maxBuffer: 8 << 20 }, (err, stdout, stderr) => {
+            if (err) {
+                const last = String(stderr || '').trim().split('\n').pop();
+                console.log('deploy tool status --json: ' + (err.killed && Date.now() - start >= 120000 ? 'no answer in 120 s' :
+                    err.message.split('\n')[0] + (last ? ': ' + last : '')));
+                resolve(null);
+                return;
+            }
             try {
-                resolve(err ? null : JSON.parse(stdout));
+                resolve(JSON.parse(stdout));
             } catch (e) {
+                console.log(`deploy tool status --json: not JSON (${stdout.length} bytes): ${e.message}`);
                 resolve(null);
             }
         });
