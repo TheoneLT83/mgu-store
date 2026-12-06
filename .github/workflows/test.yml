@@ -28,8 +28,9 @@ jobs:
       - name: Store switch
         run: node native/store-switch/test/switch_test.js
       - name: Deploy tool
-        # as root, as on the head unit: its tests chown and mount in their fake roots
-        run: sudo -E env "PATH=$PATH" node deploy/test/run.js
+        # in Docker as root, as on the head unit (deploy/test/run.sh): the unit's code on its Node 8, then the
+        # tests that mount; its tests chown and mount in their fake roots
+        run: sh deploy/test/run.sh
       - name: Store
         working-directory: apps/robertn_store
         run: |
