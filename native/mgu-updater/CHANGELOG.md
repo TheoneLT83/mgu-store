@@ -1,5 +1,13 @@
 # Updater changelog
 
+## 0.8.73
+
+robertnisipeanu/mgu-store's native updater (its 0.8.68): a program instead of Node, in about a third of the memory,
+with less CPU for each check and install. Its files, requests and state stay as they were, so it updates from and
+back to the versions before it. With this repository's own: automatic updates at low priority, each component's
+update history, moved sources, an app that stopped working installed again from its kept package, the log kept in
+`state_dir/updater.log`, the preload guard's shutdown check, and no usage statistics.
+
 ## 0.8.72
 
 - Needs the deploy tool whose long `status --json` answer arrives whole (a head unit with many tools and apps), and installs it first, so the update is kept there. Why the deploy tool's answer could not be read goes to the log, and an answer of up to 8 MB is read.
@@ -27,6 +35,14 @@ follows the head unit's Store, light the phone.
 Reads the sources less often, so a drive starts without it: the first time 10 minutes after the head unit starts,
 then every 12 hours, and when the uplink comes up only if a source was not read without an error in
 the last 30 minutes. Check now in the Store reads them at once.
+
+## 0.8.69
+
+- Needs the deploy tool whose long `status --json` answer arrives whole (a head unit with many tools and apps), and installs it first, so the update is kept there. Why the deploy tool's answer could not be read goes to the log, and an answer of up to 8 MB is read.
+
+## 0.8.68
+
+- The updater is a native program instead of Node: it runs in about a third of the memory, with less CPU for each check and install. Its files, requests and state stay as they were, so it updates from and back to the versions before it.
 
 ## 0.8.67
 
