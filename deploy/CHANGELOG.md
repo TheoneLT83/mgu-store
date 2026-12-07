@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.45
+
+robertnisipeanu/mgu-store's 0.8.42 (their numbering):
+- `install --older` installs an app older than the installed one, its data carried over, as a rollback does; the updater uses it when the app's source wants that version.
+
 ## 0.8.44
 
 robertnisipeanu/mgu-store's 0.8.40 and 0.8.41 (their numbering):

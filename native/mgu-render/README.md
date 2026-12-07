@@ -237,8 +237,8 @@ has the right picture all along. Nothing the HMI sends marks when the new state 
 come as the change starts, and its frame callbacks go on throughout.
 
 So the app says when a change starts (X_BRIDGE 1, PROTOCOL.md): before it opens or closes a page's state itself, and
-as the HMI tells it of a BACK. mgu-render then shows the app's frames on a layer of its own (layer `0x4d520010`,
-surface `0x4d520110`, made hidden once the app holds the box) over exactly the box, above the HMI, for
+as the HMI tells it of a BACK. mgu-render then shows the app's frames on a layer of its own (layer `0x4d520040`,
+surface `0x4d520140`, made hidden once the app holds the box) over exactly the box, above the HMI, for
 `embed_bridge_ms` (400; a change following within it holds it longer, at most twice that from when it showed),
 each new frame of the app drawn there as it comes: the box goes from the old page to the new one with no black
 between. The Store does not ask while an HMI popup has the page's focus. The layer goes at once when:

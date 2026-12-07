@@ -480,6 +480,7 @@ and the stick's other files stay. A root-service package of another
 ```
 mgu-deploy.sh check [--artifact <file>...]
 mgu-deploy.sh install [--artifact <file>...] [--skip-older] [--other-source] [--leave <id>...] [--keep-safe-mode] [--repair] [--yes]
+mgu-deploy.sh install --older --artifact <file> [--keep-safe-mode] [--yes]   # an app older than the installed one
 mgu-deploy.sh status [--read-only] [--json]   # --read-only: changes nothing
 mgu-deploy.sh relay [<id>...] [--keep-safe-mode] --yes   # a stale tool's files again, without its install step
 mgu-deploy.sh setup <id> --yes                # a tool laid again, its install step included
@@ -503,7 +504,11 @@ mgu-deploy.sh appmanager [--json] | appmanager adopt [--yes]
 
 `install` without `--artifact` takes every `*.tgz` and `*.mgu` in
 `./artifacts` beside the script. Tools install before apps, `app-privacy`
-first. `restore` needs `--yes`, or `YES` typed at a terminal.
+first. An app older than the installed version is refused, but with `--older`
+(the updater's, when the app's source wants that version:
+native/mgu-updater/README.md, "Versions"), which installs it as `rollback`
+goes back: uninstalled, then installed from the artifact with its data
+carried over. `restore` needs `--yes`, or `YES` typed at a terminal.
 
 `status --json` also gives `inputs`: each file the run read, with its stamp
 as it read it (`size:mtime:ctime:inode` as `lstat` gives them, times in
