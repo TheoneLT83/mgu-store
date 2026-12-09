@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.8.75
+
+robertnisipeanu/mgu-store's 0.8.71 (their numbering):
+- The usage ping says which MainApp release and bundles app-privacy found, its version and state and a fixed result per edit (`mainapp`), and how many of MainApp's app uids are free and how many are held by no app (`uids`). README.md, "Usage statistics", lists the values. (This repository's updater sends no usage statistics: its `stats_url` is empty.)
+
 ## 0.8.74
 
 robertnisipeanu/mgu-store's 0.8.70 (their numbering):
