@@ -202,7 +202,7 @@ function components(root = REPO) {
     };
     fs.readdirSync(path.join(root, 'native')).sort().forEach((id) => {
         const dir = `native/${id}`;
-        tool(dir, id, [dir, `:(exclude,glob)${dir}/*.md`, `:(exclude)${dir}/test`]);
+        tool(dir, id, [dir, `:(exclude,glob)${dir}/*.md`, `:(exclude)${dir}/test`, `:(exclude,glob)${dir}/**/*_test.go`]);
     });
     // The deploy tool: its artifact is deploy/unit/ and the linker and packer
     // under deploy/component.json (deploy/README.md, "The deploy tool as a tool").
