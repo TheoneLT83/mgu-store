@@ -1,5 +1,10 @@
 # mgu-uplink changelog
 
+## 0.7.23
+
+robertnisipeanu/mgu-store's 0.7.22:
+- The uplink's default route has an MTU of 1280 bytes (the link's when smaller), and TCP sizes the segments it sends from it. On a phone, stick or hotspot that reaches the internet over a smaller MTU than its link and drops what does not fit, connections get through: a TLS handshake with a post-quantum key share (about 1.5 KB) among them, so the updater reaches GitHub there with post-quantum key exchange.
+
 ## 0.7.22
 
 robertnisipeanu/mgu-store's 0.7.21 with this repository's 0.7.20:
