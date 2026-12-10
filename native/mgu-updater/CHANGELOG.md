@@ -1,5 +1,9 @@
 # Updater changelog
 
+## 0.8.78
+
+robertnisipeanu/mgu-store's 0.8.77 (their numbering): usage statistics carry each failure with its error, cleaned of names, addresses and tokens. (Not sent: this repository's `stats_url` is empty.)
+
 ## 0.8.77
 
 robertnisipeanu/mgu-store's 0.8.72 to 0.8.76 (their numbering):
