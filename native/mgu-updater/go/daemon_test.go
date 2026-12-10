@@ -42,8 +42,28 @@ func testUpdater(t *testing.T, conf map[string]string) *updater {
 			u.server.l.Close()
 		}
 		u.mu.Unlock()
+		// as root the scratch room is a tmpfs mounted in the test's folder:
+		// gone before the folder is removed
+		if d := conf["scratch_dir"]; os.Getuid() == 0 && strings.HasPrefix(d, os.TempDir()+"/") {
+			_ = exec.Command("umount", d).Run()
+		}
 	})
 	return u
+}
+
+// buildTempDir: t.TempDir that a build's uid can enter too, as it must when
+// the tests run as root (builds then run as build_uid).
+func buildTempDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if os.Getuid() == 0 {
+		for _, d := range []string{filepath.Dir(dir), dir} {
+			if err := os.Chmod(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return dir
 }
 
 func rowsOf(rows ...[]any) *resolvedMap {
@@ -914,7 +934,7 @@ func TestBuildStreams(t *testing.T) {
 	if err != nil {
 		t.Skip("no node to build with")
 	}
-	dir := t.TempDir()
+	dir := buildTempDir(t)
 	pkg, _ := tgz([]tarFile{{"package/package.json", []byte(`{"name":"bapp","version":"1.0.0"}`), 0o644}}, 1)
 	script := "const fs = require('fs'), path = require('path');\n" +
 		"process.stdout.write('chunk-one');\n" +

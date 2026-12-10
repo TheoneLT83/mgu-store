@@ -238,7 +238,7 @@ func TestTar(t *testing.T) {
 }
 
 func TestBuildRefusals(t *testing.T) {
-	dir := t.TempDir()
+	dir := buildTempDir(t)
 	_, err := runBuild(buildOpts{conf: map[string]string{"build_uid": "12990", "build_gid": "12990", "fetch_uid": "12990", "web_uid": "12996",
 		"state_dir": filepath.Join(dir, "nobuild")}, entry: O{"id": "x", "version": "1.0.0", "script": O{"node": "b.js", "args": []any{}}}, log: func(string) {}})
 	if err == nil || !strings.Contains(err.Error(), "not a uid of the builds' own") || exists(filepath.Join(dir, "nobuild")) {

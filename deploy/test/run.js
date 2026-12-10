@@ -1405,10 +1405,10 @@ function testAppDataRaces() {
         write(root.p('var/opt/mgu-deploy/state.json'), JSON.stringify(st, null, 2) + '\n');
         cp.execFileSync('chown', [`${uid}:${uid}`, h]);
         const o = rootOutside(root, 'acl'), log = `${root.R}.setfacl.log`;
-        // the folder being filled (source, the first put back), swapped for a link as it is made
+        // the folder being filled (source, the first put back), swapped for a link as it is made; setfacl waits for the swap
         const s = linkSwapper({ cwd: h, watch: '.', prefix: '.mgu-deploy-copy-', target: o.dir, uid, tag: 'acl' });
         const r = root.run(['recover-update'], { MGU_DEPLOY_SETFACL: path.join(HERE, 'fake_setfacl.sh'), FAKE_SETFACL_OWNER: String(uid),
-            FAKE_SETFACL_LOG: log, MGU_DEPLOY_FAKE_CHOWN: '1' });
+            FAKE_SETFACL_LOG: log, MGU_DEPLOY_FAKE_CHOWN: '1', FAKE_SETFACL_WAIT: `/tmp/mgu-deploy-racer-${process.pid}-acl.swapped` });
         const w = s(), runs = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : [];
         // the folder filled is the one setfacl ran in (a folder swapped before it was held open is left empty)
         const put = runs.length === 1 ? runs[0] : path.join(h, 'source'), real = path.basename(put);
