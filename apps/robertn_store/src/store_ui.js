@@ -409,9 +409,11 @@ function runProgress(m, busy) {
     return { value: (done + p / 100) / runMax, text: `${tr("Updating {0} of {1}", done + 1, runMax)}${cur ? ' · ' + named(m, cur) : ''} · ${p} %` };
 }
 
-// Cancel all while the updater can cancel something waiting (the one running goes on)
+// Cancel all while the updater can cancel something waiting (the one running goes on), in Restart now's place
+// beside Update all: no restart can start while something waits
+// (held rows: only where the slot was drawn)
 function cancelAll(m) {
-    return comps(m).some((c) => c.cancellable) ? button(tr("Cancel all"), { do: 'cancel-all' }, { vicon: 'back', style: 'outline' }) : null;
+    return (!m.held || m.held.restart) && restartShown(m) && comps(m).some((c) => c.cancellable) ? button(tr("Cancel all"), { do: 'cancel-all' }, { vicon: 'back', style: 'outline' }) : null;
 }
 
 function installedView(m) {
@@ -442,13 +444,13 @@ function installedView(m) {
         // while updates run, their progress in the counts' place (the counts come back after)
         subtitle: (() => { const r = runProgress(m, busy); return r ? { text: '', bar: r.value, barText: r.text }
             : { text: `${plural(apps.length, 'app')} · ${plural(tools.length, 'tool')}`, bar: null, barText: '' }; })(),
-        // something waits: Cancel all; else updates: install them all; none: look for new ones (the updater's check, as Settings' Check now)
-        updateAll: cancelAll(m) || (updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: BLUE })
+        // updates: install them all; none: look for new ones (the updater's check, as Settings' Check now)
+        updateAll: updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: BLUE })
             : m.connected && m.st ? button(m.noNet ? tr("No internet") : m.st.catalog && m.st.catalog.checking ? tr("Checking") : tr("Check for updates"), { do: 'check' },
                 { vicon: m.noNet ? 'warning' : 'refresh', style: 'outline', color: m.noNet ? AMBER : undefined })
-                : hidden),
+                : hidden,
         apps: { items: apps.map(item), empty: tr("None") },
-        restartNow: restartNow(m, m.held ? m.held.restart : undefined),
+        restartNow: cancelAll(m) || restartNow(m, m.held ? m.held.restart : undefined),
         services: { items: tools.map(item), empty: tr("None"), rowH: 120 }
     };
 }
@@ -493,10 +495,11 @@ function installedCards(m, all, busy, name, updates) {
         stTitle: { text: queue.length ? tr("Updating…") : updates.length ? tr("Install all updates ({0})", updates.length) : tr("Up to date") },
         stSub: { text: queue.length ? (run ? run.text : '') : updates.length ? `${updates.length} · ${updates.map((c) => c.title).join(', ')}`
             : `${plural(all.filter((c) => !isTool(c)).length, 'app')} · ${plural(all.filter(isTool).length, 'tool')}` },
-        // the updates not queued yet (an automatic update runs one at a time): all of them now, at full speed
-        updateAll: cancelAll(m) || (updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: '' })
-            : queue.length ? button(tr("Updating…"), null, { vicon: 'arrowDown', style: 'outline', disabled: true })
-                : hidden),
+        // the updates not queued yet (an automatic update runs one at a time): all of them now, at full speed; with none
+        // left, Cancel all for the queue
+        updateAll: updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: '' })
+            : queue.length ? cancelAll(m) || button(tr("Updating…"), null, { vicon: 'arrowDown', style: 'outline', disabled: true })
+                : hidden,
         queueLabel: { title: queue.length ? tr("Queue") : '', text: '', bare: true },
         queue: { items: queue.map((c) => {
             const mine = busy && busy.id === c.id;

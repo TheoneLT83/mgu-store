@@ -366,10 +366,11 @@ eq(text(f, 'text'), 'robertn · TheoneLT83/mgu-store');
 
 // Installed: Cancel all while something waits, else Update all for what can update now; a row's Update chip is no button (the row opens its page)
 f = screen('installed');
-eq([f.labels[4], f.values.updateAll.act], ['Cancel all', { do: 'cancel-all' }], 'DOOM downloads and Extended dashboard waits');
+eq([f.values.updateAll.text, f.values.restartNow.text, f.values.restartNow.act], ['Install all updates (1)', 'Cancel all', { do: 'cancel-all' }],
+    'DOOM downloads and Extended dashboard waits: Cancel all beside Install all updates');
 eq(own(screen('app-queued')).concat(screen('app-queued').items[0].act), ['Cancel', 'Back', { do: 'cancel', id: 'extended_dashboard' }], 'a waiting update can be cancelled');
 const old = { components: fixture.state().components.map((c) => Object.assign({}, c, { cancellable: undefined })) };
-eq(screen('installed', {}, old).labels[4], 'Install all updates (1)', 'an updater that cannot cancel: one update left');
+eq([screen('installed', {}, old).labels[4], screen('installed', {}, old).values.restartNow.text], ['Install all updates (1)', 'Restart now'], 'an updater that cannot cancel: Restart now (greyed) there');
 eq(own(screen('app-queued', {}, old)), ['Back']);
 const noUp = screen('installed', {}, { components: fixture.state().components.map((c) => Object.assign({}, c, { cancellable: false, status: c.installed ? 'installed' : c.status })) });
 eq([noUp.values.updateAll.text, noUp.values.updateAll.act], ['Check for updates', { do: 'check' }], 'no update: Check for updates');
@@ -537,8 +538,11 @@ eq([f.values.restartNow.disabled, f.labels[4], f.items[4].act, f.items[4].keepPl
 const storeRestartNow = (st) => { const g = screen('store-restart', {}, st); return [g.values.restartNow.disabled, g.items[4].label, g.items[4].act]; };
 eq([storeRestartNow(queuedOnly), storeRestartNow(idle)], [[true, 'Restart now', null], [false, 'Restart now', restartAct]],
     'Store: greyed out and inert while one waits, pressable again once nothing is left');
-eq([screen('installed').values.restartNow.disabled, screen('installed-restart', {}, queuedOnly).values.restartNow.disabled,
+eq([screen('installed', {}, old).values.restartNow.disabled, screen('installed-restart', {}, queuedOnly).values.restartNow.disabled,
     screen('installed-restart', {}, idle).values.restartNow.disabled], [true, true, false], 'Installed: greyed out while an install runs or waits');
+const cancellable = { components: queuedOnly.components.map((c, i) => Object.assign({}, c, { cancellable: i === 0 })) };
+eq([screen('installed-restart', {}, cancellable).values.restartNow.text, !!screen('installed-restart', {}, cancellable).values.restartNow.disabled], ['Cancel all', false],
+    'Installed: Cancel all in its place while the updater can cancel what waits');
 const confirmRestart = (st) => frame(fixture.model({ stack: [{ name: 'main' }, { name: 'confirm', kind: 'restart' }] }, st),
     { textScale: 1, focus: 0, scroll: {} }).values.now.disabled;
 eq([confirmRestart(idle), confirmRestart({})], [false, true], 'its confirm step\'s Restart: off while an install runs');
