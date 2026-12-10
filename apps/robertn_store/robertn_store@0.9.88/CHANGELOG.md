@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.88
+
+robertnisipeanu/mgu-store's 0.9.53 (their numbering):
+- Cancel on the page of an app or tool whose install, update, removal, Undo update or Set up waits; while any wait,
+  Installed offers Cancel all in Install all updates' place. The one that runs goes on. Needs an updater that can
+  cancel (0.8.77); with an older one neither shows.
+
 ## 0.9.87
 
 robertnisipeanu/mgu-store's 0.9.52 (their numbering):

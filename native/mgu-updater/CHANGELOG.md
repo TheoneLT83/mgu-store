@@ -1,5 +1,15 @@
 # Updater changelog
 
+## 0.8.77
+
+robertnisipeanu/mgu-store's 0.8.72 to 0.8.76 (their numbering):
+- Installs, updates, removals, rollbacks and Set ups that wait in the queue can be cancelled, one or all (`cancel`; Cancel and Cancel all in the Store and on the phone page). The one that runs goes on.
+- The phone page's server is part of the native updater instead of Node, so it takes less memory and CPU while the page is on.
+- The phone page's Logs offer `journal` (the end of this boot's journal, the car's own services included) and `system` (load, memory, each process's and service's CPU and memory, free space, the network and the uplink, out-of-memory kills), also in Download all logs.
+- The phone page's Update all is one request, so a Cancel all right after it cancels every one still waiting.
+- A start's clean-up removes only the download and build folders an earlier run left, so the check or install that begins as the updater starts keeps its own.
+- (Their eMMC wear in the usage statistics is not sent: this repository's `stats_url` is empty.)
+
 ## 0.8.75
 
 robertnisipeanu/mgu-store's 0.8.71 (their numbering):

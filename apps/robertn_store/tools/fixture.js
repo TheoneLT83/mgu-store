@@ -59,7 +59,7 @@ function state() {
                 'laid out the way you pick.' }),
             comp({ id: 'car_vitals', title: 'M Vitals', version: '2.1.0', status: 'available', size: 412000, source: 'idrive7-apps' }),
             comp({ id: 'extended_dashboard', title: 'Extended dashboard', version: '1.3.0', installed: '1.2.0', status: 'update',
-                queued: true, source: 'idrive7-apps' }),
+                queued: true, cancellable: true, source: 'idrive7-apps' }),
             comp({ id: 'oap-cardash', title: 'Car Data', version: '1.1.4', status: 'available', mguHmi: ['ID8'], compat: 'no',
                 source: 'usb:STICK', size: 920000 }),
             comp({ id: 'drive_recorder', title: 'Drive Recorder', version: '1.0.6', status: 'available', source: 'usb:STICK', size: 210000 }),
@@ -103,6 +103,7 @@ function screens() {
             { title: 'Gauges: oil temperature on the first page', text: '', date: '2026-10-20', rev: '4b1c9e0', new: false }] } }],
         ['app-history-loading', { stack: main.concat([{ name: 'app', id: 'doom' }]), history: { id: 'doom', status: 'loading', items: [] } }],
         ['app-downloading', { stack: main.concat([{ name: 'app', id: 'doom' }]) }],
+        ['app-queued', { stack: main.concat([{ name: 'app', id: 'extended_dashboard' }]) }],
         ['app-incompatible', { stack: main.concat([{ name: 'app', id: 'oap-cardash' }]) }],
         ['app-renderer', { stack: main.concat([{ name: 'app', id: 'mgu-render' }]), history: { id: 'mgu-render', status: 'ok', items: [
             { title: '0.4.0', text: 'Video for third-party apps: a player writes decoded frames, the app draws them where its picture goes.',
@@ -233,7 +234,7 @@ function offersSt(st) {
 
 /* State overrides: nothing installing or waiting. */
 function idleSt(st) {
-    return { busy: null, components: st.components.map((c) => Object.assign({}, c, { queued: false })) };
+    return { busy: null, components: st.components.map((c) => Object.assign({}, c, { queued: false, cancellable: false })) };
 }
 
 /* State overrides: nothing installing, component id with o over it. */

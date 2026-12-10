@@ -25,7 +25,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * What a press does rides on the values as `act`: on a button's opts, on
  * each nav, grid and list item, on each filter cell (acts). The acts:
  * { do: 'tab', tab }, { do: 'filter', filter }, { do: 'open', page },
- * { do: 'back' }, { do: 'check' }, { do: 'install', id }, { do: 'update-all' },
+ * { do: 'back' }, { do: 'check' }, { do: 'install', id }, { do: 'update-all' }, { do: 'cancel', id }, { do: 'cancel-all' },
  * { do: 'remove', id, tools? }, { do: 'restart' }, { do: 'safe-mode-off' },
  * { do: 'source-remove', id }, { do: 'account-remove', id }, { do: 'add-source' },
  * { do: 'add-token' }, { do: 'sign-in' }, { do: 'sign-in-cancel' }, { do: 'phone' },
@@ -409,6 +409,11 @@ function runProgress(m, busy) {
     return { value: (done + p / 100) / runMax, text: `${tr("Updating {0} of {1}", done + 1, runMax)}${cur ? ' · ' + named(m, cur) : ''} · ${p} %` };
 }
 
+// Cancel all while the updater can cancel something waiting (the one running goes on)
+function cancelAll(m) {
+    return comps(m).some((c) => c.cancellable) ? button(tr("Cancel all"), { do: 'cancel-all' }, { vicon: 'back', style: 'outline' }) : null;
+}
+
 function installedView(m) {
     const busy = busyOf(m);
     // the ones something runs or waits on first, each part in the catalog's order; the rows held (m.held) where they were drawn
@@ -437,11 +442,11 @@ function installedView(m) {
         // while updates run, their progress in the counts' place (the counts come back after)
         subtitle: (() => { const r = runProgress(m, busy); return r ? { text: '', bar: r.value, barText: r.text }
             : { text: `${plural(apps.length, 'app')} · ${plural(tools.length, 'tool')}`, bar: null, barText: '' }; })(),
-        // updates: install them all; none: look for new ones (the updater's check, as Settings' Check now)
-        updateAll: updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: BLUE })
+        // something waits: Cancel all; else updates: install them all; none: look for new ones (the updater's check, as Settings' Check now)
+        updateAll: cancelAll(m) || (updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: BLUE })
             : m.connected && m.st ? button(m.noNet ? tr("No internet") : m.st.catalog && m.st.catalog.checking ? tr("Checking") : tr("Check for updates"), { do: 'check' },
                 { vicon: m.noNet ? 'warning' : 'refresh', style: 'outline', color: m.noNet ? AMBER : undefined })
-                : hidden,
+                : hidden),
         apps: { items: apps.map(item), empty: tr("None") },
         restartNow: restartNow(m, m.held ? m.held.restart : undefined),
         services: { items: tools.map(item), empty: tr("None"), rowH: 120 }
@@ -489,9 +494,9 @@ function installedCards(m, all, busy, name, updates) {
         stSub: { text: queue.length ? (run ? run.text : '') : updates.length ? `${updates.length} · ${updates.map((c) => c.title).join(', ')}`
             : `${plural(all.filter((c) => !isTool(c)).length, 'app')} · ${plural(all.filter(isTool).length, 'tool')}` },
         // the updates not queued yet (an automatic update runs one at a time): all of them now, at full speed
-        updateAll: updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: '' })
+        updateAll: cancelAll(m) || (updates.length ? button(tr("Install all updates ({0})", updates.length), { do: 'update-all' }, { vicon: 'arrowDown', style: 'primary', color: '' })
             : queue.length ? button(tr("Updating…"), null, { vicon: 'arrowDown', style: 'outline', disabled: true })
-                : hidden,
+                : hidden),
         queueLabel: { title: queue.length ? tr("Queue") : '', text: '', bare: true },
         queue: { items: queue.map((c) => {
             const mine = busy && busy.id === c.id;
@@ -728,7 +733,7 @@ function appView(m, page) {
         v.primary = hidden;
     }
     v.secondary = removable(c, busy) && !retryRemove ? button(tr("Remove"), { do: 'open', page: { name: 'confirm', kind: 'remove', id: c.id } },
-        { vicon: 'trash', style: 'outline' }) : hidden;
+        { vicon: 'trash', style: 'outline' }) : c.cancellable ? button(tr("Cancel"), { do: 'cancel', id: c.id }, { vicon: 'back', style: 'outline' }) : hidden;
     return v;
 }
 

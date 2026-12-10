@@ -364,12 +364,16 @@ f = screen('confirm-account');
 eq(f.items[1].act, { do: 'account-remove', id: '3f9a01c2' });
 eq(text(f, 'text'), 'robertn · TheoneLT83/mgu-store');
 
-// Installed: Update all for what can update now; a row's Update chip is no button (the row opens its page)
+// Installed: Cancel all while something waits, else Update all for what can update now; a row's Update chip is no button (the row opens its page)
 f = screen('installed');
-eq(f.labels[4], 'Install all updates (1)', 'DOOM downloads and Extended dashboard waits: one update left');
-const noUp = screen('installed', {}, { components: fixture.state().components.map((c) => Object.assign({}, c, { status: c.installed ? 'installed' : c.status })) });
+eq([f.labels[4], f.values.updateAll.act], ['Cancel all', { do: 'cancel-all' }], 'DOOM downloads and Extended dashboard waits');
+eq(own(screen('app-queued')).concat(screen('app-queued').items[0].act), ['Cancel', 'Back', { do: 'cancel', id: 'extended_dashboard' }], 'a waiting update can be cancelled');
+const old = { components: fixture.state().components.map((c) => Object.assign({}, c, { cancellable: undefined })) };
+eq(screen('installed', {}, old).labels[4], 'Install all updates (1)', 'an updater that cannot cancel: one update left');
+eq(own(screen('app-queued', {}, old)), ['Back']);
+const noUp = screen('installed', {}, { components: fixture.state().components.map((c) => Object.assign({}, c, { cancellable: false, status: c.installed ? 'installed' : c.status })) });
 eq([noUp.values.updateAll.text, noUp.values.updateAll.act], ['Check for updates', { do: 'check' }], 'no update: Check for updates');
-eq(screen('installed', { noNet: true }, { components: fixture.state().components.map((c) => Object.assign({}, c, { status: c.installed ? 'installed' : c.status })) }).values.updateAll.text,
+eq(screen('installed', { noNet: true }, { components: fixture.state().components.map((c) => Object.assign({}, c, { cancellable: false, status: c.installed ? 'installed' : c.status })) }).values.updateAll.text,
     'No internet', 'checked with no internet and no USB stick: says so');
 ok(!f.items.some((i) => i.label === 'Update'), 'the Update chip is not pressed on its own');
 eq(f.items.find((i) => i.label === 'Extended dashboard' || i.act && i.act.page && i.act.page.id === 'gauges').act.do, 'open', 'its row opens the page');
@@ -472,7 +476,7 @@ eq(UL.parseMem('MemTotal:        4000 kB\nMemFree:  100 kB\nMemAvailable:    100
 const info = view(fixture.model({ tab: 'settings', stack: [{ name: 'main' }, { name: 'information' }] })).values.list.items;
 eq(info.slice(0, 3).map((i) => [i.title, i.right]), [['iDrive 7', ''], ['Store', 'chip:0.7.0'], ['Updater', 'chip:0.4.0']], 'Information: the head unit, the Store, the updater');
 ok(info.some((i) => i.id === 'mgu-renderd' && i.right === 'chip:1.1.0'), 'Information: an installed renderer and its version');
-const idle = { busy: null, components: fixture.state().components.map((c) => Object.assign({}, c, { queued: false })) };
+const idle = { busy: null, components: fixture.state().components.map((c) => Object.assign({}, c, { queued: false, cancellable: false })) };
 ok(screen('settings', {}, idle).labels.indexOf('Restart head unit') >= 0, 'Restart head unit with nothing installing');
 // every Restart greyed out while an install runs or waits, in its place, and pressable again after
 const restartOff = (g, el) => [g.values[el].hidden, g.values[el].disabled];
