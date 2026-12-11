@@ -1,5 +1,9 @@
 # Deploy tool changelog
 
+## 0.8.46
+
+- Comments in the source only; no change on the unit.
+
 ## 0.8.45
 
 robertnisipeanu/mgu-store's 0.8.42 (their numbering):
