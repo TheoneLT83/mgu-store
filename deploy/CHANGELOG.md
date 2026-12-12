@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.47
+
+robertnisipeanu/mgu-store's 0.8.43 (their numbering):
+- Safe mode: a restart one of our tools asked for (the Store's, an install's) never counts as a failed start, also on a head unit with `hddmgr`, where `/var/opt` can be read-only before the guard notes the shutdown. Three such restarts in a row, each within 5 minutes of its start, leave our tools running.
+
 ## 0.8.46
 
 - Comments in the source only; no change on the unit.
