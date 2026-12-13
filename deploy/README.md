@@ -274,6 +274,29 @@ such as `the head unit is still installing (2 min)`. Stopped with Ctrl+C
 (or SIGTERM), it prints `stopped; run the same command again to finish`
 and exits as the signal would.
 
+**The run's log.** Every run writes what it prints, and how each step on the
+head unit ended, to a log of its own on the computer, named on its first
+line (`Log: <file>`): `%LOCALAPPDATA%\mgu-store\logs` on Windows,
+`~/.cache/mgu-store/logs` on macOS and Linux (`MGU_INSTALL_LOG_DIR`), the
+newest 20 kept. A run that fails ends with `Send this log when you report
+the problem: <file>`.
+
+**A head unit that stops answering.** A connection that gets no answer for
+about a minute ends. When that happens during `first-install`'s install,
+it waits up to 3 minutes for the head unit to answer again and says which
+it was: the head unit restarted, the install continues on the head unit by
+itself (running the same command again waits for it first), the install
+may not have finished, or the head unit still does not answer. Exit status
+1 each time; running the same command again finishes the setup.
+
+**An install already running.** When an earlier install (another
+`first-install`, or the Store's updater) is still running on the head
+unit, `first-install` waits for it before sending anything, saying so, for
+up to an hour.
+
+**Downloads** that fail for the network's or GitHub's sake, or get no data
+for 30 s, are tried again, three times in all.
+
 ```sh
 node mgu-install.js first-install [--no-renderer] [--no-uplink] [--no-multitouch] [--token] [ssh options]
 node mgu-install.js token [--list [--json] | --remove <id>] [ssh options]
@@ -510,6 +533,22 @@ native/mgu-updater/README.md, "Versions"), which installs it as `rollback`
 goes back: uninstalled, then installed from the artifact with its data
 carried over. `restore` needs `--yes`, or `YES` typed at a terminal.
 
+Install and update checks leave 512 MiB and 2,048 free inodes on
+`/var/opt` for other services. They use space available to ordinary
+users and account for unpacking, temporary copies and backups. The
+root filesystem has a separate 5 MiB and 64 inode margin. These checks
+are estimates. Other processes can still consume storage during a run.
+
+The safe mode service sets aside 64 MiB after five minutes of uptime
+when at least 1,088 MiB and more than 4,096 inodes are available.
+At a start with less than 128 MiB or fewer than 256 free inodes it
+releases this file before recording the start. This can give the unit
+room to start if the service still runs. It cannot restore overwritten
+data or clear an exhausted app quota.
+
+`status --json` reports `storage.available` in bytes and `storage.inodes`
+for `/var/opt`, or `null` for `storage` if it cannot be measured.
+
 `status --json` also gives `inputs`: each file the run read, with its stamp
 as it read it (`size:mtime:ctime:inode` as `lstat` gives them, times in
 ms; for a link `>` and its target's, `>-` when it leads nowhere; `-` when
@@ -518,7 +557,7 @@ run left it; `/proc/mounts` as the first 16 hex digits of the sha256 of
 its text, nothing else of `/proc`, `/sys` or `/dev`. While every stamp
 holds, and the head unit and its app manager process are the same, the
 answer holds too, up to `inputs_until` (epoch ms) when it gives one; the
-units' states and journals, `running` and `app_uids` are live and not
+units' states and journals, `running`, `storage` and `app_uids` are live and not
 covered. A run gives no `inputs` when its answer rests on more: a repair
 it made, left pending or that failed, another run holding the lock, an HMI
 it could not read, the head unit told by its running HMI, or a file it read
@@ -528,7 +567,9 @@ answer by them.
 `--repair` (the updater's) installs again an app `status` lists under
 `lost_apps`, from its kept package, once: after that, or when it fails,
 the app is listed under `lost_held` with the reason until it is installed
-from the Store. While safe mode is on, every lost app but the Store
+from the Store. A capacity check that stops a repair before the app
+manager takes it leaves it eligible for another start. While safe mode
+is on, every lost app but the Store
 (which has **Leave safe mode**) is held; the Store too under an updater before
 0.8.47.
 

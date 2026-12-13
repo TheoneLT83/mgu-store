@@ -1,5 +1,10 @@
 # mgu-render changelog
 
+## 0.6.42
+
+robertnisipeanu/mgu-store's 0.6.34 (their numbering):
+- On iDrive 8, apps can use the controller gate in Hmi8 and hold individual controls when the gate supports it.
+
 ## 0.6.41
 
 robertnisipeanu/mgu-store's 0.6.33 (their numbering):

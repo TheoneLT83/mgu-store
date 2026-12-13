@@ -166,5 +166,6 @@ func daemonMain() int {
 		logLine("cannot start: " + err.Error())
 		return 1
 	}
+	startDriveDiagnostics()
 	select {}
 }

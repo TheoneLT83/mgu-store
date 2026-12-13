@@ -1,5 +1,13 @@
 # Updater changelog
 
+## 0.8.84
+
+robertnisipeanu/mgu-store's 0.8.80 to 0.8.83 (their numbering):
+- Download all logs includes recent Wi-Fi changes, sleep and phone connection events, app IDs and the time individual threads waited for CPU. This helps diagnose slow menus and wireless reconnection after parking.
+- Downloads and network builds use the uplink's DNS source address when the lease provides one, so wired diagnostics on the same subnet no longer intercept those queries.
+- Report available storage, free file slots and app ID counts to the Store.
+- Installs, updates and repairs check storage before writing packages. Downloads and builds share a disk budget when RAM is short. The updater can discard cached Git blobs to make room.
+
 ## 0.8.80
 
 robertnisipeanu/mgu-store's 0.8.78 and 0.8.79 (their numbering):

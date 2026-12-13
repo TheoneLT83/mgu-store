@@ -1,5 +1,10 @@
 # mgu-uplink changelog
 
+## 0.7.29
+
+robertnisipeanu/mgu-store's 0.7.28 (their numbering):
+- When wired diagnostics share the uplink's subnet, DNS queries from allowed apps use the uplink on kernels with port-specific routing. On other kernels the lease tells clients which source address to bind for DNS. Other ports at the same address keep the diagnostic route.
+
 ## 0.7.28
 
 robertnisipeanu/mgu-store's 0.7.23 to 0.7.27 (their numbering):

@@ -1,5 +1,14 @@
 # Deploy tool changelog
 
+## 0.8.48
+
+robertnisipeanu/mgu-store's 0.8.44 and their unreleased changes (their numbering):
+- `mgu-install.js` keeps a log of every run on the computer (`%LOCALAPPDATA%\mgu-store\logs` on Windows, `~/.cache/mgu-store/logs` elsewhere, the newest 20), names it on its first line and again when the run fails.
+- `mgu-install.js first-install`: a head unit that stops answering during the install is noticed within about a minute, and the run says whether the head unit restarted, the install continues on it by itself, the install may not have finished, or the head unit does not answer, and exits 1. An install already running on the head unit is waited for, saying so, before anything is sent.
+- `mgu-install.js`: a download that fails or gets no data for 30 s is tried again, three times in all.
+- First installs check available storage, prevent overlapping uploads and clean up interrupted transfers. App and tool installs check room for unpacking, backups and installation.
+- Storage status includes available bytes and free inodes. The boot guard can release 64 MiB of reserved space when storage is critically low.
+
 ## 0.8.47
 
 robertnisipeanu/mgu-store's 0.8.43 (their numbering):
