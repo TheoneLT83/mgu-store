@@ -42,6 +42,11 @@ restart_now(st, 'filter', 936, 134, 84, {})
 i = next(k for k, c in enumerate(st['components']) if c['name'] == 'filter')
 st['components'].insert(i, comp('safeModeOff', 'vbutton', 936, 134, 540, 84, {'text': 'Leave safe mode', 'vicon': 'unlock', 'style': 'primary',
     'size': 34, 'color': '#3d9bff', 'hidden': True}, 'event:safeModeOff'))
+i = st['components'].index(get(st, 'online'))
+st['components'].insert(i, comp('sourceFilter', 'vbutton', 2293, 130, 126, 111,
+    {'text': '', 'style': 'funnel', 'size': 56}, 'event:sourceFilter'))
+get(st, 'online').update({'x': 2430, 'w': 410})
+get(st, 'online')['opts']['fit'] = True
 screens.append(st)
 # app: his; under the description its update history, then what an installed tool says is wrong
 st = copy.deepcopy(S['app']); get(st, 'desc')['h'] = 104
@@ -197,12 +202,27 @@ st['components'] += [copy.deepcopy(BACK),
     comp('usbPhone', 'appList', 610, 732, 1500, 108, {'items': [], 'rowH': 108, 'empty': ''}),
 ]
 screens.append(st)
+st = base('dns')
+st['components'] += [copy.deepcopy(BACK),
+    text('title', 610, 138, 1600, 90, 'DNS', 72, 'bold'),
+    text('status', 940, 170, 1700, 48, '', 34, 'label', 'dim'),
+    comp('rows', 'appList', 610, 244, 1500, 600, {'items': [], 'rowH': 100, 'empty': ''}),
+]
+screens.append(st)
 # the proxy downloads go through: on or off, and its address
 st = base('proxy')
 st['components'] += [copy.deepcopy(BACK),
     text('title', 610, 138, 1600, 90, 'Proxy', 72, 'bold'),
     comp('rows', 'appList', 610, 292, 1500, 240, {'items': [], 'rowH': 120, 'empty': ''}),
     text('error', 610, 570, 1500, 160, '', 34, 'label', '#ffb020', wrap=True),
+]
+screens.append(st)
+# the head unit's storage: what is free and used, and its limits (store_ui.js storageView)
+st = base('storage')
+st['components'] += [copy.deepcopy(BACK),
+    text('title', 610, 138, 1600, 90, 'Storage', 72, 'bold'),
+    text('status', 1000, 170, 1640, 48, '', 34, 'label', 'dim'),
+    comp('list', 'appList', 610, 244, 1500, 600, {'items': [], 'rowH': 100, 'empty': ''}),
 ]
 screens.append(st)
 body = json.dumps({'design': d['design'], 'screens': screens}, indent=1)
@@ -214,7 +234,7 @@ open(out, 'w').write("""'use strict';
  * app, confirm (the sheet), installed, usb and settings are IterioDev's App
  * Manager 2 screens (mgu-app-store apps/oap-appmanager/renderer/screens.json
  * @ %s, the HMI UI builder's export of projects/app-manager.json) with the Store's labels; source, offer, pick, accounts, login, phone,
- * type (his Add repository page's text box and keyboard), wifi (his App Manager 2.0.6's Wi-Fi page), prefer and proxy are the Store's
+ * type (his Add repository page's text box and keyboard), wifi (his App Manager 2.0.6's Wi-Fi page), prefer, dns, proxy and storage are the Store's
  * own in the same frame. Each element is drawn by am_gpu.js; src/store_ui.js gives their values.
  */
 module.exports = %s;

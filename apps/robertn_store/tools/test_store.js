@@ -1147,6 +1147,17 @@ function runWidgetsUplink() {
         return tick();
     }).then(() => {
         eq(last(/storeNavWifi\.Visible/), 'storeNavWifi.Visible=0', 'nor with an uplink that has no Wi-Fi');
+        eq(last(/storeNavDNS\.Visible/), 'storeNavDNS.Visible=0');
+        uplink({ dns: 'cloudflare', state: 'searching' });
+        return tick();
+    }).then(() => {
+        eq(last(/storeNavDNS\.Visible/), 'storeNavDNS.Visible=1');
+        reset();
+        press('storeNavDNS');
+        press('storeDNSList', 0);
+        press('storeDNSList', 5);
+        eq(sent.map(secretless), [{ op: 'dns-set', server: 'network' }, { op: 'dns-test' }]);
+        eq(sent.every((r) => !!r.secret), true);
         reset();
         uplink(UPLINK);
         return tick();
@@ -1154,7 +1165,7 @@ function runWidgetsUplink() {
         eq([last(/storeNavWifi\.Visible/), stateOf('storeNavWifi', 'Wi-Fi', 'Not connected'), last(/storeNavPrefer\.Visible/),
             stateOf('storeNavPrefer', 'Preferred connection', 'Automatic')], ['storeNavWifi.Visible=1', true, 'storeNavPrefer.Visible=1', true],
         'the start screen: Wi-Fi and Preferred connection, each with its state');
-        app._uplinkNote = 'old refusal';
+        app._client.emit('reply-error', 'old refusal', 'wifi-scan');
         reset();
         app._forgetWritten();
         press('storeNavWifi');
@@ -1178,6 +1189,10 @@ function runWidgetsUplink() {
         press('storeWifiList', 0);
         return tick();
     }).then(() => {
+        uplink(Object.assign({}, UPLINK, { wifi: Object.assign({}, WIFI, { link: 'connecting' }) }));
+        return tick();
+    }).then(() => {
+        eq(last(/storeWifiNote\.Visible/), 'storeWifiNote.Visible=1', 'a link change keeps the local password error');
         eq([spellerTitles, sent, last(/storeWifiNote\.0\.Text/)], [['Home'], [], 'storeWifiNote.0.Text=A Wi-Fi password is 8 to 63 letters, digits and symbols']);
         reset();
         spellerAnswers.push(WIFI_PSK);
@@ -1198,6 +1213,7 @@ function runWidgetsUplink() {
             ssid: 'Home', freq: 2437, saved: ['Home'], scanning: true, networks: [Object.assign({}, WIFI.networks[0], { saved: true, current: true }), WIFI.networks[1]] }) }));
         return tick();
     }).then(() => {
+        eq(last(/storeWifiNote\.Visible/), 'storeWifiNote.Visible=0', 'joining clears the Wi-Fi refusal');
         eq([last(/storeWifiStatus\.0\.Text/), stateOf('storeWifiList', 'Home', 'Online · Strong'), stateOf('storeNavWifi', 'Wi-Fi', 'Online · Home'),
             last(/storeWifiScan\.0\.Text=/), last(/storeWifiScan\.Enabled/)],
         ['storeWifiStatus.0.Text=Online · Home · 2.4 GHz', true, true, 'storeWifiScan.0.Text=Scanning', 'storeWifiScan.Enabled=0'],
@@ -1243,6 +1259,7 @@ function runWidgetsUplink() {
         press('storePreferUsbPhone');
         eq(sent.map(secretless), [{ op: 'uplink-prefer', kind: 'usb' }, { op: 'usb-phone', on: true }], 'the preferred one takes no press');
         app._client.emit('reply-error', 'unknown op', 'usb-phone');
+        uplink(Object.assign({}, UPLINK, { wifi: Object.assign({}, WIFI, { link: 'off' }) }));
         return tick();
     }).then(() => {
         eq(last(/storePreferStatus\.0\.Text/), 'storePreferStatus.0.Text=unknown op', 'the refusal on the page');
@@ -1314,10 +1331,140 @@ function runDrawn() {
         eq(gpu.claims, [mode === 'embed' ? { x: 0, y: 0, w: 1796, h: 632 } : { x: 0, y: 0, w: 1790, h: 638 }], 'touch claimed: the box');
         eq(frames.length > 0 && drawn.items.some((i) => i.label === 'DOOM'), true, 'the Store tab drawn');
         eq(app._drawnModel().version, 'test', 'the Store\'s version, from where this HMI\'s oap-sdk keeps package.json');
-        eq([drawn.items[0].label, drawn.items[3].label, drawn.items[4].label, drawn.items[7].label],
-            ['Store', 'Settings', 'All', 'Gauges'], 'items in focus order: side menu, filters, tiles (not installed first)');
+        eq([drawn.items[0].label, drawn.items[3].label, drawn.items[4].label, drawn.items[7].label, drawn.items[8].label],
+            ['Store', 'Settings', 'All', 'Sources', 'Gauges'], 'items in focus order: side menu, filters, the funnel, tiles (not installed first)');
         eq([lastText(proxy(1, 0)), lastText(proxy(1, 7))], [' ', ' '], 'proxies unlabelled: the HMI never shows the names');
         eq(last(new RegExp(`^${proxy(1, 12)}\\.Visible`)), `${proxy(1, 12)}.Visible=0`, 'unused proxies hidden');
+        if (HMI === 'ID8') {
+            gpu.emit('ready', { w: 2880, h: 960 }, { modes: ['layer'], appArea: { x: 0, y: 196, w: 2880, h: 764 }, controller: true });
+        }
+        const catalog = Object.assign({}, st, { sources: st.sources.concat({ id: 'more', label: 'Third' }), components: [
+            comp({ source: 'mgu-store', status: 'update' }),
+            comp({ source: 'idrive7-apps', id: 'quake', title: 'Quake', status: 'update' }),
+            comp({ source: 'idrive7-apps', id: 'helper', title: 'Helper', kind: 'tool' })
+        ], offers: [{ id: 'radar', title: 'Radar', kind: 'app', source: 'idrive7-apps' }] });
+        const tiles = () => require(path.join(SRC, 'store_ui.js')).view(drawn._model()).values.grid.items.map((i) => i.title);
+        const focus = (d, i) => app._components[proxy(d, i)].emit('focus', { value: true });
+        const press = (d, i) => app._components[proxy(d, i)].emit('action', {});
+        const label = () => drawn.items[drawn.focus].label;
+        const back = () => app._states[host(1)].emit('focus', { focus: true });
+        const ops = () => sent.filter((r) => r.op !== 'history');     // (an app page asks for its history)
+        const at = (l) => drawn.items.findIndex((i) => i.label === l);
+        app._client.emit('state', catalog);
+        app._act({ do: 'filter', filter: 'app' });
+        reset();
+        focus(1, at('Sources'));
+        eq(label(), 'Sources');
+        const tile = drawn.items.find((i) => i.label === 'DOOM');
+        press(1, at('Sources'));
+        eq(drawn.items.map((i) => i.label), ['All sources', 'robertnisipeanu/mgu-store', 'someone/idrive7-apps', 'Third']);
+        focus(2, 26);
+        press(2, 26);
+        eq([drawn.top().name, label(), tiles()], ['repositories', 'someone/idrive7-apps', ['Quake', 'Radar']]);
+        tap('Third');
+        eq(drawn.sourceFilter, ['idrive7-apps', 'more']);
+        tap('robertnisipeanu/mgu-store');
+        eq([drawn.sourceFilter, tiles()], [[], ['DOOM', 'Quake', 'Radar']], 'checking every source resets the filter');
+        tap('Third');
+        eq(tiles(), []);
+        tap('Third');
+        eq(drawn.sourceFilter, [], 'unchecking the last source resets the filter');
+        tap('someone/idrive7-apps');
+        tap('robertnisipeanu/mgu-store');
+        eq(tiles(), ['DOOM', 'Quake', 'Radar'], 'the union updates behind the open list');
+        tap('All sources');
+        eq(drawn.sourceFilter, []);
+        tap('someone/idrive7-apps');
+        for (const phase of ['down', 'up']) {
+            gpu.emit('touch', phase, tile.x + 12, tile.y + 12);
+        }
+        eq([drawn.top().name, label(), tiles()], ['main', 'Sources', ['Quake', 'Radar']], 'outside tap does not open a tile');
+        tap('All');
+        eq(tiles(), ['Quake', 'Helper', 'Radar']);
+        tap('Tools');
+        eq(tiles(), ['Helper']);
+        tap('Apps');
+        tap('Sources');
+        back();
+        eq([label(), tiles()], ['Sources', ['Quake', 'Radar']], 'native Back keeps the choice');
+        tap('Quake');
+        drawn.proxyPress(2, 24);
+        eq([drawn.top().id, ops()], ['quake', []], 'a delayed chooser event cannot press Update');
+        drawn.pop();
+        tap('Installed');
+        tap('Install all updates (2)');
+        eq(ops().map((r) => r.id), ['doom', 'quake'], 'updates include the other repository');
+        tap('Store');
+        tap('Sources');
+        focus(2, 26);
+        const sources = catalog.sources.concat({ id: 'extra', label: 'Extra' });
+        app._client.emit('state', Object.assign({}, catalog, { sources, safeMode: {} }));
+        eq([label(), drawn.items[4].label], ['someone/idrive7-apps', 'Extra'], 'an appended source keeps focus');
+        tap('Extra');
+        app._client.emit('state', Object.assign({}, catalog, { sources: sources.slice(1), safeMode: {} }));
+        drawn.proxyPress(2, 26);
+        eq([drawn.top().name, label(), drawn.sourceFilter], ['main', 'Sources', ['idrive7-apps', 'extra']],
+            'reordered rows dismiss the chooser and restore focus even when the header moves');
+        tap('Sources');
+        app._client.emit('state', Object.assign({}, catalog, { sources: sources.slice(2) }));
+        eq([drawn.sourceFilter, tiles()], [['extra'], []], 'only the surviving choice stays checked');
+        app._client.emit('state', Object.assign({}, catalog, { sources: sources.slice(3) }));
+        eq([drawn.sourceFilter, drawn.stack.length, tiles()], [[], 1, ['DOOM', 'Quake', 'Radar']], 'one source hides the filter and restores all tiles');
+        app._client.emit('state', Object.assign({}, catalog, { sources: [] }));
+        eq(drawn.items.some((i) => i.label === 'Sources'), false);
+        focus(1, at('DOOM'));
+        eq(label(), 'DOOM');
+        app._client.emit('state', catalog);
+        eq(label(), 'DOOM', 'showing the funnel keeps the first tile focused');
+        app._client.emit('state', Object.assign({}, catalog, { sources: [] }));
+        eq(label(), 'DOOM', 'hiding the funnel keeps the first tile focused');
+        const manySources = Array.from({ length: 51 }, (_, i) => ({ id: 'r' + i, label: 'Repo ' + i }));
+        app._client.emit('state', Object.assign({}, catalog, { sources: manySources }));
+        tap('Sources');
+        const box = drawn.regions[0];
+        const x = box.x + 40, y = box.y + box.h - 20;
+        gpu.emit('touch', 'down', x, y);
+        gpu.emit('touch', 'move', x, y - box.step * 2);
+        gpu.emit('touch', 'up', x, y - box.step * 2);
+        eq([drawn.scroll['store.sourceList'], drawn.sourceFilter], [2, []], 'a drag scrolls only the list');
+        tap('Repo 2');
+        eq(drawn.sourceFilter, ['r2']);
+        focus(2, 46);
+        eq([label(), !!drawn.items[drawn.focus].reveal], ['22–42 / 51', false]);
+        drawn.proxyPress(2, 46);
+        eq([label(), !!drawn.items[drawn.focus].reveal], ['Repo 41', false], 'paging keeps the native button highlighted');
+        drawn.proxyPress(2, 46);
+        eq(drawn.sourceFilter, ['r2', 'r41'], 'a second press selects the highlighted row');
+        focus(2, 47);
+        drawn.proxyPress(2, 47);
+        drawn.proxyPress(2, 47);
+        eq([label(), drawn.sourceFilter], ['All sources', ['r2', 'r41']], 'a hidden button cannot press another control');
+        focus(2, 34);
+        eq(label(), 'Repo 50');
+        drawn.proxyPress(2, 34);
+        eq(drawn.sourceFilter, ['r2', 'r41', 'r50']);
+        focus(2, 25);
+        tap('22–42 / 51');
+        eq(drawn.items[2].label, 'Repo 21', 'back one range');
+        tap('All sources');
+        back();
+        app._client.emit('state', st);
+        eq(tiles(), ['Gauges', 'DOOM']);
+        const dial = (knob, seq, push) => gpu.emit('ccu', { knob, seq, press: push ? 1 : 0, tilt: 0 });
+        dial(1, 0);
+        dial(1, 1, true);
+        dial(2, 1);
+        eq(label(), 'robertnisipeanu/mgu-store');
+        drawn.pageAt -= 1000;           // (a push right as the page opened presses nothing on it)
+        dial(2, 2, true);
+        eq([drawn.top().name, tiles()], ['repositories', []]);
+        tap('All sources');
+        back();
+        eq(label(), 'Sources');
+        app._act({ do: 'filter', filter: 'all' });
+        drawn.ccu = null;
+        drawn.focus = 0;
+        drawn._pressEnd(false);         // (the chooser's pushed row: its ring over)
         // a drag moves the grid's rows: each move one frame of two cached layers (the page as the drag started,
         // the rows); the release keeps them, and the next drag draws from them
         const many = Object.assign({}, st, { components: st.components.concat(Array.from({ length: 30 }, (_, i) =>
@@ -1828,6 +1975,17 @@ function runDrawn() {
         // the uplink's refusal shows on the page
         app._client.emit('reply-error', 'Wi-Fi needs uplink = auto', 'wifi-scan');
         eq(app._drawnModel().uplinkNote, 'Wi-Fi needs uplink = auto');
+        const online = app._stRaw;
+        const connecting = Object.assign({}, online, { uplink: Object.assign({}, online.uplink,
+            { wifi: Object.assign({}, online.uplink.wifi, { link: 'connecting' }) }) });
+        app._client.emit('state', Object.assign({}, online));
+        eq(app._drawnModel().uplinkNote, 'Wi-Fi needs uplink = auto', 'the note stays on an unchanged link');
+        app._client.emit('state', Object.assign({}, online, { uplink: null }));
+        eq(app._drawnModel().uplinkNote, 'Wi-Fi needs uplink = auto', 'no link report during an uplink restart');
+        app._client.emit('state', connecting);
+        eq(app._drawnModel().uplinkNote, null, 'a stale refusal goes once the link changes');
+        app._client.emit('state', online);
+        app._client.emit('reply-error', 'scan failed', 'wifi-scan');
         // back to Settings; its Preferred connection row, the Access card's third, in view, opens that page
         drawn.pop();
         app._states[host(2)].emit('visible', { visible: false });
@@ -1844,10 +2002,33 @@ function runDrawn() {
         tap('USB');
         tap('Phone over USB');
         eq(sent.map(secretless), [{ op: 'uplink-prefer', kind: 'usb' }, { op: 'usb-phone', on: false }]);
+        app._client.emit('reply-error', 'could not save preference', 'uplink-prefer');
+        app._client.emit('state', connecting);
+        eq(app._drawnModel().uplinkNote, 'could not save preference', 'a Wi-Fi link change keeps the preference error');
         // back to Settings
         drawn.pop();
         app._states[host(2)].emit('visible', { visible: false });
         app._states[host(1)].emit('focus', { focus: true });
+    }).then(() => {
+        app._client.emit('state', Object.assign({}, st, { uplink: { dns: 'network' } }));
+        reset();
+        tap('DNS');
+        tap('Google');
+        eq(sent.map(secretless), [{ op: 'dns-set', server: 'google' }]);
+        app._client.emit('reply-error', 'Cannot connect to GitHub', 'dns-set');
+        eq(app._drawnModel().dnsNote, 'Cannot connect to GitHub');
+        tap('Custom');
+        if (HMI === 'ID7') spellerAnswers.push('192.168.1.1');
+        return tick().then(() => {
+            if (HMI === 'ID8') {
+                drawn.top().text = '192.168.1.1';
+                app._act({ do: 'key', key: 'OK' });
+            }
+            return tick();
+        }).then(() => {
+            eq(sent.map(secretless)[1], { op: 'dns-set', server: '192.168.1.1' });
+            drawn.pop();
+        });
     }).then(() => {
         // the proxy: its address typed (iDrive 7: the speller; iDrive 8: the keyboard page), checked here, sent to the updater
         const proxied = (p) => app._client.emit('state', Object.assign({}, st, { proxy: Object.assign({ on: false, kind: null, address: null,
@@ -2021,6 +2202,8 @@ function runDrawn() {
             drawn.focusLost = false;
             ccu(101);
             eq(drawn.focus, 7);
+            eq(drawn.items[7].label, 'Sources', 'the funnel after the filters');
+            drawn.focus = 8;                // the first tile
             // pushed right / down: the nearest item that way
             const tilt = (d) => frontCcu({ frontRotaryEncoderOperation: 101, frontSequenceNumberOperatingElement: 0,
                 frontRotaryEncoderPushButton: 'KEINE_BETAETIGUNG', frontRotaryEncoderDeflection: d });
@@ -2042,17 +2225,17 @@ function runDrawn() {
             eq(states.length, 1, 'once while held, an invalid sample in between');
             ccu(101);
             drawn.pop();
-            drawn.focus = 7;
+            drawn.focus = 8;
             reset();
             ccu(101, 'DREHGEBER_KURZ_GEDRUECKT', 1);
             drawn.pop();
-            drawn.focus = 7;
+            drawn.focus = 8;
             ccu(101, 'DREHGEBER_KURZ_GEDRUECKT', 2);
             eq(states.filter((x) => x.indexOf('open') === 0).length, 2, 'a new sequence number while pushed is a new push');
             ccu(101);
             // a push held a moment: short, then long with a new sequence number - one press; the page it opened is not pressed
             drawn.pop();
-            drawn.focus = 7;
+            drawn.focus = 8;
             reset();
             const acted = [];
             const act = app._drawn.host.act;

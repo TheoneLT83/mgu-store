@@ -230,6 +230,21 @@
     "Licence code added": "Código de licença adicionado",
     "A licence code is 4 to 64 letters, digits or -": "Um código de licença tem de 4 a 64 letras, dígitos ou -",
     "Add licence code failed: {0}": "Falha ao adicionar código de licença: {0}",
-    "Pending": "Pendente"
+    "Pending": "Pendente",
+    "All sources": "Todas as fontes",
+    "Low storage": "Pouco espaço",
+    "Few file slots": "Poucas vagas para arquivos",
+    "No free app IDs": "Sem IDs de apps livres",
+    "Used": "Usado",
+    "Reserved": "Reservado",
+    "Free file slots": "Vagas para arquivos",
+    "Free app IDs": "IDs de apps livres",
+    "Unregistered IDs": "IDs não registrados",
+    "DNS": "DNS",
+    "Network (recommended)": "Rede (recomendado)",
+    "Custom": "Personalizado",
+    "Test connection": "Testar conexão",
+    "Enter a valid IPv4 address": "Digite um endereço IPv4 válido",
+    "Cannot connect to GitHub": "Não foi possível conectar ao GitHub"
   }
 }

@@ -234,7 +234,22 @@ module.exports = [
    "Licence code added": "تمت إضافة رمز الترخيص",
    "A licence code is 4 to 64 letters, digits or -": "يتكون رمز الترخيص من 4 إلى 64 حرفًا أو رقمًا أو -",
    "Add licence code failed: {0}": "تعذرت إضافة رمز الترخيص: {0}",
-   "Pending": "قيد الانتظار"
+   "Pending": "قيد الانتظار",
+   "All sources": "جميع المصادر",
+   "Low storage": "مساحة التخزين منخفضة",
+   "Few file slots": "خانات الملفات قليلة",
+   "No free app IDs": "لا معرّفات تطبيقات متاحة",
+   "Used": "مستخدم",
+   "Reserved": "محجوز",
+   "Free file slots": "خانات الملفات المتاحة",
+   "Free app IDs": "معرّفات التطبيقات المتاحة",
+   "Unregistered IDs": "معرّفات غير مسجلة",
+   "DNS": "DNS",
+   "Network (recommended)": "الشبكة (موصى بها)",
+   "Custom": "مخصص",
+   "Test connection": "اختبار الاتصال",
+   "Enter a valid IPv4 address": "أدخل عنوان IPv4 صالحًا",
+   "Cannot connect to GitHub": "تعذر الاتصال بـ GitHub"
   }
  },
  {
@@ -470,7 +485,22 @@ module.exports = [
    "Licence code added": "Licenční kód přidán",
    "A licence code is 4 to 64 letters, digits or -": "Licenční kód má 4 až 64 písmen, číslic nebo -",
    "Add licence code failed: {0}": "Licenční kód se nepodařilo přidat: {0}",
-   "Pending": "Čeká se"
+   "Pending": "Čeká se",
+   "All sources": "Všechny zdroje",
+   "Low storage": "Málo místa",
+   "Few file slots": "Málo míst pro soubory",
+   "No free app IDs": "Žádná volná ID aplikací",
+   "Used": "Využito",
+   "Reserved": "Vyhrazeno",
+   "Free file slots": "Volná místa pro soubory",
+   "Free app IDs": "Volná ID aplikací",
+   "Unregistered IDs": "Neregistrovaná ID",
+   "DNS": "DNS",
+   "Network (recommended)": "Síť (doporučeno)",
+   "Custom": "Vlastní",
+   "Test connection": "Otestovat připojení",
+   "Enter a valid IPv4 address": "Zadejte platnou adresu IPv4",
+   "Cannot connect to GitHub": "Nelze se připojit ke GitHubu"
   }
  },
  {
@@ -690,7 +720,7 @@ module.exports = [
    "Restart to finish": "Genstart for at afslutte",
    "Automatic updates": "Automatiske opdateringer",
    "In the background, one at a time": "I baggrunden, én ad gangen",
-   "Storage": "Lager",
+   "Storage": "Lagerplads",
    "{0} free of {1}": "{0} ledig af {1}",
    "Processor {0} %": "Processor {0} %",
    "Memory {0} free": "Hukommelse {0} ledig",
@@ -706,7 +736,22 @@ module.exports = [
    "Licence code added": "Licenskode tilføjet",
    "A licence code is 4 to 64 letters, digits or -": "En licenskode er 4 til 64 bogstaver, tal eller -",
    "Add licence code failed: {0}": "Kunne ikke tilføje licenskode: {0}",
-   "Pending": "Afventer"
+   "Pending": "Afventer",
+   "All sources": "Alle kilder",
+   "Low storage": "Lav lagerplads",
+   "Few file slots": "Få filpladser",
+   "No free app IDs": "Ingen ledige app-id'er",
+   "Used": "Brugt",
+   "Reserved": "Reserveret",
+   "Free file slots": "Ledige filpladser",
+   "Free app IDs": "Ledige app-id'er",
+   "Unregistered IDs": "Uregistrerede id'er",
+   "DNS": "DNS",
+   "Network (recommended)": "Netværk (anbefalet)",
+   "Custom": "Brugerdefineret",
+   "Test connection": "Test forbindelse",
+   "Enter a valid IPv4 address": "Indtast en gyldig IPv4-adresse",
+   "Cannot connect to GitHub": "Kan ikke oprette forbindelse til GitHub"
   }
  },
  {
@@ -942,7 +987,22 @@ module.exports = [
    "Licence code added": "Lizenzcode hinzugefügt",
    "A licence code is 4 to 64 letters, digits or -": "Ein Lizenzcode hat 4 bis 64 Buchstaben, Ziffern oder -",
    "Add licence code failed: {0}": "Lizenzcode hinzufügen fehlgeschlagen: {0}",
-   "Pending": "Ausstehend"
+   "Pending": "Ausstehend",
+   "All sources": "Alle Quellen",
+   "Low storage": "Wenig Speicherplatz",
+   "Few file slots": "Wenige Dateiplätze",
+   "No free app IDs": "Keine freien App-IDs",
+   "Used": "Belegt",
+   "Reserved": "Reserviert",
+   "Free file slots": "Freie Dateiplätze",
+   "Free app IDs": "Freie App-IDs",
+   "Unregistered IDs": "Nicht registrierte IDs",
+   "DNS": "DNS",
+   "Network (recommended)": "Netzwerk (empfohlen)",
+   "Custom": "Benutzerdefiniert",
+   "Test connection": "Verbindung testen",
+   "Enter a valid IPv4 address": "Gültige IPv4-Adresse eingeben",
+   "Cannot connect to GitHub": "Keine Verbindung zu GitHub"
   }
  },
  {
@@ -1178,7 +1238,22 @@ module.exports = [
    "Licence code added": "Ο κωδικός άδειας προστέθηκε",
    "A licence code is 4 to 64 letters, digits or -": "Ο κωδικός άδειας έχει 4 έως 64 γράμματα, ψηφία ή -",
    "Add licence code failed: {0}": "Αποτυχία προσθήκης κωδικού άδειας: {0}",
-   "Pending": "Σε εκκρεμότητα"
+   "Pending": "Σε εκκρεμότητα",
+   "All sources": "Όλες οι πηγές",
+   "Low storage": "Λίγος χώρος",
+   "Few file slots": "Λίγες θέσεις αρχείων",
+   "No free app IDs": "Δεν υπάρχουν ελεύθερα ID εφαρμογών",
+   "Used": "Σε χρήση",
+   "Reserved": "Δεσμευμένα",
+   "Free file slots": "Ελεύθερες θέσεις αρχείων",
+   "Free app IDs": "Ελεύθερα ID εφαρμογών",
+   "Unregistered IDs": "Μη καταχωρισμένα ID",
+   "DNS": "DNS",
+   "Network (recommended)": "Δίκτυο (συνιστάται)",
+   "Custom": "Προσαρμοσμένο",
+   "Test connection": "Έλεγχος σύνδεσης",
+   "Enter a valid IPv4 address": "Εισαγάγετε έγκυρη διεύθυνση IPv4",
+   "Cannot connect to GitHub": "Αδυναμία σύνδεσης στο GitHub"
   }
  },
  {
@@ -1414,7 +1489,22 @@ module.exports = [
    "Licence code added": "Código de licencia agregado",
    "A licence code is 4 to 64 letters, digits or -": "Un código de licencia tiene de 4 a 64 letras, dígitos o -",
    "Add licence code failed: {0}": "Error al agregar código de licencia: {0}",
-   "Pending": "Pendiente"
+   "Pending": "Pendiente",
+   "All sources": "Todas las fuentes",
+   "Low storage": "Poco espacio",
+   "Few file slots": "Pocos espacios para archivos",
+   "No free app IDs": "Sin ID de apps libres",
+   "Used": "Usado",
+   "Reserved": "Reservado",
+   "Free file slots": "Espacios para archivos",
+   "Free app IDs": "ID de apps libres",
+   "Unregistered IDs": "ID sin registrar",
+   "DNS": "DNS",
+   "Network (recommended)": "Red (recomendada)",
+   "Custom": "Personalizado",
+   "Test connection": "Probar conexión",
+   "Enter a valid IPv4 address": "Introduce una dirección IPv4 válida",
+   "Cannot connect to GitHub": "No se puede conectar a GitHub"
   }
  },
  {
@@ -1650,7 +1740,22 @@ module.exports = [
    "Licence code added": "Código de licencia añadido",
    "A licence code is 4 to 64 letters, digits or -": "Un código de licencia tiene de 4 a 64 letras, dígitos o -",
    "Add licence code failed: {0}": "Error al añadir código de licencia: {0}",
-   "Pending": "Pendiente"
+   "Pending": "Pendiente",
+   "All sources": "Todas las fuentes",
+   "Low storage": "Poco espacio",
+   "Few file slots": "Pocos espacios para archivos",
+   "No free app IDs": "Sin ID de apps libres",
+   "Used": "Usado",
+   "Reserved": "Reservado",
+   "Free file slots": "Espacios para archivos",
+   "Free app IDs": "ID de apps libres",
+   "Unregistered IDs": "ID sin registrar",
+   "DNS": "DNS",
+   "Network (recommended)": "Red (recomendada)",
+   "Custom": "Personalizado",
+   "Test connection": "Probar conexión",
+   "Enter a valid IPv4 address": "Introduce una dirección IPv4 válida",
+   "Cannot connect to GitHub": "No se puede conectar a GitHub"
   }
  },
  {
@@ -1886,7 +1991,22 @@ module.exports = [
    "Licence code added": "Lisenssikoodi lisätty",
    "A licence code is 4 to 64 letters, digits or -": "Lisenssikoodissa on 4–64 kirjainta, numeroa tai -",
    "Add licence code failed: {0}": "Lisenssikoodin lisäys epäonnistui: {0}",
-   "Pending": "Odottaa"
+   "Pending": "Odottaa",
+   "All sources": "Kaikki lähteet",
+   "Low storage": "Vähän tilaa",
+   "Few file slots": "Vähän tiedostopaikkoja",
+   "No free app IDs": "Ei vapaita sovellustunnuksia",
+   "Used": "Käytössä",
+   "Reserved": "Varattu",
+   "Free file slots": "Vapaat tiedostopaikat",
+   "Free app IDs": "Vapaat sovellustunnukset",
+   "Unregistered IDs": "Rekisteröimättömät tunnukset",
+   "DNS": "DNS",
+   "Network (recommended)": "Verkko (suositus)",
+   "Custom": "Mukautettu",
+   "Test connection": "Testaa yhteys",
+   "Enter a valid IPv4 address": "Anna kelvollinen IPv4-osoite",
+   "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu"
   }
  },
  {
@@ -2122,7 +2242,22 @@ module.exports = [
    "Licence code added": "Code de licence ajouté",
    "A licence code is 4 to 64 letters, digits or -": "Un code de licence compte de 4 à 64 lettres, chiffres ou -",
    "Add licence code failed: {0}": "Échec de l'ajout du code de licence : {0}",
-   "Pending": "En attente"
+   "Pending": "En attente",
+   "All sources": "Toutes les sources",
+   "Low storage": "Espace faible",
+   "Few file slots": "Peu de places pour les fichiers",
+   "No free app IDs": "Aucun ID d’appli libre",
+   "Used": "Utilisé",
+   "Reserved": "Réservé",
+   "Free file slots": "Places libres pour fichiers",
+   "Free app IDs": "ID d’applis libres",
+   "Unregistered IDs": "ID non enregistrés",
+   "DNS": "DNS",
+   "Network (recommended)": "Réseau (recommandé)",
+   "Custom": "Personnalisé",
+   "Test connection": "Tester la connexion",
+   "Enter a valid IPv4 address": "Saisissez une adresse IPv4 valide",
+   "Cannot connect to GitHub": "Connexion à GitHub impossible"
   }
  },
  {
@@ -2358,7 +2493,22 @@ module.exports = [
    "Licence code added": "Code de licence ajouté",
    "A licence code is 4 to 64 letters, digits or -": "Un code de licence compte de 4 à 64 lettres, chiffres ou -",
    "Add licence code failed: {0}": "Échec de l'ajout du code de licence : {0}",
-   "Pending": "En attente"
+   "Pending": "En attente",
+   "All sources": "Toutes les sources",
+   "Low storage": "Espace faible",
+   "Few file slots": "Peu de places pour les fichiers",
+   "No free app IDs": "Aucun ID d’appli libre",
+   "Used": "Utilisé",
+   "Reserved": "Réservé",
+   "Free file slots": "Places libres pour fichiers",
+   "Free app IDs": "ID d’applis libres",
+   "Unregistered IDs": "ID non enregistrés",
+   "DNS": "DNS",
+   "Network (recommended)": "Réseau (recommandé)",
+   "Custom": "Personnalisé",
+   "Test connection": "Tester la connexion",
+   "Enter a valid IPv4 address": "Saisissez une adresse IPv4 valide",
+   "Cannot connect to GitHub": "Connexion à GitHub impossible"
   }
  },
  {
@@ -2594,7 +2744,22 @@ module.exports = [
    "Licence code added": "קוד הרישיון נוסף",
    "A licence code is 4 to 64 letters, digits or -": "קוד רישיון הוא 4 עד 64 אותיות, ספרות או -",
    "Add licence code failed: {0}": "הוספת קוד הרישיון נכשלה: {0}",
-   "Pending": "בהמתנה"
+   "Pending": "בהמתנה",
+   "All sources": "כל המקורות",
+   "Low storage": "מעט שטח אחסון",
+   "Few file slots": "מעט מקומות לקבצים",
+   "No free app IDs": "אין מזהי יישומים פנויים",
+   "Used": "בשימוש",
+   "Reserved": "שמור",
+   "Free file slots": "מקומות פנויים לקבצים",
+   "Free app IDs": "מזהי יישומים פנויים",
+   "Unregistered IDs": "מזהים לא רשומים",
+   "DNS": "DNS",
+   "Network (recommended)": "רשת (מומלץ)",
+   "Custom": "מותאם אישית",
+   "Test connection": "בדיקת חיבור",
+   "Enter a valid IPv4 address": "יש להזין כתובת IPv4 תקינה",
+   "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub"
   }
  },
  {
@@ -2830,7 +2995,22 @@ module.exports = [
    "Licence code added": "Licenckód hozzáadva",
    "A licence code is 4 to 64 letters, digits or -": "A licenckód 4–64 betű, számjegy vagy -",
    "Add licence code failed: {0}": "Sikertelen licenckód-hozzáadás: {0}",
-   "Pending": "Függőben"
+   "Pending": "Függőben",
+   "All sources": "Minden forrás",
+   "Low storage": "Kevés a tárhely",
+   "Few file slots": "Kevés fájlhely",
+   "No free app IDs": "Nincs szabad appazonosító",
+   "Used": "Foglalt",
+   "Reserved": "Fenntartott",
+   "Free file slots": "Szabad fájlhelyek",
+   "Free app IDs": "Szabad appazonosítók",
+   "Unregistered IDs": "Nem regisztrált azonosítók",
+   "DNS": "DNS",
+   "Network (recommended)": "Hálózat (ajánlott)",
+   "Custom": "Egyéni",
+   "Test connection": "Kapcsolat tesztelése",
+   "Enter a valid IPv4 address": "Adjon meg érvényes IPv4-címet",
+   "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz"
   }
  },
  {
@@ -3066,7 +3246,22 @@ module.exports = [
    "Licence code added": "Kode lisensi ditambahkan",
    "A licence code is 4 to 64 letters, digits or -": "Kode lisensi terdiri dari 4 hingga 64 huruf, angka, atau -",
    "Add licence code failed: {0}": "Gagal menambah kode lisensi: {0}",
-   "Pending": "Tertunda"
+   "Pending": "Tertunda",
+   "All sources": "Semua sumber",
+   "Low storage": "Ruang hampir habis",
+   "Few file slots": "Slot berkas hampir habis",
+   "No free app IDs": "ID aplikasi habis",
+   "Used": "Terpakai",
+   "Reserved": "Dicadangkan",
+   "Free file slots": "Slot berkas tersedia",
+   "Free app IDs": "ID aplikasi tersedia",
+   "Unregistered IDs": "ID tidak terdaftar",
+   "DNS": "DNS",
+   "Network (recommended)": "Jaringan (disarankan)",
+   "Custom": "Kustom",
+   "Test connection": "Uji koneksi",
+   "Enter a valid IPv4 address": "Masukkan alamat IPv4 yang valid",
+   "Cannot connect to GitHub": "Tidak dapat terhubung ke GitHub"
   }
  },
  {
@@ -3286,7 +3481,7 @@ module.exports = [
    "Restart to finish": "Riavvia per completare",
    "Automatic updates": "Aggiornamenti automatici",
    "In the background, one at a time": "In background, uno alla volta",
-   "Storage": "Memoria",
+   "Storage": "Archiviazione",
    "{0} free of {1}": "{0} liberi su {1}",
    "Processor {0} %": "Processore {0} %",
    "Memory {0} free": "RAM {0} libera",
@@ -3302,7 +3497,22 @@ module.exports = [
    "Licence code added": "Codice di licenza aggiunto",
    "A licence code is 4 to 64 letters, digits or -": "Un codice di licenza ha da 4 a 64 lettere, cifre o -",
    "Add licence code failed: {0}": "Aggiunta codice di licenza non riuscita: {0}",
-   "Pending": "In sospeso"
+   "Pending": "In sospeso",
+   "All sources": "Tutte le fonti",
+   "Low storage": "Spazio in esaurimento",
+   "Few file slots": "Pochi posti per i file",
+   "No free app IDs": "Nessun ID app libero",
+   "Used": "Usato",
+   "Reserved": "Riservato",
+   "Free file slots": "Posti liberi per i file",
+   "Free app IDs": "ID app liberi",
+   "Unregistered IDs": "ID non registrati",
+   "DNS": "DNS",
+   "Network (recommended)": "Rete (consigliata)",
+   "Custom": "Personalizzato",
+   "Test connection": "Verifica connessione",
+   "Enter a valid IPv4 address": "Inserisci un indirizzo IPv4 valido",
+   "Cannot connect to GitHub": "Impossibile connettersi a GitHub"
   }
  },
  {
@@ -3538,7 +3748,22 @@ module.exports = [
    "Licence code added": "ライセンスコードを追加しました",
    "A licence code is 4 to 64 letters, digits or -": "ライセンスコードは4〜64文字の英字、数字、-です",
    "Add licence code failed: {0}": "ライセンスコードを追加できません：{0}",
-   "Pending": "保留中"
+   "Pending": "保留中",
+   "All sources": "すべてのソース",
+   "Low storage": "空き容量不足",
+   "Few file slots": "残りファイル数が少ない",
+   "No free app IDs": "空きアプリIDなし",
+   "Used": "使用中",
+   "Reserved": "予約済み",
+   "Free file slots": "作成可能なファイル数",
+   "Free app IDs": "空きアプリID",
+   "Unregistered IDs": "未登録のID",
+   "DNS": "DNS",
+   "Network (recommended)": "ネットワーク（推奨）",
+   "Custom": "カスタム",
+   "Test connection": "接続テスト",
+   "Enter a valid IPv4 address": "有効なIPv4アドレスを入力してください",
+   "Cannot connect to GitHub": "GitHubに接続できません"
   }
  },
  {
@@ -3774,7 +3999,22 @@ module.exports = [
    "Licence code added": "라이선스 코드 추가됨",
    "A licence code is 4 to 64 letters, digits or -": "라이선스 코드는 4~64자의 문자, 숫자 또는 -입니다",
    "Add licence code failed: {0}": "라이선스 코드 추가 실패: {0}",
-   "Pending": "대기 중"
+   "Pending": "대기 중",
+   "All sources": "모든 소스",
+   "Low storage": "저장 공간 부족",
+   "Few file slots": "파일 슬롯 부족",
+   "No free app IDs": "사용 가능한 앱 ID 없음",
+   "Used": "사용 중",
+   "Reserved": "예약됨",
+   "Free file slots": "사용 가능한 파일 슬롯",
+   "Free app IDs": "사용 가능한 앱 ID",
+   "Unregistered IDs": "미등록 ID",
+   "DNS": "DNS",
+   "Network (recommended)": "네트워크(권장)",
+   "Custom": "사용자 지정",
+   "Test connection": "연결 테스트",
+   "Enter a valid IPv4 address": "올바른 IPv4 주소를 입력하세요",
+   "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다"
   }
  },
  {
@@ -4010,7 +4250,22 @@ module.exports = [
    "Licence code added": "Lisenskode lagt til",
    "A licence code is 4 to 64 letters, digits or -": "En lisenskode er 4 til 64 bokstaver, sifre eller -",
    "Add licence code failed: {0}": "Kunne ikke legge til lisenskode: {0}",
-   "Pending": "Venter"
+   "Pending": "Venter",
+   "All sources": "Alle kilder",
+   "Low storage": "Lite lagringsplass",
+   "Few file slots": "Få filplasser",
+   "No free app IDs": "Ingen ledige app-ID-er",
+   "Used": "Brukt",
+   "Reserved": "Reservert",
+   "Free file slots": "Ledige filplasser",
+   "Free app IDs": "Ledige app-ID-er",
+   "Unregistered IDs": "Uregistrerte ID-er",
+   "DNS": "DNS",
+   "Network (recommended)": "Nettverk (anbefalt)",
+   "Custom": "Egendefinert",
+   "Test connection": "Test tilkobling",
+   "Enter a valid IPv4 address": "Skriv inn en gyldig IPv4-adresse",
+   "Cannot connect to GitHub": "Kan ikke koble til GitHub"
   }
  },
  {
@@ -4248,7 +4503,22 @@ module.exports = [
    "Licence code added": "Licentiecode toegevoegd",
    "A licence code is 4 to 64 letters, digits or -": "Een licentiecode is 4 tot 64 letters, cijfers of -",
    "Add licence code failed: {0}": "Licentiecode toevoegen mislukt: {0}",
-   "Pending": "In behandeling"
+   "Pending": "In behandeling",
+   "All sources": "Alle bronnen",
+   "Low storage": "Weinig opslagruimte",
+   "Few file slots": "Weinig bestandsplaatsen",
+   "No free app IDs": "Geen vrije app-ID’s",
+   "Used": "Gebruikt",
+   "Reserved": "Gereserveerd",
+   "Free file slots": "Vrije bestandsplaatsen",
+   "Free app IDs": "Vrije app-ID’s",
+   "Unregistered IDs": "Niet-geregistreerde ID’s",
+   "DNS": "DNS",
+   "Network (recommended)": "Netwerk (aanbevolen)",
+   "Custom": "Aangepast",
+   "Test connection": "Verbinding testen",
+   "Enter a valid IPv4 address": "Voer een geldig IPv4-adres in",
+   "Cannot connect to GitHub": "Geen verbinding met GitHub"
   }
  },
  {
@@ -4468,7 +4738,7 @@ module.exports = [
    "Restart to finish": "Uruchom ponownie, aby zakończyć",
    "Automatic updates": "Automatyczne aktualizacje",
    "In the background, one at a time": "W tle, po jednej",
-   "Storage": "Pamięć masowa",
+   "Storage": "Pamięć",
    "{0} free of {1}": "{0} wolne z {1}",
    "Processor {0} %": "Procesor {0} %",
    "Memory {0} free": "Pamięć {0} wolna",
@@ -4484,7 +4754,22 @@ module.exports = [
    "Licence code added": "Dodano kod licencji",
    "A licence code is 4 to 64 letters, digits or -": "Kod licencji ma od 4 do 64 liter, cyfr lub -",
    "Add licence code failed: {0}": "Nie udało się dodać kodu licencji: {0}",
-   "Pending": "Oczekuje"
+   "Pending": "Oczekuje",
+   "All sources": "Wszystkie źródła",
+   "Low storage": "Mało miejsca",
+   "Few file slots": "Mało miejsc na pliki",
+   "No free app IDs": "Brak wolnych ID aplikacji",
+   "Used": "Zajęte",
+   "Reserved": "Zarezerwowane",
+   "Free file slots": "Wolne miejsca na pliki",
+   "Free app IDs": "Wolne ID aplikacji",
+   "Unregistered IDs": "Niezarejestrowane ID",
+   "DNS": "DNS",
+   "Network (recommended)": "Sieć (zalecane)",
+   "Custom": "Własny",
+   "Test connection": "Sprawdź połączenie",
+   "Enter a valid IPv4 address": "Wprowadź prawidłowy adres IPv4",
+   "Cannot connect to GitHub": "Nie można połączyć się z GitHub"
   }
  },
  {
@@ -4720,7 +5005,22 @@ module.exports = [
    "Licence code added": "Código de licença adicionado",
    "A licence code is 4 to 64 letters, digits or -": "Um código de licença tem de 4 a 64 letras, dígitos ou -",
    "Add licence code failed: {0}": "Falha ao adicionar código de licença: {0}",
-   "Pending": "Pendente"
+   "Pending": "Pendente",
+   "All sources": "Todas as fontes",
+   "Low storage": "Pouco espaço",
+   "Few file slots": "Poucas vagas para arquivos",
+   "No free app IDs": "Sem IDs de apps livres",
+   "Used": "Usado",
+   "Reserved": "Reservado",
+   "Free file slots": "Vagas para arquivos",
+   "Free app IDs": "IDs de apps livres",
+   "Unregistered IDs": "IDs não registrados",
+   "DNS": "DNS",
+   "Network (recommended)": "Rede (recomendado)",
+   "Custom": "Personalizado",
+   "Test connection": "Testar conexão",
+   "Enter a valid IPv4 address": "Digite um endereço IPv4 válido",
+   "Cannot connect to GitHub": "Não foi possível conectar ao GitHub"
   }
  },
  {
@@ -4956,7 +5256,22 @@ module.exports = [
    "Licence code added": "Código de licença adicionado",
    "A licence code is 4 to 64 letters, digits or -": "Um código de licença tem de 4 a 64 letras, algarismos ou -",
    "Add licence code failed: {0}": "Falha ao adicionar código de licença: {0}",
-   "Pending": "Pendente"
+   "Pending": "Pendente",
+   "All sources": "Todas as fontes",
+   "Low storage": "Pouco espaço",
+   "Few file slots": "Poucas vagas para ficheiros",
+   "No free app IDs": "Sem ID de apps livres",
+   "Used": "Usado",
+   "Reserved": "Reservado",
+   "Free file slots": "Vagas para ficheiros",
+   "Free app IDs": "ID de apps livres",
+   "Unregistered IDs": "ID não registados",
+   "DNS": "DNS",
+   "Network (recommended)": "Rede (recomendado)",
+   "Custom": "Personalizado",
+   "Test connection": "Testar ligação",
+   "Enter a valid IPv4 address": "Introduza um endereço IPv4 válido",
+   "Cannot connect to GitHub": "Não é possível ligar ao GitHub"
   }
  },
  {
@@ -5192,7 +5507,22 @@ module.exports = [
    "Licence code added": "Cod de licență adăugat",
    "A licence code is 4 to 64 letters, digits or -": "Un cod de licență are între 4 și 64 de litere, cifre sau -",
    "Add licence code failed: {0}": "Adăugarea codului de licență a eșuat: {0}",
-   "Pending": "În așteptare"
+   "Pending": "În așteptare",
+   "All sources": "Toate sursele",
+   "Low storage": "Spațiu insuficient",
+   "Few file slots": "Puține locuri pentru fișiere",
+   "No free app IDs": "Nu mai sunt ID-uri libere",
+   "Used": "Utilizat",
+   "Reserved": "Rezervat",
+   "Free file slots": "Locuri libere pentru fișiere",
+   "Free app IDs": "ID-uri de aplicații libere",
+   "Unregistered IDs": "ID-uri neînregistrate",
+   "DNS": "DNS",
+   "Network (recommended)": "Rețea (recomandat)",
+   "Custom": "Personalizat",
+   "Test connection": "Testează conexiunea",
+   "Enter a valid IPv4 address": "Introdu o adresă IPv4 validă",
+   "Cannot connect to GitHub": "Conectarea la GitHub a eșuat"
   }
  },
  {
@@ -5428,7 +5758,22 @@ module.exports = [
    "Licence code added": "Лицензионный код добавлен",
    "A licence code is 4 to 64 letters, digits or -": "Лицензионный код состоит из 4–64 букв, цифр или -",
    "Add licence code failed: {0}": "Не удалось добавить лицензионный код: {0}",
-   "Pending": "Ожидается"
+   "Pending": "Ожидается",
+   "All sources": "Все источники",
+   "Low storage": "Мало места",
+   "Few file slots": "Мало мест для файлов",
+   "No free app IDs": "Нет свободных ID приложений",
+   "Used": "Занято",
+   "Reserved": "Зарезервировано",
+   "Free file slots": "Свободные места для файлов",
+   "Free app IDs": "Свободные ID приложений",
+   "Unregistered IDs": "Незарегистрированные ID",
+   "DNS": "DNS",
+   "Network (recommended)": "Сеть (рекомендуется)",
+   "Custom": "Свой сервер",
+   "Test connection": "Проверить соединение",
+   "Enter a valid IPv4 address": "Введите корректный адрес IPv4",
+   "Cannot connect to GitHub": "Не удалось подключиться к GitHub"
   }
  },
  {
@@ -5664,7 +6009,22 @@ module.exports = [
    "Licence code added": "Licenčný kód pridaný",
    "A licence code is 4 to 64 letters, digits or -": "Licenčný kód má 4 až 64 písmen, číslic alebo -",
    "Add licence code failed: {0}": "Pridanie licenčného kódu zlyhalo: {0}",
-   "Pending": "Čaká sa"
+   "Pending": "Čaká sa",
+   "All sources": "Všetky zdroje",
+   "Low storage": "Málo miesta",
+   "Few file slots": "Málo miest pre súbory",
+   "No free app IDs": "Žiadne voľné ID aplikácií",
+   "Used": "Využité",
+   "Reserved": "Vyhradené",
+   "Free file slots": "Voľné miesta pre súbory",
+   "Free app IDs": "Voľné ID aplikácií",
+   "Unregistered IDs": "Neregistrované ID",
+   "DNS": "DNS",
+   "Network (recommended)": "Sieť (odporúčané)",
+   "Custom": "Vlastný",
+   "Test connection": "Otestovať pripojenie",
+   "Enter a valid IPv4 address": "Zadajte platnú adresu IPv4",
+   "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub"
   }
  },
  {
@@ -5900,7 +6260,22 @@ module.exports = [
    "Licence code added": "Licenčna koda dodana",
    "A licence code is 4 to 64 letters, digits or -": "Licenčna koda ima od 4 do 64 črk, številk ali -",
    "Add licence code failed: {0}": "Dodajanje licenčne kode ni uspelo: {0}",
-   "Pending": "V teku"
+   "Pending": "V teku",
+   "All sources": "Vsi viri",
+   "Low storage": "Malo prostora",
+   "Few file slots": "Malo mest za datoteke",
+   "No free app IDs": "Ni prostih ID-jev aplikacij",
+   "Used": "Zasedeno",
+   "Reserved": "Rezervirano",
+   "Free file slots": "Prosta mesta za datoteke",
+   "Free app IDs": "Prosti ID-ji aplikacij",
+   "Unregistered IDs": "Neregistrirani ID-ji",
+   "DNS": "DNS",
+   "Network (recommended)": "Omrežje (priporočeno)",
+   "Custom": "Po meri",
+   "Test connection": "Preizkusi povezavo",
+   "Enter a valid IPv4 address": "Vnesite veljaven naslov IPv4",
+   "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča"
   }
  },
  {
@@ -6136,7 +6511,22 @@ module.exports = [
    "Licence code added": "Licenskod tillagd",
    "A licence code is 4 to 64 letters, digits or -": "En licenskod har 4 till 64 bokstäver, siffror eller -",
    "Add licence code failed: {0}": "Licenskoden kunde inte läggas till: {0}",
-   "Pending": "Väntar"
+   "Pending": "Väntar",
+   "All sources": "Alla källor",
+   "Low storage": "Lite lagringsutrymme",
+   "Few file slots": "Få filplatser",
+   "No free app IDs": "Inga lediga app-ID:n",
+   "Used": "Använt",
+   "Reserved": "Reserverat",
+   "Free file slots": "Lediga filplatser",
+   "Free app IDs": "Lediga app-ID:n",
+   "Unregistered IDs": "Oregistrerade ID:n",
+   "DNS": "DNS",
+   "Network (recommended)": "Nätverk (rekommenderas)",
+   "Custom": "Anpassad",
+   "Test connection": "Testa anslutning",
+   "Enter a valid IPv4 address": "Ange en giltig IPv4-adress",
+   "Cannot connect to GitHub": "Kan inte ansluta till GitHub"
   }
  },
  {
@@ -6372,7 +6762,22 @@ module.exports = [
    "Licence code added": "เพิ่มรหัสใบอนุญาตแล้ว",
    "A licence code is 4 to 64 letters, digits or -": "รหัสใบอนุญาตมี 4 ถึง 64 ตัวอักษร ตัวเลข หรือ -",
    "Add licence code failed: {0}": "เพิ่มรหัสใบอนุญาตไม่สำเร็จ: {0}",
-   "Pending": "รอดำเนินการ"
+   "Pending": "รอดำเนินการ",
+   "All sources": "แหล่งที่มาทั้งหมด",
+   "Low storage": "พื้นที่จัดเก็บเหลือน้อย",
+   "Few file slots": "ช่องไฟล์เหลือน้อย",
+   "No free app IDs": "ไม่มี ID แอปว่าง",
+   "Used": "ใช้ไป",
+   "Reserved": "สำรองไว้",
+   "Free file slots": "ช่องไฟล์ว่าง",
+   "Free app IDs": "ID แอปว่าง",
+   "Unregistered IDs": "ID ที่ไม่ได้ลงทะเบียน",
+   "DNS": "DNS",
+   "Network (recommended)": "เครือข่าย (แนะนำ)",
+   "Custom": "กำหนดเอง",
+   "Test connection": "ทดสอบการเชื่อมต่อ",
+   "Enter a valid IPv4 address": "ป้อนที่อยู่ IPv4 ที่ถูกต้อง",
+   "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้"
   }
  },
  {
@@ -6608,7 +7013,22 @@ module.exports = [
    "Licence code added": "Lisans kodu eklendi",
    "A licence code is 4 to 64 letters, digits or -": "Bir lisans kodu 4 ila 64 harf, rakam veya - içerir",
    "Add licence code failed: {0}": "Lisans kodu eklenemedi: {0}",
-   "Pending": "Beklemede"
+   "Pending": "Beklemede",
+   "All sources": "Tüm kaynaklar",
+   "Low storage": "Az yer kaldı",
+   "Few file slots": "Az dosya yuvası kaldı",
+   "No free app IDs": "Boş uygulama kimliği yok",
+   "Used": "Kullanılan",
+   "Reserved": "Ayrılmış",
+   "Free file slots": "Boş dosya yuvaları",
+   "Free app IDs": "Boş uygulama kimlikleri",
+   "Unregistered IDs": "Kayıtsız kimlikler",
+   "DNS": "DNS",
+   "Network (recommended)": "Ağ (önerilen)",
+   "Custom": "Özel",
+   "Test connection": "Bağlantıyı test et",
+   "Enter a valid IPv4 address": "Geçerli bir IPv4 adresi girin",
+   "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı"
   }
  },
  {
@@ -6844,7 +7264,22 @@ module.exports = [
    "Licence code added": "Ліцензійний код додано",
    "A licence code is 4 to 64 letters, digits or -": "Ліцензійний код складається з 4–64 літер, цифр або -",
    "Add licence code failed: {0}": "Не вдалося додати ліцензійний код: {0}",
-   "Pending": "Очікується"
+   "Pending": "Очікується",
+   "All sources": "Усі джерела",
+   "Low storage": "Мало місця",
+   "Few file slots": "Мало місць для файлів",
+   "No free app IDs": "Немає вільних ID програм",
+   "Used": "Використано",
+   "Reserved": "Зарезервовано",
+   "Free file slots": "Вільні місця для файлів",
+   "Free app IDs": "Вільні ID програм",
+   "Unregistered IDs": "Незареєстровані ID",
+   "DNS": "DNS",
+   "Network (recommended)": "Мережа (рекомендовано)",
+   "Custom": "Власний",
+   "Test connection": "Перевірити підключення",
+   "Enter a valid IPv4 address": "Введіть дійсну адресу IPv4",
+   "Cannot connect to GitHub": "Не вдалося підключитися до GitHub"
   }
  },
  {
@@ -7064,7 +7499,7 @@ module.exports = [
    "Restart to finish": "Khởi động lại để hoàn tất",
    "Automatic updates": "Cập nhật tự động",
    "In the background, one at a time": "Chạy nền, từng cái một",
-   "Storage": "Bộ nhớ lưu trữ",
+   "Storage": "Bộ nhớ",
    "{0} free of {1}": "Còn trống {0} / {1}",
    "Processor {0} %": "Bộ xử lý {0} %",
    "Memory {0} free": "Bộ nhớ trống {0}",
@@ -7080,7 +7515,22 @@ module.exports = [
    "Licence code added": "Đã thêm mã giấy phép",
    "A licence code is 4 to 64 letters, digits or -": "Mã giấy phép gồm 4 đến 64 chữ cái, chữ số hoặc -",
    "Add licence code failed: {0}": "Không thêm được mã giấy phép: {0}",
-   "Pending": "Đang chờ xử lý"
+   "Pending": "Đang chờ xử lý",
+   "All sources": "Tất cả nguồn",
+   "Low storage": "Sắp hết bộ nhớ",
+   "Few file slots": "Còn ít chỗ cho tệp",
+   "No free app IDs": "Hết ID ứng dụng trống",
+   "Used": "Đã dùng",
+   "Reserved": "Dành riêng",
+   "Free file slots": "Chỗ trống cho tệp",
+   "Free app IDs": "ID ứng dụng trống",
+   "Unregistered IDs": "ID chưa đăng ký",
+   "DNS": "DNS",
+   "Network (recommended)": "Mạng (khuyên dùng)",
+   "Custom": "Tùy chỉnh",
+   "Test connection": "Kiểm tra kết nối",
+   "Enter a valid IPv4 address": "Nhập địa chỉ IPv4 hợp lệ",
+   "Cannot connect to GitHub": "Không thể kết nối với GitHub"
   }
  },
  {
@@ -7302,7 +7752,7 @@ module.exports = [
    "Restart to finish": "重启以完成",
    "Automatic updates": "自动更新",
    "In the background, one at a time": "在后台更新",
-   "Storage": "存储",
+   "Storage": "存储空间",
    "{0} free of {1}": "可用 {0}，共 {1}",
    "Processor {0} %": "CPU {0} %",
    "Memory {0} free": "内存可用 {0}",
@@ -7318,7 +7768,22 @@ module.exports = [
    "Licence code added": "已添加许可证代码",
    "A licence code is 4 to 64 letters, digits or -": "许可证代码为 4 到 64 个字母、数字或 -",
    "Add licence code failed: {0}": "添加许可证代码失败：{0}",
-   "Pending": "待处理"
+   "Pending": "待处理",
+   "All sources": "全部来源",
+   "Low storage": "存储空间不足",
+   "Few file slots": "可用文件数不足",
+   "No free app IDs": "无可用应用ID",
+   "Used": "已用",
+   "Reserved": "已预留",
+   "Free file slots": "可用文件数",
+   "Free app IDs": "可用应用ID",
+   "Unregistered IDs": "未注册ID",
+   "DNS": "DNS",
+   "Network (recommended)": "网络（推荐）",
+   "Custom": "自定义",
+   "Test connection": "测试连接",
+   "Enter a valid IPv4 address": "请输入有效的IPv4地址",
+   "Cannot connect to GitHub": "无法连接到GitHub"
   }
  },
  {
@@ -7540,7 +8005,7 @@ module.exports = [
    "Restart to finish": "重新啟動以完成",
    "Automatic updates": "自動更新",
    "In the background, one at a time": "在後面更新",
-   "Storage": "儲存",
+   "Storage": "儲存空間",
    "{0} free of {1}": "可用 {0}，共 {1}",
    "Processor {0} %": "CPU {0} %",
    "Memory {0} free": "記憶體可用 {0}",
@@ -7556,7 +8021,22 @@ module.exports = [
    "Licence code added": "已新增授權碼",
    "A licence code is 4 to 64 letters, digits or -": "授權碼為 4 到 64 個字母、數字或 -",
    "Add licence code failed: {0}": "新增授權碼失敗：{0}",
-   "Pending": "待處理"
+   "Pending": "待處理",
+   "All sources": "全部來源",
+   "Low storage": "儲存空間不足",
+   "Few file slots": "可用檔案數不足",
+   "No free app IDs": "無可用應用程式ID",
+   "Used": "已使用",
+   "Reserved": "已保留",
+   "Free file slots": "可用檔案數",
+   "Free app IDs": "可用應用程式ID",
+   "Unregistered IDs": "未註冊ID",
+   "DNS": "DNS",
+   "Network (recommended)": "網路（建議）",
+   "Custom": "自訂",
+   "Test connection": "測試連線",
+   "Enter a valid IPv4 address": "請輸入有效的IPv4位址",
+   "Cannot connect to GitHub": "無法連線至GitHub"
   }
  }
 ];

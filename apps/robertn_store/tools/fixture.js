@@ -86,9 +86,16 @@ function screens() {
         expiresAt: 0, status: 'pending', error: null } });
     const webOn = Object.assign({}, st, { web: { enabled: true, urls: ['http://172.16.222.97:8470/'], error: null } });
     const main = [{ name: 'main' }];
+    const low = Object.assign(idleSt(st), { capacity: { available: 734003200, used: 9663676416, reserved: 268435456,
+        lowSpace: true, filesFree: 91302, uids: { size: 248, free: 0, held: 220 } } });
+    low.components.forEach((c) => { c.error = null; });
     return [
         ['store', { tab: 'store', stack: main }],
         ['store-apps', { tab: 'store', filter: 'app', stack: main, focus: 9 }],
+        ['store-tools', { tab: 'store', filter: 'tool', stack: main }],
+        // the source filter: its chooser over the Store, and the Store with one source picked
+        ['repositories', { stack: main.concat([{ name: 'repositories' }]), sourceFilter: ['idrive7-apps'], focus: 2 }],
+        ['store-repository', { sourceFilter: ['mgu-store'], stack: main }],
         // the full screen's Store panel: a card picked, its history's newest (a branch's commits; a tool's versions)
         ['store-news', { tab: 'store', stack: main, sel: 'gauges', history: { id: 'gauges', status: 'ok', items: [
             { title: 'Gauges: the boost gauge reads in bar or psi, as the car\'s own display is set up', text: '', date: '2026-10-28', rev: '73eab72', new: true },
@@ -132,6 +139,10 @@ function screens() {
         ['settings', { tab: 'settings', stack: main }],
         ['settings-unit', { tab: 'settings', stack: main, focus: 17,
             unit: { disk: { size: 7.8 * 1073741824, free: 2.4 * 1073741824 }, cpu: 23, mem: { total: 3.8 * 1073741824, avail: 1.6 * 1073741824 } } }],
+        // the updater's capacity, low: the status line, Settings' Storage row and its page
+        ['store-low', { tab: 'store', stack: main }, low],
+        ['settings-low', { tab: 'settings', stack: main }, low],
+        ['storage', { tab: 'settings', stack: main.concat([{ name: 'storage' }]) }, low],
         ['confirm-restart', { tab: 'settings', stack: main.concat([{ name: 'confirm', kind: 'restart' }]), focus: 0 }, idleSt(st)],
         ['source', { tab: 'settings', stack: main.concat([{ name: 'source', id: 'idrive7-apps' }]) }],
         ['source-install-app', { tab: 'settings', stack: main.concat([{ name: 'source', id: 'car-apps' }]) }],
@@ -177,6 +188,10 @@ function screens() {
             label: 'Password', layout: 'text', symbols: true, go: 'Connect', min: 8, max: 63, secret: 'password' }]) }],
         ['confirm-wifi-forget', { tab: 'settings', stack: main.concat([{ name: 'wifi' }, { name: 'confirm', kind: 'wifi-forget', ssid: 'Home' }]),
             focus: 0 }],
+        ['settings-dns', { tab: 'settings', stack: main }, { uplink: Object.assign({}, st.uplink, { dns: 'network' }) }],
+        ['dns', { tab: 'settings', stack: main.concat([{ name: 'dns' }]) }, { uplink: Object.assign({}, st.uplink, { dns: 'network' }) }],
+        ['dns-error', { tab: 'settings', stack: main.concat([{ name: 'dns' }]), dnsNote: 'Cannot connect to GitHub' },
+            { uplink: Object.assign({}, st.uplink, { dns: '192.168.10.1' }) }],
         ['prefer', { tab: 'settings', stack: main.concat([{ name: 'prefer' }]) }],
         // the proxy: off, on, failing; its address typed
         ['proxy', { tab: 'settings', stack: main.concat([{ name: 'proxy' }]) }],

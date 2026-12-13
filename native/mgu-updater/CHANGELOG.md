@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.8.85
+
+robertnisipeanu/mgu-store's 0.8.84 (their numbering):
+- Choose DNS in the Store or on the phone page. The updater checks that a new server can resolve GitHub and that GitHub accepts a secure connection before saving the choice.
+
 ## 0.8.84
 
 robertnisipeanu/mgu-store's 0.8.80 to 0.8.83 (their numbering):

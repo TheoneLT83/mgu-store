@@ -96,8 +96,9 @@ function compact(W, H0, look, opts) {
     const SAFE_W = 470;
     const FILTER_W = 420;
     const ONLINE_W = 190;
-    // the iDrive 7 look: the online state after the title, the filters at the right edge
-    const filterX = low ? R - FILTER_W : R - ONLINE_W - 20 - FILTER_W;
+    const FUN_W = 66;                     // the source filter's funnel (store_ui.js sourceFilter)
+    // the iDrive 7 look: the online state after the title, the filters and the funnel at the right edge
+    const filterX = low ? R - FUN_W - 14 - FILTER_W : R - ONLINE_W - 20 - FUN_W - 14 - FILTER_W;
     const onlineX = low ? X + 150 : R - ONLINE_W;
     const subX = low ? onlineX + ONLINE_W + 20 : X + 160;
     const store = screen('store', 0, [
@@ -108,6 +109,7 @@ function compact(W, H0, look, opts) {
         button('safeModeOff', filterX - 16 - SAFE_W, M, SAFE_W, HB_H, 'Leave safe mode', 'primary', 25,
             { vicon: 'unlock', color: BLUE, hidden: true, shift: { subtitle: [0, -SAFE_W - 16] } }),
         el('filter', 'tabs', filterX, M + 2, FILTER_W, 60, { items: 'All,Apps,Tools', sel: 0, style: 'joined', size: 24 }),
+        button('sourceFilter', filterX + FILTER_W + 14, M, FUN_W, HB_H, '', 'funnel', 34),
         el('online', 'chips', onlineX, M + 8, ONLINE_W, 48, { items: '', align: low ? 'left' : 'right' }),
         grid()
     ]);
@@ -126,15 +128,17 @@ function compact(W, H0, look, opts) {
     const MSG_Y = B - 2 * DBTN_H - 38 - 100;     // a failure, being offline or the progress: over the buttons
     const NEWS_Y = M + 224;
     const DOWN_NO_REMOVE = { name: 'dSecondary', dh: 64 + 10 };   // What's new down to Install where Remove is not shown
+    const CF_W = 58;                      // the funnel, left of the panel
     const storeCards = screen('store', 0, [
         el('filter', 'tabs', X, M + 4, 500, 58, { items: 'All,Apps,Tools', sel: 0, style: 'chips', size: 21 }),
         // the status line right after Online (its pill, not its box), smaller rather than cut where Restart now takes room
         el('online', 'chips', X + 516, M + 9, 150, 48, { items: '', align: 'left' }),
-        text('subtitle', X + 516 + 150 + 12, M + 14, LW - 516 - 150 - 12, 24, '', 21, 'label', DIM, { after: 'online', afterDrawn: true, shrink: true }),
-        button('restartNow', dx - 20 - 250, M + 4, 250, 58, 'Restart now', 'primary', 19,
+        text('subtitle', X + 516 + 150 + 12, M + 14, LW - 516 - 150 - 12 - CF_W - 12, 24, '', 21, 'label', DIM, { after: 'online', afterDrawn: true, shrink: true }),
+        button('restartNow', dx - 20 - CF_W - 12 - 250, M + 4, 250, 58, 'Restart now', 'primary', 19,
             { vicon: 'refresh', color: AMBER, hidden: true, shift: { subtitle: [0, -264] } }),
-        button('safeModeOff', dx - 20 - 320, M + 4, 320, 58, 'Leave safe mode', 'primary', 20,
+        button('safeModeOff', dx - 20 - CF_W - 12 - 320, M + 4, 320, 58, 'Leave safe mode', 'primary', 20,
             { vicon: 'unlock', color: BLUE, hidden: true, shift: { subtitle: [0, -336] } }),
+        button('sourceFilter', dx - 20 - CF_W, M + 4, CF_W, 58, '', 'funnel', 30),
         card('grid', M + 70, 2),
         panel('dPanel'),
         el('dIcon', 'appIcon', dx + 22, M + 22, 112, 112, { vicon: '', colors: '#3a4352,#232a35' }),
@@ -397,14 +401,27 @@ function compact(W, H0, look, opts) {
         list('usbPhone', X, HEAD + 22 + Math.min(4 * LIST.rowH, B - HEAD - 22 - LIST.rowH), Math.min(1100, CW), LIST.rowH, { empty: '' })
     ]);
     const proxyW = Math.min(1100, CW);
+    const dns = screen('dns', 3, [
+        back(),
+        title('DNS', titleX),
+        status('status', titleX + 200, CW - 300),
+        list('rows', X, HEAD + 14, proxyW, B - HEAD - 14, { empty: '', rowH: Math.floor((B - HEAD - 14) / 6) })
+    ]);
     const proxy = screen('proxy', 3, [
         back(),
         title('Proxy', titleX),
         list('rows', X, HEAD + 14, proxyW, 2 * LIST.rowH, { empty: '' }),
         text('error', X, HEAD + 14 + 2 * LIST.rowH + 20, proxyW, 130, '', 26, 'label', AMBER, { wrap: true })
     ]);
+    // the head unit's storage (Settings > Storage): what is free and used, and its limits, as Information's rows
+    const storage = screen('storage', 3, [
+        back(),
+        title('Storage', titleX),
+        status('status', titleX + 260, CW - 344),
+        list('list', X, HEAD + 14, CW, B - HEAD - 14, { empty: '', rowH: 64, titleSize: 26, subSize: 22 })
+    ]);
     const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, source, offer, accounts, changelog, pick, login, phone, type,
-        wifi, prefer, proxy, internet, information];
+        wifi, prefer, dns, proxy, internet, information, storage];
     if (TOP) screens.forEach((st) => st.components.forEach((c) => { c.y += TOP; }));
     return { design: { w: W, h: H0 }, screens, full, // full: touch claimed under the strip and in it up to the status icons, in either look (store_drawn.js claims the
         // top-level layout's, whichever look shows: the header tabs had no touch under the iDrive 7 look)

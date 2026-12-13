@@ -72,18 +72,20 @@ Object.keys(UNITS).forEach((unit) => ['id7', 'id8'].forEach((look) => fixture.sc
     const f = frame(m, { textScale: p.scale, focus: m.focus, scroll: {}, layout: p.layout });
     ok(!f.rec.errors, `${unit} ${name}: every element draws (${f.rec.errors})`);
     ok(f.items.length && f.items.every((it) => it.label && (it.act || it.keepPlace)), `${unit} ${name}: every item has a label, and a press or a greyed-out button's place`);
-    const out = f.items.filter((it) => !it.reveal && !(it.x - ring >= vp.x - 1 && it.x + it.w + ring <= vp.x + vp.w + 1 &&
-        (!p.layout || (it.y - ring >= vp.y && it.y + it.h + ring <= vp.y + vp.h))));
+    const out = f.items.filter((it) => {
+        return !it.reveal && !(it.x - ring >= vp.x - 1 && it.x + it.w + ring <= vp.x + vp.w + 1 &&
+            (!p.layout || (it.y - ring >= vp.y && it.y + it.h + ring <= vp.y + vp.h)));
+    });
     eq(out.map((it) => it.label), [], `${unit} ${name}: items and their focus ring in view`);
 })));
 
 // the Store tab: side menu, filters, a tile per component with its state
 let f = screen('store');
-eq(f.labels.slice(0, 8), ['Store', 'Installed', 'Wi-Fi', 'Settings', 'Restart now', 'All', 'Apps', 'Tools']);
-eq(f.labels.length, 8 + fixture.state().components.length - 1, 'a tile per component but the one for another head unit only');
+eq(f.labels.slice(0, 9), ['Store', 'Installed', 'Wi-Fi', 'Settings', 'Restart now', 'All', 'Apps', 'Tools', 'Sources']);
+eq(f.labels.length, 9 + fixture.state().components.length - 1, 'a tile per component but the one for another head unit only');
 ok(f.labels.indexOf('Car Data') < 0, 'Car Data (iDrive 8 only, not installed) is not listed');
 // what is not on the car first
-eq(f.items[8].act, { do: 'open', page: { name: 'app', id: 'car_vitals', source: 'idrive7-apps', listed: 'car_vitals' } });
+eq(f.items[9].act, { do: 'open', page: { name: 'app', id: 'car_vitals', source: 'idrive7-apps', listed: 'car_vitals' } });
 ok(f.values.grid.items.findIndex((t) => t.badge === 'installed') > f.values.grid.items.findIndex((t) => t.id === 'car_vitals'), 'not installed before installed');
 const subs = f.values.grid.items.map((t) => t.sub);
 ['Downloading 42 %', 'Update 1.2.0', 'Waiting', 'Restart pending', 'Failed', 'Installed', '2.1.0 · 402 KB']
@@ -94,12 +96,39 @@ eq(f.values.online.items[0].text, 'Online');
 eq(text(f, 'subtitle'), 'Downloading 42 % · DOOM');
 ok(screen('store-apps').values.grid.items.every((t) => t.kind === 'app'), 'Apps leaves the tools out');
 
+const choices = screen('repositories', { sourceFilter: [] }, { sources: [{ id: null }, { id: 2 }, { id: '' }, { id: 'one', label: 'Same' },
+    { id: 'one', label: 'Duplicate' }, { id: 'two', label: 'Same' }, { id: 'stick', usb: true }, { id: 'stick2', type: 'usb' }] });
+eq(choices.labels, ['All sources', 'Same (one)', 'Same (two)']);
+eq(choices.values.sourceList.map((i) => i.checked), [true, false, false]);
+const subset = screen('repositories');
+eq(subset.values.sourceList.map((i) => i.checked), [false, false, true, false]);
+eq(subset.values.sourceFilter.count, 1);
+const empty = screen('store', { sourceFilter: ['car-apps'] });
+eq(empty.values.grid.items, []);
+eq(empty.values.grid.empty, 'Nothing here');
+eq(empty.values.nav, f.values.nav, 'badges ignore the source filter');
+eq(text(empty, 'subtitle'), 'Downloading 42 % · DOOM');
+Object.keys(UNITS).forEach((unit) => {
+    const p = UNITS[unit];
+    const g = frame(fixture.model({}), { textScale: p.scale, layout: p.layout });
+    const selector = g.items.find((i) => i.label === 'Sources');
+    const filters = g.items.find((i) => /^Tools\b/.test(i.label));      // (the cards' filters say their counts)
+    const grid = g.regions[0];
+    ok(filters.x + filters.w <= selector.x && selector.y + selector.h <= grid.y, unit + ': the funnel right of the filters, over the tiles');
+    eq(hit(g.items, selector.x + 5, selector.y + 5), g.items.indexOf(selector));
+    const open = frame(fixture.model({ stack: [{ name: 'main' }, { name: 'repositories' }] }), { layout: p.layout });
+    eq(open.regions.map((r) => r.key), ['store.sourceList']);
+    const list = open.regions[0];
+    ok(list.y > selector.y + selector.h && list.x < selector.x && list.x + list.w > selector.x + selector.w / 2);
+    eq(hit(open.items, grid.x + 50, grid.y + 50), -1, 'no hits through the dropdown');
+});
+
 // focus on a tile out of view scrolls it in; hit() takes only what is in view
 const many = fixture.state();
 for (let i = 0; i < 30; i++) {
     many.components.push(Object.assign({}, many.components[3], { id: `x${i}`, title: `Extra ${i}` }));
 }
-const T = 8;                    // the first tile: after the side menu, Restart now and the filters
+const T = 9;                    // the first tile: after the side menu, Restart now, filters and repository
 const scroll = {};
 f = frame(fixture.model({}, many), { textScale: 1, focus: T + 40, scroll, layout: ID7.layout });
 ok(scroll['store.grid'] > 0 && !f.items[T + 40].reveal, 'the focused tile scrolled into view');
@@ -443,6 +472,26 @@ f = screen('usb');
 eq(f.labels.slice(0, 3), ['Drive Recorder', 'GPU renderer', 'Back'], 'not the one for another head unit only');
 eq(f.values.nav.sel, 3, 'Settings lit');
 eq(text(f, 'subtitle'), 'USB STICK · 2 packages');
+
+// the updater's capacity: a warning on the Store's status line; Settings' Storage row opens its page
+eq(text(screen('store-low'), 'subtitle'), 'Low storage', 'early warning on the Store home page');
+eq(text(screen('store-low', {}, { capacity: { lowFiles: true } }), 'subtitle'), 'Few file slots');
+eq(text(screen('store-low', {}, { capacity: { uids: { size: 248, free: 0 } } }), 'subtitle'), 'No free app IDs');
+eq(text(screen('store-low', {}, { safeMode: {} }), 'subtitle'), 'Safe mode');
+ok(text(screen('store-restart', {}, { capacity: { lowSpace: true } }), 'subtitle').includes('build failed'),
+    'the install error takes priority');
+const storageRow = screen('settings-low').values.access.items.find((i) => i.id === 'storage');
+eq([storageRow.sub, storageRow.subColor, storageRow.act], ['Low storage', '#ffb020', { do: 'open', page: { name: 'storage' } }]);
+const diagnostics = screen('storage');
+eq(diagnostics.values.list.items.map((r) => [r.title, r.right]), [['Available', 'chip:700 MiB'], ['Used', 'chip:9.0 GiB'],
+    ['Reserved', 'chip:256 MiB'], ['Free file slots', 'chip:91302'], ['Free app IDs', 'chip:0 / 248'], ['Unregistered IDs', 'chip:220']]);
+eq(diagnostics.values.list.items.map((r) => r.chipColor), ['#ffb020', 'dim', 'dim', 'dim', '#ffb020', 'dim'], 'what is low in amber');
+eq(text(diagnostics, 'status'), 'Low storage');
+eq(screen('storage', { connected: false }).values.list.items[0].right, 'chip:–', 'no stale counts on disconnect');
+eq(screen('storage', {}, { capacity: {} }).values.list.items[0].chipColor, 'dim', 'a failed reading carries no health signal');
+eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[0].right, 'chip:0 MiB');
+eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[4].right, 'chip:–', 'missing ID counts are unknown');
+ok(!screen('settings').labels.includes('Storage'), 'older updater without capacity information');
 
 // Settings: sources, Add source, Internet, Accounts, Preferred connection, Proxy, Phone access, USB, the unit; no restart while busy
 f = screen('settings');
@@ -791,6 +840,18 @@ f = screen('wifi', {}, { uplink: Object.assign({}, fixture.state().uplink, { wif
     scanning: false, error: 'wlan1 is in access point mode' } }) });
 eq([text(f, 'state'), text(f, 'note'), f.values.networks.empty, f.values.scan.disabled, text(f, 'subtitle')],
     ['Unavailable', 'wlan1 is in access point mode', 'Unavailable', true, '']);
+
+ok(screen('settings').labels.indexOf('DNS') < 0, 'older uplinks do not offer DNS');
+eq(screen('settings-dns').items.find((i) => i.label === 'DNS').act, { do: 'open', page: { name: 'dns' } });
+f = screen('dns');
+eq(f.values.rows.items.map((row) => row.title), ['Network (recommended)', 'Google', 'Cloudflare', 'Quad9', 'Custom', 'Test connection']);
+eq(f.values.rows.items[0].right, 'chip:In use');
+eq(f.values.rows.items[2].act, { do: 'dns-set', server: 'cloudflare' });
+eq(f.values.rows.items[5].act, { do: 'dns-test' });
+eq(screen('dns', {}, { uplink: { dns: 'google' }, online: false }).values.rows.items[0].act, { do: 'dns-set', server: 'network' });
+ok(screen('dns', {}, { dnsTest: 'checking', uplink: { dns: 'network' } }).values.rows.items.every((r) => !r.act), 'check in progress');
+eq(screen('dns-error').values.rows.items[4].sub, '192.168.10.1');
+eq(text(screen('dns-error'), 'status'), 'Cannot connect to GitHub');
 
 // the proxy (an updater from 0.8.28): a row in Settings' access card; its page turns it on or off and sets its address
 f = screen('settings');

@@ -36,6 +36,9 @@ const kit = require('./kit_record.js');
 const png = require('./kit_png.js');
 const { setPicture, setPictureSource } = require('./am_widgets.js');
 const { frame, layoutOf, dragOf, dragFrame, hit, placement, toward } = require('./store_frame.js');
+const { repositories } = require('./store_view.js');
+/* The Store page's funnel: it opens the source chooser. */
+const isFunnel = (it) => !!(it.act && it.act.page && it.act.page.name === 'repositories');
 const FULL_X = 84;              // the HMI's back arrow column (x 0..84): kept the HMI's, as the idrive7-apps keep it
 
 const DEPTHS = 3;
@@ -183,6 +186,9 @@ class Drawn extends EventEmitter {
         this.focus = 0;
         this.scroll = {};
         this.items = [];
+        this.proxyItems = [];
+        this.sourceIds = [];
+        this.sourceFilter = [];
         this.regions = [];
         this.lists = null;                  // the Installed lists' rows as drawn: { apps, services } (ids) and restart (Restart now shown), kept under its pages
         this.listsItems = [];               // and the Installed screen's items then
@@ -391,6 +397,10 @@ class Drawn extends EventEmitter {
         }
         const top = this.top();
         top.focus = this.focus;                 // where the HMI's focus comes back to
+        if (page.name === 'repositories') {
+            delete this.scroll['store.sourceList'];
+        }
+        this.focus = 0;
         let replaced = null;
         if (this.stack.length >= DEPTHS) {
             replaced = top;
@@ -400,7 +410,6 @@ class Drawn extends EventEmitter {
             this._bridge();
             this.host.openState(this.hostOf(this.stack.length));
         }
-        this.focus = 0;
         this._page();
         this.render();
         return replaced;
@@ -417,7 +426,7 @@ class Drawn extends EventEmitter {
     pop() {
         if (this.stack.length > 1) {
             const depth = this.stack.length;
-            this.stack.pop();
+            this._dropTo(depth - 1);
             this._backTo();
             this._bridge();
             this.host.closeState(this.hostOf(depth));
@@ -431,6 +440,12 @@ class Drawn extends EventEmitter {
         if (this.stack.length > 1 && pred(this.top())) {
             this.pop();
         }
+    }
+
+    /* The pages over depth closed; the source chooser among them: the focus back on its funnel (render). */
+    _dropTo(depth) {
+        this.toFunnel = this.stack.slice(depth).some((p) => p.name === 'repositories');
+        this.stack.length = depth;
     }
 
     _backTo() {
@@ -542,6 +557,42 @@ class Drawn extends EventEmitter {
         }, Math.round(1000 / BUSY_FPS)) : null;
     }
 
+    setSources(sources) {
+        const ids = repositories(sources).map((s) => s.id);
+        const moved = this.sourceIds.some((id, i) => ids[i] !== id);
+        this.sourceIds = ids;
+        if (moved) {
+            if (this.sourceFilter.length) {
+                this._filterSources(this.sourceFilter.filter((id) => ids.includes(id)));
+            }
+            // A press in flight must not select the successor of a removed row.
+            this.closePage((p) => p.name === 'repositories');
+        }
+    }
+
+    _filterSources(ids) {
+        this.sourceFilter = ids.length === this.sourceIds.length ? [] : ids;
+        delete this.scroll['store.grid'];
+    }
+
+    /* A drawn button's act: the source chooser's own, else the host's. */
+    _act(act, index = 0) {
+        if (act && act.do === 'repository-page') {
+            // The HMI keeps focus on the pressed button while its host stays open.
+            this.top().start = act.start;
+            this.focus = index;
+            this._page();
+        } else if (act && act.do === 'repository') {
+            const ids = this.sourceFilter;
+            const next = ids.includes(act.id) ? ids.filter((id) => id !== act.id) : ids.concat(act.id);
+            this._filterSources(act.id ? next : []);
+        } else {
+            this.host.act(act);
+            return;
+        }
+        this.render();
+    }
+
     suspend(on) {
         this.suspended = on;
         this._updateShow();
@@ -554,7 +605,7 @@ class Drawn extends EventEmitter {
             if (depth < this.stack.length) {
                 this.focusLost = false;
                 this._bridge();
-                this.stack.length = depth;
+                this._dropTo(depth);
                 this._backTo();
                 this._page();
             }
@@ -573,7 +624,7 @@ class Drawn extends EventEmitter {
         if (focus && depth < this.stack.length) {
             this.focusLost = false;             // BACK: the page below has the focus
             this._bridge();
-            this.stack.length = depth;
+            this._dropTo(depth);
             this._backTo();
             this._page();
             this.render();
@@ -590,22 +641,24 @@ class Drawn extends EventEmitter {
     }
 
     proxyFocus(depth, i, value) {
-        if (depth === this.stack.length && value) {
-            this.focus = i;
+        const index = this.proxyItems[i];
+        if (depth === this.stack.length && this.proxyPage === this.top() && value && this.items[index]) {
+            this.focus = index;
             this._focusBack();
             this.render();
         }
     }
 
     proxyPress(depth, i) {
+        const index = this.proxyItems[i];
         this._proxyInput();
         if (depth === this.stack.length) {
             this._focusBack();
         }
-        if (depth === this.stack.length && this.items[i]) {
-            this.focus = i;
-            this._press(i, true);
-            this.host.act(this.items[i].act);
+        if (depth === this.stack.length && this.proxyPage === this.top() && this.items[index]) {
+            this.focus = index;
+            this._press(index, true);
+            this._act(this.items[index].act, index);
         }
     }
 
@@ -742,9 +795,22 @@ class Drawn extends EventEmitter {
         this.drawnFocus = this.focus;
         const tm = t0 ? msNow() : 0;
         let r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout, press: this._pressNow() });
+        // the Store page's funnel (two sources or more) shown or hidden: the focus stays on its item; its chooser
+        // closed: the focus back on it
+        const funnel = r.screen === 'store' && !r.values.sourceList ? r.items.findIndex(isFunnel) : undefined;
+        if (this.toFunnel && funnel !== undefined) {
+            this.toFunnel = false;
+            if (funnel >= 0) this.focus = funnel;
+        } else if (funnel !== undefined && this.funnelAt !== undefined && funnel !== this.funnelAt && this.focus >= 0) {
+            const at = this.funnelAt < 0 ? funnel : this.funnelAt;
+            if (this.focus > at || (this.funnelAt < 0 && this.focus === at)) this.focus += this.funnelAt < 0 ? 1 : funnel < 0 ? -1 : funnel - this.funnelAt;
+        }
+        if (!r.values.sourceList) this.funnelAt = funnel;
         // a page whose items shrank under the focus (a button hidden): the focus on its last item
         if (this.focus >= r.items.length && r.items.length) {
-            this.focus = r.items.length - 1;
+            this.focus = r.values.sourceList ? 0 : r.items.length - 1;
+        }
+        if (this.drawnFocus !== this.focus) {
             this.drawnFocus = this.focus;
             r = frame(m, { textScale: this.scale, focus: this.focus, scroll: this.scroll, layout: this.layout, press: this._pressNow() });
         }
@@ -859,7 +925,7 @@ class Drawn extends EventEmitter {
 
     _model() {
         // cards: the full-screen iDrive 7 look's Store and Installed (store_compact.js)
-        return Object.assign(this.host.model(), { stack: this.stack, tab: this.tab, filter: this.filter, sel: this.sel, held: this._held(),
+        return Object.assign(this.host.model(), { stack: this.stack, tab: this.tab, filter: this.filter, sel: this.sel, sourceFilter: this.sourceFilter, held: this._held(),
             cards: !!(this.layout && this.layout.id7 && this.layout.id7.full) });
     }
 
@@ -1013,12 +1079,22 @@ class Drawn extends EventEmitter {
     _proxies() {
         const depth = this.stack.length;
         const n = this.host.proxies[depth - 1] || 0;
+        // a press the HMI reports late, after the page changed, reaches nothing (proxyPage); at depth 2 the source
+        // chooser and the other pages each have half the host's buttons, so one of the chooser's never presses a
+        // button of the app page that took its place
+        let order = this.items.map((it, i) => i);
+        if (depth === 2) {
+            order = order.slice(0, n / 2);
+            if (this.top().name === 'repositories') order = new Array(n / 2).concat(order);
+        }
+        this.proxyPage = this.top();
+        this.proxyItems = order;
         for (let i = 0; i < n; i++) {
             const name = this.host.proxyName(this.mode, depth, i);
             // unlabelled: the HMI shows the host state for a moment when the page opens and closes,
             // before the renderer's picture is over it and after it has gone
             this.host.set(name, ' ');
-            this.host.show(name, !!this.items[i]);
+            this.host.show(name, !!this.items[order[i]]);
         }
     }
 
@@ -1072,9 +1148,11 @@ class Drawn extends EventEmitter {
             this.touch = null;
             if (t.drag) {
                 this._settle(t);
+            } else if (!t.region && this.top().name === 'repositories') {
+                this.pop();
             } else if (t.item >= 0 && hit(this.items, x, y) === t.item) {
                 this._pressUp();
-                this.host.act(this.items[t.item].act);
+                this._act(this.items[t.item].act);
             } else {
                 this._pressEnd(true);
             }
@@ -1344,7 +1422,7 @@ class Drawn extends EventEmitter {
         }
         if (pushed && this.items[this.focus] && !this._justOpened()) {
             this._press(this.focus, true);
-            this.host.act(this.items[this.focus].act);
+            this._act(this.items[this.focus].act);
         }
     }
 

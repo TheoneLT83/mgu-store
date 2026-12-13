@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Writes robertn_store@0.9.88's application.xml and uiDescription.json for
+ * Writes robertn_store@0.9.89's application.xml and uiDescription.json for
  * iDrive 7 (uiDescriptions/ID7) and iDrive 8 (uiDescriptions/ID8) from the
  * tables below, so container and component ids, names, widgets and cells
  * stay in lockstep.
@@ -78,7 +78,7 @@
  * renderer's own layer) and, on iDrive 7, ST_OnlineApps_StoreEmbed1..3
  * (LT_State_A4A_WelcomeApp, the page template the renderer draws into).
  * Each holds focusable buttons, the proxies of what the drawn page has to
- * press in focus order (48, 24, 12 by depth): the HMI moves its focus over
+ * press in focus order (48, 48, 12 by depth: on the second, half for the source chooser): the HMI moves its focus over
  * them with the controller and reports focus and presses; BACK closes the
  * state. Each depth's state has the one below as its parent (on iDrive 8
  * none, statesFor); depth 1 is the entry state while its mode is in use.
@@ -101,12 +101,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const PKG = path.join(__dirname, '..', 'robertn_store@0.9.88');
+const PKG = path.join(__dirname, '..', 'robertn_store@0.9.89');
 const DIR = (hmi) => path.join(PKG, 'rhmiData', 'uiDescriptions', hmi);
 const TEXTS = path.join(PKG, 'rhmiData', 'variantGroups', 'Common', 'texts');
 const ID7 = DIR('ID7');
 const ID8 = DIR('ID8');
-const PROXIES = [48, 24, 12];
+const PROXIES = [48, 48, 12];
 
 /* Abstract components: kind button, row (two columns, a name and its
  * state; a list too; on iDrive 8 one, the state after the name), label,
@@ -163,6 +163,7 @@ const MAIN = {
         row(24, 'storeNavTools', 'Head-unit tools'),
         row(184, 'storeNavWifi', 'Wi-Fi'),
         row(185, 'storeNavPrefer', 'Preferred connection'),
+        row(195, 'storeNavDNS', 'DNS'),
         row(26, 'storeNavSources', 'Sources'),
         row(27, 'storeNavPhone', 'Phone access'),
         button(25, 'storeRestart', 'Restart head unit')
@@ -269,6 +270,10 @@ const WIDGET_STATES = [
         row(189, 'storeWifi5', 'Allow 5 GHz'),
         button(190, 'storeWifiScan', 'Scan'),
         list(191, 'storeWifiList')
+    ]),
+    state(49, 'ST_OnlineApps_StoreDNS', 48, 'DNS', MAIN.id, [
+        text(196, 'storeDNSStatus'),
+        list(197, 'storeDNSList')
     ]),
     state(38, 'ST_OnlineApps_StorePrefer', 47, 'Preferred connection', MAIN.id, [
         text(192, 'storePreferStatus'),

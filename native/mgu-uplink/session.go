@@ -46,6 +46,9 @@ type service struct {
 	uidStamp    string // stat stamp of uids.d/, apps.d/, and uids.txt
 	link        Link
 	dnsRules    bool
+	networkDNS  []string
+	resolver    string
+	dnsChanges  chan dnsChange
 	lease       *Lease
 	dhcp        *dhcpClient
 	lastErr     string
@@ -100,6 +103,8 @@ func runService(c config, up Uplink) error {
 		return fmt.Errorf("hook socket: %v", err)
 	}
 	s := &service{cfg: c, up: up, self: self, kick: make(chan struct{}, 1), clock: newClockSync()}
+	s.dnsChanges = make(chan dnsChange)
+	s.resolver = c.DNS
 	s.dnsRules = supportsDNSRules(c)
 	if !s.dnsRules {
 		logf("port-specific routing unavailable; advertising the DNS source address in the lease")
@@ -107,6 +112,7 @@ func runService(c config, up Uplink) error {
 	statusInit(c.statusFile())
 	setStatus(nil, stateSearching, "")
 	setStatusPreferred(c.Preferred)
+	setStatusDNS(c.DNS)
 	if su, ok := up.(*scanUplink); ok {
 		phones := c.USBPhone
 		setStatusUSBPhone(&phones)
@@ -207,6 +213,8 @@ func runService(c config, up Uplink) error {
 					restartDHCP = time.After(5 * time.Second)
 				}
 			}
+		case change := <-s.dnsChanges:
+			change.done <- s.changeDNS(change.request)
 		case e, ok := <-events:
 			if !ok {
 				return fmt.Errorf("hook socket closed")
@@ -249,6 +257,8 @@ func (s *service) onHook(e hookEvent) {
 			s.setLease(nil)
 			return
 		}
+		s.networkDNS = l.DNS
+		l.DNS = s.servers(s.resolver)
 		s.setLease(l)
 	default:
 		if s.lease != nil {

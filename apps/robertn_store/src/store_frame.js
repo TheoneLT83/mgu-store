@@ -33,7 +33,7 @@ const { withAlpha } = require('./kit_canvas.js');
 const { theme: kitTheme } = require('./kit_themes.js');
 const { view, icons } = require('./store_ui.js');
 const { tabCells } = require('./am_widgets.js');
-const { cardBox, gridView, listView, navItems, rightBoxes, keyBoxes, shown, chipBoxes } = require('./am_store_widgets.js');
+const { cardBox, gridView, listView, scrollBar, navItems, rightBoxes, keyBoxes, shown, chipBoxes } = require('./am_store_widgets.js');
 const { compact } = require('./store_compact.js');
 const fonts = require('./kit_fonts.js');
 const { t } = require('./i18n.js');
@@ -82,6 +82,9 @@ const MENU_PAGES = ['wifi'];
  * buttons, Cancel first. */
 function ordered(st, page) {
     const cs = st.components;
+    if (page && st.name === 'store') {
+        return cs.filter((c) => c.name === 'sourceList');
+    }
     if (st.name === 'confirm') {
         return ['later', 'now', 'also'].map((n) => cs.find((c) => c.name === n)).filter(Boolean);
     }
@@ -150,7 +153,7 @@ function itemsOf(st, page, look) {
         } else if (c.gpu === 'appList') {
             const v = listView(b, o);
             const key = `${st.name}.${c.name}`;
-            const gap = Math.round(v.rh * 0.13);
+            const gap = o.checkboxes ? 0 : Math.round(v.rh * 0.13);
             regions.push({ key, x: b.x, y: b.y, w: b.w, h: b.h, step: v.rh, max: v.max });
             v.all.forEach((it, k) => {
                 const y = b.y + (k - v.top) * v.rh;
@@ -211,6 +214,20 @@ function screenOf(v, scroll, layout) {
         }
         return Object.assign({}, c, { opts });
     });
+    if (v.values.sourceList) {
+        const items = v.values.sourceList;
+        const rowH = layout ? 82 : 108;
+        const pad = layout ? 10 : 14;
+        const w = layout ? Math.round(layout.design.w * 0.35) : 940;
+        // under the funnel, their right edges in line
+        const f = components.find((c) => c.name === 'sourceFilter');
+        const x = Math.max(0, f.x + f.w - w);
+        const y = f.y + f.h + 8;
+        const h = Math.min(items.length, layout ? 6 : 5) * rowH;
+        components.push({ name: 'shade', gpu: 'sheet', x, y, w, h: h + 2 * pad, opts: { dim: 0.32, radius: pad * 2, solid: true } },
+            { name: 'sourceList', gpu: 'appList', x: x + pad, y: y + pad, w: w - 2 * pad, h,
+                opts: { items, rowH, checkboxes: true, top: scroll['store.sourceList'] || 0 } });
+    }
     const shift = Object.assign({}, ...components.filter((c) => c.opts.shift && !c.opts.hidden).map((c) => c.opts.shift));
     // opts.ifHidden ({ name, dy, dh }): while that one is hidden, this one moves down by dy and grows by dh
     const hiddenNow = (n) => { const o = components.find((x) => x.name === n); return !o || !!o.opts.hidden; };
@@ -245,8 +262,8 @@ const recordOpts = (layout, textScale) => (layout ? { textScale: textScale || 1,
  * frame built again: rec, the frame as it is without the grid's or list's
  * rows (what is behind them shows between them); box, step (a row's
  * height), rows (their count), shown (rows the box holds), max (the
- * largest scroll); bar, the grid's scroll bar colour (null: a list, no
- * bar); and draw(from, n): rows from..from+n drawn from 0, 0, n * step
+ * largest scroll); bar, the scroll bar colour (null: no bar); and
+ * draw(from, n): rows from..from+n drawn from 0, 0, n * step
  * high. null when key is not on the screen or has nothing to scroll. */
 function dragOf(m, opts, key) {
     const o = opts || {};
@@ -271,7 +288,7 @@ function dragOf(m, opts, key) {
         components: [Object.assign({}, c, { x: 0, y: 0, h: n * step, opts: Object.assign({}, c.opts, { top: from, bar: false }) })] },
     Object.assign({}, ro, { design: { w: b.w, h: n * step }, area: { x: 0, y: 0, w: b.w, h: n * step }, rec: rowsRec }));
     return { rec: record(without, ro), box: b, step, rows: grid ? g.rows : g.all.length, shown: grid ? g.shown : g.n, max: g.max,
-        bar: grid ? withAlpha(kitTheme(st.theme).text, 0.25) : null, draw };
+        bar: grid || c.opts.checkboxes ? withAlpha(kitTheme(st.theme).text, 0.25) : null, draw };
 }
 
 /* A frame of a drag (dragOf's d): baseLayer, the layer of d.rec, and
@@ -288,11 +305,9 @@ function dragFrame(d, baseLayer, rowsLayer, from, top, textScale) {
     r.clip(b.x, b.y, b.w, b.h);
     r.blit(rowsLayer, b.x, b.y + (from - top) * d.step);
     r.noclip();
-    if (d.bar && d.max > 0) {
-        // as the grid draws its own (am_store_widgets.js appGrid): the track, the thumb on it
-        const h = Math.max(36, b.h * d.shown / d.rows), bw = 8;
-        r.roundRect(b.x + b.w - bw, b.y, bw, b.h, bw / 2, withAlpha('#ffffff', 0.1));
-        r.roundRect(b.x + b.w - bw, b.y + (b.h - h) * top / d.max, bw, h, bw / 2, withAlpha('#ffffff', 0.6));
+    if (d.bar) {
+        // as the grid draws its own (am_store_widgets.js appGrid)
+        scrollBar(r, b, d.shown, d.rows, top, d.max);
     }
     return r;
 }

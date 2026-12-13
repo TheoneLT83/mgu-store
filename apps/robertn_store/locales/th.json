@@ -230,6 +230,21 @@
     "Licence code added": "เพิ่มรหัสใบอนุญาตแล้ว",
     "A licence code is 4 to 64 letters, digits or -": "รหัสใบอนุญาตมี 4 ถึง 64 ตัวอักษร ตัวเลข หรือ -",
     "Add licence code failed: {0}": "เพิ่มรหัสใบอนุญาตไม่สำเร็จ: {0}",
-    "Pending": "รอดำเนินการ"
+    "Pending": "รอดำเนินการ",
+    "All sources": "แหล่งที่มาทั้งหมด",
+    "Low storage": "พื้นที่จัดเก็บเหลือน้อย",
+    "Few file slots": "ช่องไฟล์เหลือน้อย",
+    "No free app IDs": "ไม่มี ID แอปว่าง",
+    "Used": "ใช้ไป",
+    "Reserved": "สำรองไว้",
+    "Free file slots": "ช่องไฟล์ว่าง",
+    "Free app IDs": "ID แอปว่าง",
+    "Unregistered IDs": "ID ที่ไม่ได้ลงทะเบียน",
+    "DNS": "DNS",
+    "Network (recommended)": "เครือข่าย (แนะนำ)",
+    "Custom": "กำหนดเอง",
+    "Test connection": "ทดสอบการเชื่อมต่อ",
+    "Enter a valid IPv4 address": "ป้อนที่อยู่ IPv4 ที่ถูกต้อง",
+    "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้"
   }
 }

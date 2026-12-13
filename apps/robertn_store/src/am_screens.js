@@ -6,7 +6,7 @@
  * app, confirm (the sheet), installed, usb and settings are IterioDev's App
  * Manager 2 screens (mgu-app-store apps/oap-appmanager/renderer/screens.json
  * @ 4d5f508, the HMI UI builder's export of projects/app-manager.json) with the Store's labels; source, offer, pick, accounts, login, phone,
- * type (his Add repository page's text box and keyboard), wifi (his App Manager 2.0.6's Wi-Fi page), prefer, changelog and proxy are the Store's
+ * type (his Add repository page's text box and keyboard), wifi (his App Manager 2.0.6's Wi-Fi page), prefer, changelog, dns, proxy and storage are the Store's
  * own in the same frame. Each element is drawn by am_gpu.js; src/store_ui.js gives their values.
  */
 const SCREENS = {
@@ -121,16 +121,32 @@ const SCREENS = {
      }
     },
     {
+     "name": "sourceFilter",
+     "rtype": "gpu",
+     "gpu": "vbutton",
+     "x": 2293,
+     "y": 130,
+     "w": 126,
+     "h": 111,
+     "opts": {
+      "text": "",
+      "style": "funnel",
+      "size": 56
+     },
+     "onTap": "event:sourceFilter"
+    },
+    {
      "name": "online",
      "rtype": "gpu",
      "gpu": "chips",
-     "x": 1980,
+     "x": 2430,
      "y": 146,
-     "w": 860,
+     "w": 410,
      "h": 84,
      "opts": {
       "items": "",
-      "align": "right"
+      "align": "right",
+      "fit": true
      }
     },
     {
@@ -2457,6 +2473,89 @@ const SCREENS = {
   },
   {
    "kind": "gpu",
+   "name": "dns",
+   "theme": "m_tricolour",
+   "bg": "theme",
+   "components": [
+    {
+     "name": "nav",
+     "rtype": "gpu",
+     "gpu": "sideNav",
+     "x": 126,
+     "y": 114,
+     "w": 300,
+     "h": 726,
+     "opts": {
+      "items": "Store, grid\nInstalled, check\nUSB, usb\nSettings, gear",
+      "sel": 0
+     }
+    },
+    {
+     "name": "back",
+     "rtype": "gpu",
+     "gpu": "vbutton",
+     "x": 480,
+     "y": 138,
+     "w": 96,
+     "h": 96,
+     "opts": {
+      "text": "",
+      "vicon": "back",
+      "style": "round",
+      "color": "#f4f7fb"
+     },
+     "onTap": "event:back"
+    },
+    {
+     "name": "title",
+     "rtype": "gpu",
+     "gpu": "text",
+     "x": 610,
+     "y": 138,
+     "w": 1600,
+     "h": 90,
+     "opts": {
+      "text": "DNS",
+      "size": 72,
+      "font": "bold",
+      "align": "left",
+      "color": "text"
+     }
+    },
+    {
+     "name": "status",
+     "rtype": "gpu",
+     "gpu": "text",
+     "x": 940,
+     "y": 170,
+     "w": 1700,
+     "h": 48,
+     "opts": {
+      "text": "",
+      "size": 34,
+      "font": "label",
+      "align": "left",
+      "color": "dim"
+     }
+    },
+    {
+     "name": "rows",
+     "rtype": "gpu",
+     "gpu": "appList",
+     "x": 610,
+     "y": 244,
+     "w": 1500,
+     "h": 600,
+     "opts": {
+      "items": [],
+      "rowH": 100,
+      "empty": ""
+     }
+    }
+   ]
+  },
+  {
+   "kind": "gpu",
    "name": "proxy",
    "theme": "m_tricolour",
    "bg": "theme",
@@ -2535,6 +2634,89 @@ const SCREENS = {
       "align": "left",
       "color": "#ffb020",
       "wrap": true
+     }
+    }
+   ]
+  },
+  {
+   "kind": "gpu",
+   "name": "storage",
+   "theme": "m_tricolour",
+   "bg": "theme",
+   "components": [
+    {
+     "name": "nav",
+     "rtype": "gpu",
+     "gpu": "sideNav",
+     "x": 126,
+     "y": 114,
+     "w": 300,
+     "h": 726,
+     "opts": {
+      "items": "Store, grid\nInstalled, check\nUSB, usb\nSettings, gear",
+      "sel": 0
+     }
+    },
+    {
+     "name": "back",
+     "rtype": "gpu",
+     "gpu": "vbutton",
+     "x": 480,
+     "y": 138,
+     "w": 96,
+     "h": 96,
+     "opts": {
+      "text": "",
+      "vicon": "back",
+      "style": "round",
+      "color": "#f4f7fb"
+     },
+     "onTap": "event:back"
+    },
+    {
+     "name": "title",
+     "rtype": "gpu",
+     "gpu": "text",
+     "x": 610,
+     "y": 138,
+     "w": 1600,
+     "h": 90,
+     "opts": {
+      "text": "Storage",
+      "size": 72,
+      "font": "bold",
+      "align": "left",
+      "color": "text"
+     }
+    },
+    {
+     "name": "status",
+     "rtype": "gpu",
+     "gpu": "text",
+     "x": 1000,
+     "y": 170,
+     "w": 1640,
+     "h": 48,
+     "opts": {
+      "text": "",
+      "size": 34,
+      "font": "label",
+      "align": "left",
+      "color": "dim"
+     }
+    },
+    {
+     "name": "list",
+     "rtype": "gpu",
+     "gpu": "appList",
+     "x": 610,
+     "y": 244,
+     "w": 1500,
+     "h": 600,
+     "opts": {
+      "items": [],
+      "rowH": 100,
+      "empty": ""
      }
     }
    ]

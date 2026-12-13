@@ -7,7 +7,7 @@ It is the screen of [mgu-updater](../../native/mgu-updater/README.md),
 which does all the work; the app shows the state the updater streams over
 its socket and sends it requests: check, install and reboot, and the
 privileged ones (uninstall, source-add, source-probe, source-remove, token-add, token-remove,
-login-start, login-cancel, code-add, code-remove, web, proxy-set, and uplink-prefer, wifi-enable, wifi-5ghz, wifi-scan, wifi-connect,
+login-start, login-cancel, code-add, code-remove, web, dns-set, dns-test, proxy-set, and uplink-prefer, wifi-enable, wifi-5ghz, wifi-scan, wifi-connect,
 wifi-forget, which the updater relays to [mgu-uplink](../../native/mgu-uplink/README.md)),
 which carry the secret the updater leaves in the app's data folder
 (`data/updater-secret`, read again for every request). It is for iDrive 7
@@ -40,6 +40,13 @@ USB, Settings) beside:
   head unit only (the updater's `compat: "no"`) is listed only while
   installed, so it can be removed (on the widget screens too). A version
   not for this head unit is not counted as an update.
+  With two or more non-USB sources, the funnel beside the filters opens a
+  list of sources. Check any combination to filter the tiles and offers
+  across All, Apps and Tools. The grid updates with each choice. Back
+  or a tap outside closes the list. **All sources**, checking every
+  source or clearing the last check shows everything. The badge counts
+  selected sources. Installed, USB, progress and updates are independent
+  of the filter.
 - **A component's page**: picture, name, author and source, Version, Commit, size, `Id
   <id>` (an app installed under another id than its source's), App
   or Tool, its head units and capability, the description; Installed and
@@ -78,10 +85,11 @@ USB, Settings) beside:
   components, error, Remove with a confirm step, and while a sign-in does
   not reach a private one the GitHub App's install page as a QR code and
   its address), Add source, Wi-Fi (below), Accounts (each one's Remove with a confirm
-  step; Sign in with GitHub while `state.signin` is true; Add token), Proxy
+  step; Sign in with GitHub while `state.signin` is true; Add token), DNS (with a compatible uplink, test the connection or choose a resolver), Proxy
   (Off or its address, with an updater that reports `state.proxy`: its page
   turns it on or off and sets its address, `http://` or `socks5://`, checked
-  before it is sent), Phone access, Storage (free space on `/var/opt`) and Head unit
+  before it is sent), Phone access, Storage (with an updater that reports its capacity,
+  its page, [Storage](#storage); else the free space on `/var/opt`) and Head unit
   load (processor and free memory), read every 2 s while Settings is shown, the head
   unit and versions, Check now,
   Restart head unit.
@@ -355,6 +363,20 @@ typed, sends nothing. A
 USB stick holding a catalog or a repo tree appears in the list by itself
 ([mgu-updater](../../native/mgu-updater/README.md)).
 
+## Storage
+
+On the drawn screens, **Settings → Storage** shows the updater's local
+readings for the head unit's data partition, as rows like Information's,
+what is low in amber; the Store's status line says it too. Available space excludes
+blocks reserved by the filesystem. File slots count free inodes. The Store
+warns below 1 GiB available or 4,096 free file slots, and when all app IDs
+are taken. An install can need more space than these warning thresholds.
+
+App ID counts come from the deploy tool's last status report. Unregistered
+IDs own files but have no matching entry in the app registry. They can
+include installs in progress. The count alone cannot identify abandoned
+data or show how much space it uses. A dash means no reading is available.
+
 ## Phone access
 
 **Phone access** turns the updater's phone page on or off (`On` / `Off`)
@@ -487,15 +509,15 @@ tools/test_fit.js          every language's words on every drawn screen: nothing
 tools/shots.js             screenshots of the drawn screens through mgu-render --replay (STORE_LANGUAGE: in that language)
 tools/test_drag.js         a drag frame against the frame built whole, through mgu-render --replay
 tools/make_icon.py         the 140x140 tile icon from tools/store_icon.svg (headless Chromium)
-robertn_store@0.9.88/       staged package tree (no javascript/: the build writes it)
+robertn_store@0.9.89/       staged package tree (no javascript/: the build writes it)
 ```
 
 ## Build
 
 ```sh
 cd apps/robertn_store
-node tools/build.js                                # robertn_store@0.9.88.src.tgz
-node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.88.tgz (MGU_SDK_DONOR)
+node tools/build.js                                # robertn_store@0.9.89.src.tgz
+node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.89.tgz (MGU_SDK_DONOR)
 node tools/test_view.js && node tools/test_rhmi.js && node tools/test_qr.js && node tools/test_speller.js &&
     node tools/test_screens.js && node tools/test_store.js && STORE_HMI=ID8 node tools/test_store.js &&
     node tools/test_i18n.js

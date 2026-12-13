@@ -12,7 +12,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * model: { st (the updater's state or null), connected, secret (whether the
  * updater secret is there), version (this Store's), stack (pages; the first
  * { name: 'main' }), tab (store, installed, usb, settings), filter (all,
- * app, tool), note (the Sources status line), login ({ waiting, refusal }),
+ * app, tool), sourceFilter (selected ids, empty for all), note (the Sources status line), login ({ waiting, refusal }),
  * webText (the web-url file), accountsNote ({ text, error }: the Accounts
  * status line), pick (the GitHub repo being added: { repo, probe (the
  * updater's answer, null while it looks), tokenNote (Add token's status
@@ -25,6 +25,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * What a press does rides on the values as `act`: on a button's opts, on
  * each nav, grid and list item, on each filter cell (acts). The acts:
  * { do: 'tab', tab }, { do: 'filter', filter }, { do: 'open', page },
+ * { do: 'repository', id }, { do: 'repository-page', start },
  * { do: 'back' }, { do: 'check' }, { do: 'install', id }, { do: 'update-all' }, { do: 'cancel', id }, { do: 'cancel-all' },
  * { do: 'remove', id, tools? }, { do: 'restart' }, { do: 'safe-mode-off' },
  * { do: 'source-remove', id }, { do: 'account-remove', id }, { do: 'add-source' },
@@ -58,7 +59,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * 0.8.28) is a row in Settings and its page (proxy): on or off, and its
  * address; model.proxyNote is the refusal of the last change.
  */
-const { PHASE, percent, rowAction, statusLine, sourceLabel, sourceState, sourceActions, sourceChannel, sourceAccount,
+const { PHASE, percent, rowAction, capacityWarning, statusLine, repositories, sourceLabel, sourceState, sourceActions, sourceChannel, sourceAccount,
     tokenLabel, tokenState, tokenSources, accountsState, loginStatus, loginCode, phoneState, phoneAddress, hmiNames,
     notForUnit, removable, requiredAlone, undoable, setupable, pickOptions, probeStatus, removeRefusal, sourceNames, listed, startPending,
     offersOf, offerFor, componentFor, codeLabel, codeState } = require('./store_view.js');
@@ -343,21 +344,32 @@ function storePanel(m, list, busy) {
     };
 }
 
-function storeView(m) {
+function storeView(m, page) {
     const busy = busyOf(m);
     const busyRow = busy && find(comps(m), busy.id);
     // the status line names a row as the tiles tell it apart
     const st = m.st && Object.assign({}, m.st, { components: m.st.components.map((c) => (listed(c) ? Object.assign({}, c, { title: named(m, c) }) : c)) });
-    const shown = comps(m).filter((c) => m.filter === 'all' || (m.filter === 'app' ? !isTool(c) : isTool(c)));
+    // the funnel's sources (two or more that are not USB sticks): what they offer, none picked: everything
+    const choices = repositories(sources(m));
+    const selected = choices.length > 1 ? m.sourceFilter || [] : [];
+    const fromPicked = (c) => !selected.length || selected.includes(c.source);
+    const matches = (c) => fromPicked(c) && (m.filter === 'all' || (m.filter === 'app' ? !isTool(c) : isTool(c)));
+    const shown = comps(m).filter(matches);
     // what is not on the car yet first, then what is, then what cannot be installed; each group in its usual order
     const cannot = (c) => !c.installed && (c.blocked || notForUnit(c));
     const list = shown.filter((c) => !c.installed && !cannot(c)).concat(shown.filter((c) => c.installed), shown.filter(cannot));
     const name = sourceNames(list, sources(m));
-    const offered = offers(m).filter((o) => m.filter === 'all' || (m.filter === 'app' ? !isTool(o) : isTool(o)));
+    const offered = offers(m).filter(matches);
+    const sourceFilter = choices.length > 1 ? button(tr("Sources"), { do: 'open', page: { name: 'repositories' } }, { count: selected.length }) : hidden;
+    const sourceList = page && page.name === 'repositories' ? repositoryRows(choices, selected, page.start || 0) : null;
+    // the status line: a storage warning (capacityWarning) in amber
+    const status = m.connected ? statusLine(st, true) : statusLine(null, false, m.secret);
+    const statusColor = status && status === capacityWarning(st && st.capacity) ? AMBER : DIM;
     const checking = !!(m.connected && m.st && m.st.catalog && m.st.catalog.checking);
     const online = m.connected && m.st && m.st.online;
     if (m.cards && lookOf(m) === 'id7') {
-        const counts = { all: comps(m).length, app: comps(m).filter((c) => !isTool(c)).length, tool: comps(m).filter(isTool).length };
+        const picked = comps(m).filter(fromPicked);
+        const counts = { all: picked.length, app: picked.filter((c) => !isTool(c)).length, tool: picked.filter(isTool).length };
         const panelV = storePanel(m, list, busy), run = runProgress(m, busy);
         return Object.assign({
             filter: { sel: Math.max(0, FILTERS.indexOf(m.filter)), acts: FILTERS.map((f) => ({ do: 'filter', filter: f })),
@@ -365,7 +377,9 @@ function storeView(m) {
             online: onlineChip(m),
             // (offline: the chip says so, the panel how to connect)
             subtitle: m.connected && !checking && !online ? { text: '', bar: null }
-                : run ? { text: '', bar: run.value, barText: run.text } : { text: m.connected ? statusLine(st, true) : statusLine(null, false, m.secret), color: DIM, bar: null },
+                : run ? { text: '', bar: run.value, barText: run.text } : { text: status, color: statusColor, bar: null },
+            sourceFilter,
+            sourceList,
             safeModeOff: safeModeOff(m),
             restartNow: safeModeOff(m).hidden ? restartNow(m) : hidden,
             grid: { items: list.map((c) => Object.assign(tile(m, c, busy, name), {
@@ -380,13 +394,41 @@ function storeView(m) {
         title: { text: tr("Store") },
         subtitle: busyRow ? { text: `${busy.phase === 'download' ? tr("Downloading {0} %", percent(busy)) : tr(PHASE[busy.phase] || 'Installing')} · ${named(m, busyRow)}`, color: BLUE }
             : m.connected && !checking && !online ? { text: tr("No internet: Settings > Internet shows how to connect the car"), color: AMBER }
-                : { text: m.connected ? statusLine(st, true) : statusLine(null, false, m.secret), color: DIM },
+                : { text: status, color: statusColor },
         filter: { sel: Math.max(0, FILTERS.indexOf(m.filter)), acts: FILTERS.map((f) => ({ do: 'filter', filter: f })) },
         online: onlineChip(m),
         safeModeOff: safeModeOff(m),
         restartNow: safeModeOff(m).hidden ? restartNow(m) : hidden,
+        sourceFilter,
+        sourceList,
         grid: { items: list.map((c) => tile(m, c, busy, name)).concat(offered.map((o) => offerTile(m, o))), empty: m.connected ? tr("Nothing here") : '' }
     };
+}
+
+/* The chooser's 24 host buttons include All sources and up to two range links. */
+function repositoryRows(choices, selected, start) {
+    const count = 21;
+    const link = (at) => ({ title: `${at + 1}–${Math.min(at + count, choices.length)} / ${choices.length}`,
+        direction: at < start ? 'left' : 'right', act: { do: 'repository-page', start: at } });
+    const items = [{ title: tr("All sources"), checked: !selected.length, all: true, act: { do: 'repository', id: null } }];
+    if (start) {
+        items.push(link(start - count));
+    }
+    const counts = Object.create(null);
+    counts[items[0].title] = 1;
+    choices.forEach((s) => {
+        const name = sourceLabel(s);
+        counts[name] = (counts[name] || 0) + 1;
+    });
+    choices.slice(start, start + count).forEach((s) => {
+        const name = sourceLabel(s);
+        const title = counts[name] > 1 ? `${name} (${s.id})` : name;
+        items.push({ title, checked: selected.includes(s.id), act: { do: 'repository', id: s.id } });
+    });
+    if (start + count < choices.length) {
+        items.push(link(start + count));
+    }
+    return items;
 }
 
 /* An offer's tag on its tile and page: Pending while it has a status (shown in full on its page), else Not owned. */
@@ -536,6 +578,28 @@ function sourceRow(s) {
         right: 'chevron', act: { do: 'open', page: { name: 'source', id: s.id } } };
 }
 
+function storageSize(bytes) {
+    if (!Number.isFinite(bytes)) return '–';
+    if (bytes < 1048576) return bytes ? '< 1 MiB' : '0 MiB';
+    return bytes < 1073741824 ? `${Math.floor(bytes / 1048576)} MiB` : `${(bytes / 1073741824).toFixed(1)} GiB`;
+}
+
+/* Settings > Storage: the updater's capacity (st.capacity) as Information's rows, a low one in amber. */
+function storageView(m) {
+    const c = (m.connected && m.st && m.st.capacity) || {};
+    const u = c.uids || {};
+    const items = [];
+    const row = (id, title, value, low) => items.push({ id, title, plain: true, right: `chip:${value}`, chipColor: low ? AMBER : DIM });
+    row('available', tr("Available"), storageSize(c.available), c.lowSpace);
+    row('used', tr("Used"), storageSize(c.used));
+    row('reserved', tr("Reserved"), storageSize(c.reserved));
+    row('files', tr("Free file slots"), Number.isFinite(c.filesFree) ? String(c.filesFree) : '–', c.lowFiles);
+    row('ids', tr("Free app IDs"), u.size ? `${u.free} / ${u.size}` : '–', u.free === 0);
+    row('held', tr("Unregistered IDs"), Number.isFinite(u.held) ? String(u.held) : '–');
+    const warning = capacityWarning(c);
+    return { title: { text: tr("Storage") }, status: { text: warning || '', color: AMBER }, list: { items, empty: '' } };
+}
+
 function settingsView(m) {
     const st = m.st;
     const srcs = sources(m);
@@ -561,6 +625,11 @@ function settingsView(m) {
     if (prefer) {
         access.push(prefer);
     }
+    const dns = dnsOf(m);
+    if (dns) {
+        access.push({ id: 'dns', title: 'DNS', sub: dnsLabel(dns), plain: true, vicon: 'route', iconColor: 'text',
+            right: 'chevron', act: { do: 'open', page: { name: 'dns' } } });
+    }
     const px = proxyOf(m);
     if (px) {
         access.push({ id: 'proxy', title: tr("Proxy"), sub: !px.on ? tr("Off") : px.error ? tr("Error") : px.address,
@@ -576,9 +645,18 @@ function settingsView(m) {
     access.push({ id: 'usb', title: 'USB', sub: sticks.length ? sticks.map(sourceLabel).join(', ') : tr("No USB stick"), plain: true, vicon: 'usb',
         iconColor: 'text', right: fresh ? `chip:${fresh}+chevron` : 'chevron', chipColor: BLUE, act: { do: 'open', page: { name: 'usb' } } });
     // the head unit's storage (/var/opt) and load, read while Settings is shown (unit_load.js)
+    // with an updater that reports capacity (st.capacity): its page; else the free space unit_load.js reads
     const u = m.unit, gb = (b) => (b / 1073741824).toFixed(1) + ' GB';
+    const cap = m.connected && st && st.capacity;
+    if (cap) {
+        const warning = capacityWarning(cap);
+        const sub = Number.isFinite(cap.available) ? `${tr("Available")} · ${storageSize(cap.available)}` : tr("Unavailable");
+        access.push({ id: 'storage', title: tr("Storage"), sub: warning || sub, subColor: warning ? AMBER : DIM, plain: true,
+            vicon: warning ? 'warning' : 'box', iconColor: warning ? AMBER : 'text',
+            right: 'chevron', act: { do: 'open', page: { name: 'storage' } } });
+    }
     if (u) {
-        if (u.disk) {
+        if (u.disk && !cap) {
             access.push({ id: 'storage', title: tr("Storage"), sub: tr("{0} free of {1}", gb(u.disk.free), gb(u.disk.size)),
                 subColor: u.disk.free < 200 * 1048576 ? AMBER : DIM, plain: true, vicon: 'box', iconColor: 'text' });
         }
@@ -999,6 +1077,35 @@ function proxyOf(m) {
     return p && typeof p === 'object' ? p : null;
 }
 
+function dnsOf(m) {
+    return m.connected && m.st && m.st.uplink && m.st.uplink.dns;
+}
+
+function dnsLabel(server) {
+    return { network: tr("Network (recommended)"), google: 'Google', cloudflare: 'Cloudflare', quad9: 'Quad9',
+        custom: tr("Custom") }[server] || server;
+}
+
+function dnsView(m) {
+    const current = dnsOf(m);
+    const test = current && m.st.dnsTest;
+    const busy = test === 'checking';
+    const custom = current && /^[0-9]/.test(current);
+    const status = !current ? tr("Waiting") : busy ? tr("Checking") : m.dnsNote || (test === 'connected' ? tr("Connected") : '');
+    const items = current ? ['network', 'google', 'cloudflare', 'quad9', 'custom'].map((server) => {
+        const selected = server === current || (server === 'custom' && custom);
+        return { id: server, title: dnsLabel(server), sub: server === 'custom' && custom ? current : '', plain: true,
+            vicon: server === 'custom' ? 'wrench' : 'route', iconColor: 'text',
+            right: selected ? 'chip:' + tr("In use") : server === 'custom' ? 'chevron' : '', chipColor: GREEN,
+            act: busy || server === current ? null : { do: 'dns-set', server } };
+    }) : [];
+    if (current) {
+        items.push({ id: 'test', title: tr("Test connection"), sub: '', plain: true, vicon: 'refresh', iconColor: 'text',
+            act: busy ? null : { do: 'dns-test' } });
+    }
+    return { rows: { items, empty: '' }, status: { text: status, color: m.dnsNote ? AMBER : test === 'connected' ? GREEN : DIM } };
+}
+
 function proxyView(m) {
     const p = proxyOf(m) || { on: false };
     return {
@@ -1176,7 +1283,11 @@ function view(m) {
     let screen = page.name === 'main' ? m.tab : page.name;
     let values;
     switch (screen) {
-    case 'store': values = storeView(m); break;
+    case 'repositories':
+    case 'store':
+        screen = 'store';
+        values = storeView(m, page);
+        break;
     case 'installed': values = installedView(m); break;
     case 'usb': values = usbView(m); break;
     case 'settings': values = settingsView(m); break;
@@ -1220,8 +1331,10 @@ function view(m) {
     case 'type': values = typeView(m, page); break;
     case 'wifi': values = wifiView(m); break;
     case 'prefer': values = preferView(m); break;
+    case 'dns': values = dnsView(m); break;
     case 'proxy': values = proxyView(m); break;
-    default: screen = 'store'; values = storeView(m);
+    case 'storage': values = storageView(m); break;
+    default: screen = 'store'; values = storeView(m, page);
     }
     // the Wi-Fi page lights its menu item; USB is Settings' (Access)
     values.nav = nav(m, screen === 'wifi' ? TABS.indexOf('wifi') : screen === 'usb' ? TABS.indexOf('settings') : tabSel);
@@ -1267,5 +1380,5 @@ function icons(v, st) {
     return out.filter((f, i) => out.indexOf(f) === i);
 }
 
-module.exports = { view, icons, typeKey, offerTag, wifiOf, proxyOf, TABS, FILTERS, restartShown, canRestart,
+module.exports = { view, icons, typeKey, offerTag, wifiOf, dnsOf, dnsLabel, dnsView, proxyOf, TABS, FILTERS, restartShown, canRestart,
     wifiLine, wifiNets, netLine, bandNote, scanningOf, GROUPS, groupLabel, groupInUse, preferStatus };

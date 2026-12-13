@@ -1,5 +1,12 @@
 # mgu-uplink changelog
 
+## 0.7.30
+
+- Needs mgu-updater 0.8.85.
+
+robertnisipeanu/mgu-store's 0.7.29 (their numbering):
+- The Store and phone page can select a DNS server for apps without restarting. The default uses the servers supplied by the network.
+
 ## 0.7.29
 
 robertnisipeanu/mgu-store's 0.7.28 (their numbering):
