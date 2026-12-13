@@ -313,6 +313,8 @@ const picks = () => els.pickList.children.map((r) => r.textContent);
     state = Object.assign({}, state, { uplink: { device: null, state: 'down', wifi: { enabled: false, link: 'down' } } });
     await pollNow();
     assert.strictEqual(els.wifiOn.checked, false);
+    els['tab-settings'].onclick();
+    await settle();
     assert(!byText('DNS'));
     state.uplink = { dns: 'network' };
     await pollNow();
