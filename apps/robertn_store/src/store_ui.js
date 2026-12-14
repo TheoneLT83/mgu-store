@@ -602,6 +602,7 @@ function storageView(m) {
 
 function settingsView(m) {
     const st = m.st;
+    const checking = !!(st && st.catalog && st.catalog.checking);
     const srcs = sources(m);
     const toks = tokens(m);
     const web = m.connected && st && st.web && typeof st.web === 'object' ? st.web : null;
@@ -675,8 +676,8 @@ function settingsView(m) {
         addRepo: srcs ? button(tr("Add source"), { do: 'add-source' }, { vicon: 'plus', style: 'tinted', color: BLUE }) : hidden,
         access: { items: access, scrollbar: true },
         connLabel: { text: tr("ACCESS") },
-        checkNow: m.connected ? button(st.catalog && st.catalog.checking ? tr("Checking") : tr("Check now"), { do: 'check' },
-            { vicon: 'refresh', style: 'outline', size: 26 }) : hidden,
+        checkNow: m.connected ? button(checking ? tr("Checking") : tr("Check now"), { do: 'check' },
+            { vicon: 'refresh', style: 'outline', size: 26, disabled: checking, keepPlace: true }) : hidden,
         restart: restartShown(m) ? button(tr("Restart head unit"), { do: 'open', page: { name: 'confirm', kind: 'restart' } },
             { vicon: 'refresh', style: 'outline', size: 26, disabled: !canRestart(m) }) : hidden
     };

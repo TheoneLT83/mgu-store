@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.90
+
+robertnisipeanu/mgu-store's 0.9.58 (their numbering), in this Store's look:
+- Check now in Settings and Check for updates on the widget screen are disabled while the Store checks for updates.
+
 ## 0.9.89
 
 robertnisipeanu/mgu-store's 0.9.54 to 0.9.57 (their numbering), in this Store's look:

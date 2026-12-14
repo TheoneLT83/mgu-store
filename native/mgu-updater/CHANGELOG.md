@@ -1,5 +1,11 @@
 # Updater changelog
 
+## 0.8.86
+
+robertnisipeanu/mgu-store's 0.8.85 (their numbering):
+- On iDrive 7, **Settings → App slots** on the phone page lets the owner preview an unregistered BMW app home and schedule recovery for the next restart. The head unit keeps the files and profile data in private archives.
+- The phone's system log includes the last app UID inventory. With a deploy tool that reports registrations, it shows the sample time, duplicate claims and which app homes hold UIDs without a registration.
+
 ## 0.8.85
 
 robertnisipeanu/mgu-store's 0.8.84 (their numbering):

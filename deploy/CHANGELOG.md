@@ -1,5 +1,11 @@
 # Deploy tool changelog
 
+## 0.8.49
+
+robertnisipeanu/mgu-store's 0.8.45 and their unreleased changes (their numbering):
+- `mgu-install.js` asks for root's SSH key when the head unit refuses the keys ssh offers by itself, or `--identity` names no file: the SSH root tool (idrive7-8-ssh-root) or the key, in Windows' file dialog or dragged onto the terminal. It uses the key the tool saved and prints its path for `--identity`.
+- On iDrive 7, tool maintenance keeps the files needed to restore an interrupted Store app update at boot. Duplicate UID claims block cleanup and data moves for the affected apps. Status lists UID claims and identifies unfinished installs.
+
 ## 0.8.48
 
 robertnisipeanu/mgu-store's 0.8.44 and their unreleased changes (their numbering):

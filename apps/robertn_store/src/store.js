@@ -792,7 +792,7 @@ class Store extends OnlineApp {
             }
         });
         removeStaleQr();
-        this._bind(C.check, () => this._send({ op: 'check' }));
+        this._bind(C.check, () => this._checkNow());
         this._bind(C.safeModeOff, () => this._privileged({ op: 'safe-mode-off' }));
         this._bind(C.restart, () => this._openState(S.restart));
         this._bind(C.restartCancel, () => this._closeState(S.restart));
@@ -1070,7 +1070,7 @@ class Store extends OnlineApp {
                 this._render();
                 break;
             }
-            this._send({ op: 'check' });
+            this._checkNow();
             break;
         }
         case 'open':
@@ -1316,6 +1316,12 @@ class Store extends OnlineApp {
     _closeState(name) {
         return Promise.resolve(this.rhmiApplication.closeState(this._states[name] || name))
             .catch((err) => logger.warn(`closeState ${name} failed: ${err && err.message}`));
+    }
+
+    _checkNow() {
+        if (this._connected && this._st && !this._st.catalog.checking) {
+            this._send({ op: 'check' });
+        }
     }
 
     /* The confirm step's Restart, greyed out while an install runs or waits;
@@ -2130,7 +2136,9 @@ class Store extends OnlineApp {
         const st = this._st;
         const connected = this._connected && !!st;
         this._set(C.status, 'Text', connected ? statusLine(st, true) : statusLine(null, false, !!readSecret()), 'Text');
-        this._set(C.check, 'Text', connected && st.catalog.checking ? tr("Checking") : tr("Check for updates"), 'Text');
+        const checking = connected && st.catalog.checking;
+        this._set(C.check, 'Text', checking ? tr("Checking") : tr("Check for updates"), 'Text');
+        this._enable(C.check, !checking);
         // the first item that takes the focus: the start screen opens on it
         this._show(C.safeModeOff, connected && !!st.safeMode && !st.busy);
 
