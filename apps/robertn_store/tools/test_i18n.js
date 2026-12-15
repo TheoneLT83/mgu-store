@@ -261,6 +261,13 @@ langFonts.forEach((a) => langFonts.filter((b) => b === a || (CJK.indexOf(a) >= 0
     const col = shelves(interRows.concat(ownRows(a), a === b ? [] : ownRows(b)));
     ok(Math.max(...col) <= PAGE_ROWS && col.length / 2 <= PAGES, `${a} then ${b}: Inter's and their atlases in the glyph pages (${col})`);
 }));
+// with the other Inter language fonts (src/kit_fonts.js OTHER) for names the language's font lacks letters of: names
+// in every script on one screen, also while one Chinese, Japanese or Korean font follows another
+const OTHER = ['latin', 'cyrillic', 'greek', 'vietnamese'];
+langFonts.forEach((a) => langFonts.filter((b) => b === a || (CJK.indexOf(a) >= 0 && CJK.indexOf(b) >= 0)).forEach((b) => {
+    const col = shelves(interRows.concat(ownRows(a), a === b ? [] : ownRows(b), ...OTHER.filter((o) => o !== a && o !== b).map(ownRows)));
+    ok(Math.max(...col) <= PAGE_ROWS && col.length / 2 <= PAGES, `${a} then ${b}, and ${OTHER.join(', ')}: in the glyph pages (${col})`);
+}));
 // every character of a Chinese, Japanese or Korean language's words in its sharp 40 px set (tools/bake_cjk.py)
 all.filter((l) => CJK.indexOf(l.font) >= 0).forEach((l) => {
     const sharp = JSON.parse(fs.readFileSync(path.join(TREE, 'fonts', `${l.font}.json`), 'utf8')).sizes.find((a) => / ui@40@/.test(a.key));
@@ -315,5 +322,21 @@ i18n.setHmiLanguage('DEUTSCH');
 const deQuote = fonts.get('label', 28, 'Alex’s iPhone');
 ok(/latin/.test(deQuote.key) && fonts.glyph(deQuote, '’') === deQuote.glyphs[0x2019], 'German: the language font\'s own ’');
 i18n.setHmiLanguage('ENGLISCH__UK');
+
+// a name in letters the display language's font lacks: the Inter language font with all of them, kept until the
+// language changes; one with an emoji too: that font, the emoji "?"
+const whole = (f, w) => Array.from(w).filter((ch) => !f.glyphs[ch.codePointAt(0)]);
+i18n.setHmiLanguage('ENGLISCH__UK');
+const sk = fonts.get('label', 28, 'Kaviareň Ťažká');
+eq(whole(sk, 'Kaviareň Ťažká'), [], 'English: a Slovak network\'s name drawn whole');
+ok(fonts.get('label', 28, 'Kaviareň Ťažká') === sk, 'English: the other font kept while in use');
+eq(whole(fonts.get('bold', 30, 'Дача'), 'Дача'), [], 'English: a Russian name drawn whole');
+eq(whole(fonts.get('label', 28, 'Kaviareň ☕'), 'Kaviareň'), [], 'English: a name with an emoji: its letters drawn');
+i18n.setHmiLanguage('RUSSISCH');
+eq(whole(fonts.get('label', 28, 'Kaviareň'), 'Kaviareň'), [], 'Russian: a Slovak name drawn whole');
+eq(whole(fonts.get('label', 28, 'Ελλάδα'), 'Ελλάδα'), [], 'Russian: a Greek name drawn whole');
+i18n.setHmiLanguage('ENGLISCH__UK');
+ok(fonts.get('label', 28, 'Kaviareň Ťažká') !== sk, 'the other fonts let go when the language changes');
+ok(fonts.get('label', 28, '应用商店') === inter, 'English: Chinese, which no other font has: Inter');
 
 console.log(`i18n: ${all.length} locale(s), ${used.size} words, ${checks} checks pass`);

@@ -21,6 +21,12 @@
  * They are the package's fonts/<name>.json, outside the app's bundle.
  * Each is loaded when first used, and let go when another language is in
  * use.
+ *
+ * Text that neither the look's font nor the language's draws whole (a
+ * Slovak network's name while the display is in English or Russian) is
+ * drawn with the Inter language font (OTHER) that has all its letters,
+ * else the one that lacks the fewest. Those in use are kept, beside the
+ * language's, until the language changes.
  */
 const fs = require('fs');
 const path = require('path');
@@ -37,6 +43,10 @@ const OWN = ['latin', 'greek', 'cyrillic', 'vietnamese', 'chinese', 'chinese-tc'
 const PLAIN = { 0x2018: 0x27, 0x2019: 0x27, 0x201c: 0x22, 0x201d: 0x22, 0xa0: 0x20 };
 const families = Object.create(null);   // look faces, by look-face key
 let owned = null;                       // the language font in use: its name and atlases ({ all } or by face)
+const OTHER = ['latin', 'cyrillic', 'greek', 'vietnamese'];
+let others = Object.create(null);       // the OTHER fonts in use: name -> atlases ({ all } or by face)
+let othersLang = null;                  // the display language's font (i18n.font()) they are in use with
+const letters = Object.create(null);    // an OTHER font's name -> its characters (a Set)
 let look = 'id8';
 
 /** The look whose faces get() picks from: 'id7' or 'id8' (any other: 'id8'). */
@@ -88,14 +98,23 @@ function load(name) {
     return faces;
 }
 
+function dropFaces(faces) {
+    require('./kit_record.js').dropAtlases([].concat(...Object.keys(faces).map((k) => faces[k])));
+}
+
 /* The atlases of the display language's own font for the family when
- * wanted, else null. One no longer the language's is let go whole. */
+ * wanted, else null. One no longer the language's is let go whole, and so
+ * are the OTHER fonts in use with it. */
 function ownSizes(wanted, fam) {
     const name = i18n.font();
     if (owned && owned.name !== name) {
-        const faces = owned.faces;
-        require('./kit_record.js').dropAtlases([].concat(...Object.keys(faces).map((k) => faces[k])));
+        dropFaces(owned.faces);
         owned = null;
+    }
+    if (othersLang !== name) {
+        Object.keys(others).forEach((n) => dropFaces(others[n]));
+        others = Object.create(null);
+        othersLang = name;
     }
     if (!wanted || OWN.indexOf(name) < 0) {
         return null;
@@ -124,23 +143,75 @@ function has(f, s) {
     return true;
 }
 
+/* How many characters of s glyphs (an atlas's, or a Set) has neither for itself nor as a plain stand-in. */
+function lacks(glyphs, s) {
+    const is = glyphs instanceof Set ? (c) => glyphs.has(c) : (c) => !!glyphs[c];
+    let n = 0;
+    for (const ch of s) {
+        const c = ch.codePointAt(0);
+        if (!is(c) && !(PLAIN[c] !== undefined && is(PLAIN[c]))) {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* An OTHER font's characters, read once (every size and face of one has the same, tools/bake_inter.py). */
+function lettersOf(n) {
+    if (!letters[n]) {
+        const m = JSON.parse(fs.readFileSync(path.join(fontDir(), `${n}.json`), 'utf8'));
+        letters[n] = new Set(Object.keys((m.sizes || m.faces.regular.sizes)[0].glyphs).map(Number));
+    }
+    return letters[n];
+}
+
+/* The atlases of the OTHER font that draws the most of s for the family, when it draws more than missing
+ * characters already go without (else null); kept until the language changes. */
+function otherSizes(s, missing, fam) {
+    const lang = i18n.font();
+    let best = null;
+    for (const n of OTHER) {
+        if (n === lang) continue;
+        const k = lacks(lettersOf(n), s);
+        if (k < missing) {
+            best = n;
+            missing = k;
+            if (!k) break;
+        }
+    }
+    if (!best) {
+        return null;
+    }
+    others[best] = others[best] || load(best);
+    return others[best].all || others[best][FAMILY[fam] || 'regular'];
+}
+
 /** The atlas for text at size: the look's font; for text it can't draw, while
  * the language has a font of its own, that font's atlases with all of its
- * characters (else the sizes of its largest set). */
+ * characters; else the OTHER font's that draws the most of it; else the
+ * sizes of the language font's largest set, or the look's font. */
 function get(name, size, text) {
     const fam = family(name);
     const s = text === undefined || text === null ? '' : String(text);
-    const sizes = ownSizes(s !== '' && !has(fam[0], s), name);
+    const wanted = s !== '' && !has(fam[0], s);
+    const sizes = ownSizes(wanted, name);
+    let most = null;
     if (sizes) {
         const whole = sizes.filter((f) => has(f, s));
         if (whole.length) {
             return pick(whole, size);
         }
         const count = (f) => Object.keys(f.glyphs).length;
-        const most = Math.max(...sizes.map(count));
-        return pick(sizes.filter((f) => count(f) === most), size);
+        const top = Math.max(...sizes.map(count));
+        most = sizes.filter((f) => count(f) === top);
     }
-    return pick(fam, size);
+    if (wanted) {
+        const other = otherSizes(s, lacks((most || fam)[0].glyphs, s), name);
+        if (other) {
+            return pick(other, size);
+        }
+    }
+    return pick(most || fam, size);
 }
 
 /** The glyph that draws the character ch in atlas f: its own, its plain

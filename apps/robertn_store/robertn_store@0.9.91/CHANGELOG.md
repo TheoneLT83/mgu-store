@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.91
+
+robertnisipeanu/mgu-store's 0.9.60 (their numbering), in this Store's fonts:
+- Names with accented, Cyrillic, Greek or Vietnamese letters, like a Slovak Wi-Fi network, are drawn whole when the
+  display language's font doesn't have those letters. They no longer show "?".
+
 ## 0.9.90
 
 robertnisipeanu/mgu-store's 0.9.58 (their numbering), in this Store's look:
