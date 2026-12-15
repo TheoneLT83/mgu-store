@@ -567,7 +567,9 @@ answer by them.
 `--repair` (the updater's) installs again an app `status` lists under
 `lost_apps`, from its kept package, once: after that, or when it fails,
 the app is listed under `lost_held` with the reason until it is installed
-from the Store. A capacity check that stops a repair before the app
+from the Store. The Store, which only it could install, is held until the
+next start of the head unit instead, so the repair tries it once at each
+start. A capacity check that stops a repair before the app
 manager takes it leaves it eligible for another start. While safe mode
 is on, every lost app but the Store
 (which has **Leave safe mode**) is held; the Store too under an updater before
@@ -747,11 +749,20 @@ reports an app's tile as shown only when the provisioning Telematics
 serves has its section (`tile=provisioned`) or the running MainApp-21's
 copy filled it (`tile=fallback`); `status --json` lists those apps as
 `fallback.listed_by_manager`.
-Under the backend's provisioning MainApp-21 installs no app at its start, so
-`apply-pending` leaves a queued update of a registered app out: the installed
-version stays, with its data, and once the in-place hook runs the update is
-listed in `lost_apps` with its queued package, so the updater has MainApp-21
-update the app in place after the next start.
+Under the backend's provisioning the fallback copy also lists each app of
+ours with its package in place in `installable_apps`, as its das lines do,
+so MainApp-21 installs it from its package in `preinstalled_apps` (never
+from the backend) at its start when it is not registered (after its app
+manager's supervisor wiped every app, or its registry entry was lost), and
+a queued update goes in at the next start.
+
+MainApp-21's crash handling wipes every app on the third crash in a row,
+so the fallback's in-place changes stop for the rest of the boot when
+MainApp-21 dies during one of them or within a minute after one. Until
+the next start, app changes are queued, and `status` reports why as
+`mainapp_guard`. MainApp-21 restarting for any other reason, the head
+unit's sleep included, leaves in-place changes on, and the tiles and
+listing stay in any case.
 
 MainApp-21 installs an app it finds in its `preinstalled_apps` when
 provisioning, the six das files under `/usr/share/tm/prov`, lists it, at
@@ -767,7 +778,7 @@ once. The package (`preinstalled_apps/<id>@<version>.tgz`) and the app's
 das lines go in first, as `apply-pending` puts them (below), so every later
 start has the app; its `custom_apps.json` entry gives it its provisioning
 section whenever provisioning has none for it (the copy fills only a
-listed app's empty section and never adds to `installable_apps`). `status`, run as root (the updater
+listed app's empty section; under the backend's provisioning it also lists the app in `installable_apps`). `status`, run as root (the updater
 runs it right after it installs the deploy tool), turns the fallback on
 once, when a copy of this MainApp-21's `main.js` builds, with the crash
 list's rules for remounting `/`; it reports `live_installs` in `status
