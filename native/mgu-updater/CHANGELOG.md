@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.8.87
+
+robertnisipeanu/mgu-store's 0.8.86 (their numbering):
+- Usage statistics (off in this updater: no statistics address) carry what was written to each disk: the eMMC (`written_mb`), the HDD (`hdd_mb`) and USB drives (`usb_mb`), and for each app and tool the MB of its writes that went to each (`emmc`, `hdd`, `usb`), from the files its processes hold open for writing.
+
 ## 0.8.86
 
 robertnisipeanu/mgu-store's 0.8.85 (their numbering):
