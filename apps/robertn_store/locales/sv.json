@@ -196,7 +196,6 @@
     "No internet": "Inget internet",
     "Changelog": "Ändringslogg",
     "Internet": "Internet",
-    "Information": "Information",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefon via USB",
     "Updating {0} of {1}": "Uppdaterar {0} av {1}",
@@ -245,6 +244,9 @@
     "Custom": "Anpassad",
     "Test connection": "Testa anslutning",
     "Enter a valid IPv4 address": "Ange en giltig IPv4-adress",
-    "Cannot connect to GitHub": "Kan inte ansluta till GitHub"
+    "Cannot connect to GitHub": "Kan inte ansluta till GitHub",
+    "Network options": "Nätverksalternativ",
+    "System information": "Systeminformation",
+    "Find branch": "Sök gren"
   }
 }

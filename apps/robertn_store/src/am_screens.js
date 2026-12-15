@@ -2724,9 +2724,9 @@ const SCREENS = {
  ]
 };
 
-/* Settings: the access list over the head-unit lines (Information has them), rows of a list's height, scrolled, its bar
+/* Settings: the access list over the head-unit lines (System information has them), rows of a list's height, scrolled, its bar
  * saying where; Internet: the ways as cards, its note
- * under them; Information: changelog's page. */
+ * under them; System information: changelog's page; Network options: storage's; a repo's branches: its page's title and list, Find branch in its status's place. */
 (function () {
     const by = (n) => SCREENS.screens.find((x) => x.name === n);
     const comp = (st, n) => st.components.find((c) => c.name === n);
@@ -2744,6 +2744,19 @@ const SCREENS = {
     info.name = 'information';
     comp(info, 'nav').opts.sel = 3;
     SCREENS.screens.push(info);
+    const network = JSON.parse(JSON.stringify(by('storage')));
+    network.name = 'network';
+    network.components = network.components.filter((c) => c.name !== 'status');
+    SCREENS.screens.push(network);
+    const branches = JSON.parse(JSON.stringify(by('pick')));
+    branches.name = 'branches';
+    const status = comp(branches, 'status'), list = comp(branches, 'list');
+    branches.components = branches.components.filter((c) => ['signIn', 'addToken', 'retry', 'status'].indexOf(c.name) < 0);
+    branches.components.push({ name: 'search', rtype: 'gpu', gpu: 'vbutton', x: list.x + list.w - 600, y: status.y - 70, w: 600, h: 100,
+        opts: { text: 'Find branch', vicon: 'search', style: 'outline' }, onTap: 'event:search' });
+    comp(branches, 'title').w = list.x + list.w - 600 - 40 - comp(branches, 'title').x;
+    Object.assign(list, { y: status.y + 50, h: list.h + 132 });
+    SCREENS.screens.push(branches);
 }());
 
 module.exports = SCREENS;

@@ -196,7 +196,6 @@
     "No internet": "Ei internetiä",
     "Changelog": "Muutokset",
     "Internet": "Internet",
-    "Information": "Tiedot",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Puhelin USB:n kautta",
     "Updating {0} of {1}": "Päivitetään {0}/{1}",
@@ -245,6 +244,9 @@
     "Custom": "Mukautettu",
     "Test connection": "Testaa yhteys",
     "Enter a valid IPv4 address": "Anna kelvollinen IPv4-osoite",
-    "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu"
+    "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu",
+    "Network options": "Verkkoasetukset",
+    "System information": "Järjestelmätiedot",
+    "Find branch": "Etsi haara"
   }
 }

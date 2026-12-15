@@ -198,7 +198,6 @@
     "No internet": "Geen internet",
     "Changelog": "Wijzigingen",
     "Internet": "Internet",
-    "Information": "Informatie",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefoon via USB",
     "Updating {0} of {1}": "Bijwerken {0} van {1}",
@@ -247,6 +246,9 @@
     "Custom": "Aangepast",
     "Test connection": "Verbinding testen",
     "Enter a valid IPv4 address": "Voer een geldig IPv4-adres in",
-    "Cannot connect to GitHub": "Geen verbinding met GitHub"
+    "Cannot connect to GitHub": "Geen verbinding met GitHub",
+    "Network options": "Netwerkopties",
+    "System information": "Systeeminformatie",
+    "Find branch": "Branch zoeken"
   }
 }

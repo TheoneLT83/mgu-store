@@ -200,7 +200,6 @@ module.exports = [
    "No internet": "لا يوجد إنترنت",
    "Changelog": "سجل التغييرات",
    "Internet": "الإنترنت",
-   "Information": "معلومات",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "الهاتف عبر USB",
    "Updating {0} of {1}": "جارٍ التحديث {0} من {1}",
@@ -249,7 +248,10 @@ module.exports = [
    "Custom": "مخصص",
    "Test connection": "اختبار الاتصال",
    "Enter a valid IPv4 address": "أدخل عنوان IPv4 صالحًا",
-   "Cannot connect to GitHub": "تعذر الاتصال بـ GitHub"
+   "Cannot connect to GitHub": "تعذر الاتصال بـ GitHub",
+   "Network options": "خيارات الشبكة",
+   "System information": "معلومات النظام",
+   "Find branch": "البحث عن فرع"
   }
  },
  {
@@ -451,7 +453,6 @@ module.exports = [
    "No internet": "Bez internetu",
    "Changelog": "Seznam změn",
    "Internet": "Internet",
-   "Information": "Informace",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon přes USB",
    "Updating {0} of {1}": "Aktualizace {0} z {1}",
@@ -500,7 +501,10 @@ module.exports = [
    "Custom": "Vlastní",
    "Test connection": "Otestovat připojení",
    "Enter a valid IPv4 address": "Zadejte platnou adresu IPv4",
-   "Cannot connect to GitHub": "Nelze se připojit ke GitHubu"
+   "Cannot connect to GitHub": "Nelze se připojit ke GitHubu",
+   "Network options": "Možnosti sítě",
+   "System information": "Informace o systému",
+   "Find branch": "Najít větev"
   }
  },
  {
@@ -702,7 +706,6 @@ module.exports = [
    "No internet": "Intet internet",
    "Changelog": "Ændringslog",
    "Internet": "Internet",
-   "Information": "Information",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon via USB",
    "Updating {0} of {1}": "Opdaterer {0} af {1}",
@@ -751,7 +754,10 @@ module.exports = [
    "Custom": "Brugerdefineret",
    "Test connection": "Test forbindelse",
    "Enter a valid IPv4 address": "Indtast en gyldig IPv4-adresse",
-   "Cannot connect to GitHub": "Kan ikke oprette forbindelse til GitHub"
+   "Cannot connect to GitHub": "Kan ikke oprette forbindelse til GitHub",
+   "Network options": "Netværksindstillinger",
+   "System information": "Systemoplysninger",
+   "Find branch": "Find gren"
   }
  },
  {
@@ -953,7 +959,6 @@ module.exports = [
    "No internet": "Kein Internet",
    "Changelog": "Änderungen",
    "Internet": "Internet",
-   "Information": "Informationen",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon über USB",
    "Updating {0} of {1}": "Aktualisiere {0} von {1}",
@@ -1002,7 +1007,10 @@ module.exports = [
    "Custom": "Benutzerdefiniert",
    "Test connection": "Verbindung testen",
    "Enter a valid IPv4 address": "Gültige IPv4-Adresse eingeben",
-   "Cannot connect to GitHub": "Keine Verbindung zu GitHub"
+   "Cannot connect to GitHub": "Keine Verbindung zu GitHub",
+   "Network options": "Netzwerkoptionen",
+   "System information": "Systeminformationen",
+   "Find branch": "Branch suchen"
   }
  },
  {
@@ -1204,7 +1212,6 @@ module.exports = [
    "No internet": "Χωρίς internet",
    "Changelog": "Αλλαγές",
    "Internet": "Internet",
-   "Information": "Πληροφορίες",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Τηλέφωνο μέσω USB",
    "Updating {0} of {1}": "Ενημέρωση {0} από {1}",
@@ -1253,7 +1260,10 @@ module.exports = [
    "Custom": "Προσαρμοσμένο",
    "Test connection": "Έλεγχος σύνδεσης",
    "Enter a valid IPv4 address": "Εισαγάγετε έγκυρη διεύθυνση IPv4",
-   "Cannot connect to GitHub": "Αδυναμία σύνδεσης στο GitHub"
+   "Cannot connect to GitHub": "Αδυναμία σύνδεσης στο GitHub",
+   "Network options": "Επιλογές δικτύου",
+   "System information": "Πληροφορίες συστήματος",
+   "Find branch": "Εύρεση κλάδου"
   }
  },
  {
@@ -1455,7 +1465,6 @@ module.exports = [
    "No internet": "Sin internet",
    "Changelog": "Cambios",
    "Internet": "Internet",
-   "Information": "Información",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Teléfono por USB",
    "Updating {0} of {1}": "Actualizando {0} de {1}",
@@ -1504,7 +1513,10 @@ module.exports = [
    "Custom": "Personalizado",
    "Test connection": "Probar conexión",
    "Enter a valid IPv4 address": "Introduce una dirección IPv4 válida",
-   "Cannot connect to GitHub": "No se puede conectar a GitHub"
+   "Cannot connect to GitHub": "No se puede conectar a GitHub",
+   "Network options": "Opciones de red",
+   "System information": "Información del sistema",
+   "Find branch": "Buscar rama"
   }
  },
  {
@@ -1706,7 +1718,6 @@ module.exports = [
    "No internet": "Sin internet",
    "Changelog": "Cambios",
    "Internet": "Internet",
-   "Information": "Información",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Móvil por USB",
    "Updating {0} of {1}": "Actualizando {0} de {1}",
@@ -1755,7 +1766,10 @@ module.exports = [
    "Custom": "Personalizado",
    "Test connection": "Probar conexión",
    "Enter a valid IPv4 address": "Introduce una dirección IPv4 válida",
-   "Cannot connect to GitHub": "No se puede conectar a GitHub"
+   "Cannot connect to GitHub": "No se puede conectar a GitHub",
+   "Network options": "Opciones de red",
+   "System information": "Información del sistema",
+   "Find branch": "Buscar rama"
   }
  },
  {
@@ -1957,7 +1971,6 @@ module.exports = [
    "No internet": "Ei internetiä",
    "Changelog": "Muutokset",
    "Internet": "Internet",
-   "Information": "Tiedot",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Puhelin USB:n kautta",
    "Updating {0} of {1}": "Päivitetään {0}/{1}",
@@ -2006,7 +2019,10 @@ module.exports = [
    "Custom": "Mukautettu",
    "Test connection": "Testaa yhteys",
    "Enter a valid IPv4 address": "Anna kelvollinen IPv4-osoite",
-   "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu"
+   "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu",
+   "Network options": "Verkkoasetukset",
+   "System information": "Järjestelmätiedot",
+   "Find branch": "Etsi haara"
   }
  },
  {
@@ -2208,7 +2224,6 @@ module.exports = [
    "No internet": "Pas d’Internet",
    "Changelog": "Changements",
    "Internet": "Internet",
-   "Information": "Informations",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Cellulaire par USB",
    "Updating {0} of {1}": "Mise à jour {0} sur {1}",
@@ -2257,7 +2272,10 @@ module.exports = [
    "Custom": "Personnalisé",
    "Test connection": "Tester la connexion",
    "Enter a valid IPv4 address": "Saisissez une adresse IPv4 valide",
-   "Cannot connect to GitHub": "Connexion à GitHub impossible"
+   "Cannot connect to GitHub": "Connexion à GitHub impossible",
+   "Network options": "Options réseau",
+   "System information": "Informations système",
+   "Find branch": "Chercher une branche"
   }
  },
  {
@@ -2459,7 +2477,6 @@ module.exports = [
    "No internet": "Pas d’Internet",
    "Changelog": "Changements",
    "Internet": "Internet",
-   "Information": "Informations",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Téléphone par USB",
    "Updating {0} of {1}": "Mise à jour {0} sur {1}",
@@ -2508,7 +2525,10 @@ module.exports = [
    "Custom": "Personnalisé",
    "Test connection": "Tester la connexion",
    "Enter a valid IPv4 address": "Saisissez une adresse IPv4 valide",
-   "Cannot connect to GitHub": "Connexion à GitHub impossible"
+   "Cannot connect to GitHub": "Connexion à GitHub impossible",
+   "Network options": "Options réseau",
+   "System information": "Informations système",
+   "Find branch": "Chercher une branche"
   }
  },
  {
@@ -2710,7 +2730,6 @@ module.exports = [
    "No internet": "אין אינטרנט",
    "Changelog": "יומן שינויים",
    "Internet": "אינטרנט",
-   "Information": "מידע",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "טלפון דרך USB",
    "Updating {0} of {1}": "מעדכן {0} מתוך {1}",
@@ -2759,7 +2778,10 @@ module.exports = [
    "Custom": "מותאם אישית",
    "Test connection": "בדיקת חיבור",
    "Enter a valid IPv4 address": "יש להזין כתובת IPv4 תקינה",
-   "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub"
+   "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub",
+   "Network options": "אפשרויות רשת",
+   "System information": "מידע מערכת",
+   "Find branch": "חיפוש ענף"
   }
  },
  {
@@ -2961,7 +2983,6 @@ module.exports = [
    "No internet": "Nincs internet",
    "Changelog": "Változások",
    "Internet": "Internet",
-   "Information": "Információ",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon USB-n keresztül",
    "Updating {0} of {1}": "Frissítés: {0}/{1}",
@@ -3010,7 +3031,10 @@ module.exports = [
    "Custom": "Egyéni",
    "Test connection": "Kapcsolat tesztelése",
    "Enter a valid IPv4 address": "Adjon meg érvényes IPv4-címet",
-   "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz"
+   "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz",
+   "Network options": "Hálózati beállítások",
+   "System information": "Rendszerinformációk",
+   "Find branch": "Ág keresése"
   }
  },
  {
@@ -3212,7 +3236,6 @@ module.exports = [
    "No internet": "Tidak ada internet",
    "Changelog": "Log perubahan",
    "Internet": "Internet",
-   "Information": "Informasi",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Ponsel lewat USB",
    "Updating {0} of {1}": "Memperbarui {0} dari {1}",
@@ -3261,7 +3284,10 @@ module.exports = [
    "Custom": "Kustom",
    "Test connection": "Uji koneksi",
    "Enter a valid IPv4 address": "Masukkan alamat IPv4 yang valid",
-   "Cannot connect to GitHub": "Tidak dapat terhubung ke GitHub"
+   "Cannot connect to GitHub": "Tidak dapat terhubung ke GitHub",
+   "Network options": "Opsi jaringan",
+   "System information": "Informasi sistem",
+   "Find branch": "Cari cabang"
   }
  },
  {
@@ -3463,7 +3489,6 @@ module.exports = [
    "No internet": "Nessuna connessione",
    "Changelog": "Novità",
    "Internet": "Internet",
-   "Information": "Informazioni",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefono tramite USB",
    "Updating {0} of {1}": "Aggiornamento {0} di {1}",
@@ -3512,7 +3537,10 @@ module.exports = [
    "Custom": "Personalizzato",
    "Test connection": "Verifica connessione",
    "Enter a valid IPv4 address": "Inserisci un indirizzo IPv4 valido",
-   "Cannot connect to GitHub": "Impossibile connettersi a GitHub"
+   "Cannot connect to GitHub": "Impossibile connettersi a GitHub",
+   "Network options": "Opzioni di rete",
+   "System information": "Informazioni di sistema",
+   "Find branch": "Cerca ramo"
   }
  },
  {
@@ -3714,7 +3742,6 @@ module.exports = [
    "No internet": "インターネットなし",
    "Changelog": "変更履歴",
    "Internet": "インターネット",
-   "Information": "情報",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "USB接続のスマートフォン",
    "Updating {0} of {1}": "更新中 {0}/{1}",
@@ -3763,7 +3790,10 @@ module.exports = [
    "Custom": "カスタム",
    "Test connection": "接続テスト",
    "Enter a valid IPv4 address": "有効なIPv4アドレスを入力してください",
-   "Cannot connect to GitHub": "GitHubに接続できません"
+   "Cannot connect to GitHub": "GitHubに接続できません",
+   "Network options": "ネットワーク設定",
+   "System information": "システム情報",
+   "Find branch": "ブランチをさがす"
   }
  },
  {
@@ -3965,7 +3995,6 @@ module.exports = [
    "No internet": "인터넷 없음",
    "Changelog": "변경 내역",
    "Internet": "인터넷",
-   "Information": "정보",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "USB로 연결한 휴대폰",
    "Updating {0} of {1}": "업데이트 중 {0}/{1}",
@@ -4014,7 +4043,10 @@ module.exports = [
    "Custom": "사용자 지정",
    "Test connection": "연결 테스트",
    "Enter a valid IPv4 address": "올바른 IPv4 주소를 입력하세요",
-   "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다"
+   "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다",
+   "Network options": "네트워크 설정",
+   "System information": "헤드 유닛 정보",
+   "Find branch": "브랜치 찾기"
   }
  },
  {
@@ -4216,7 +4248,6 @@ module.exports = [
    "No internet": "Ingen internett",
    "Changelog": "Endringslogg",
    "Internet": "Internett",
-   "Information": "Informasjon",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon via USB",
    "Updating {0} of {1}": "Oppdaterer {0} av {1}",
@@ -4265,7 +4296,10 @@ module.exports = [
    "Custom": "Egendefinert",
    "Test connection": "Test tilkobling",
    "Enter a valid IPv4 address": "Skriv inn en gyldig IPv4-adresse",
-   "Cannot connect to GitHub": "Kan ikke koble til GitHub"
+   "Cannot connect to GitHub": "Kan ikke koble til GitHub",
+   "Network options": "Nettverksvalg",
+   "System information": "Systeminformasjon",
+   "Find branch": "Finn gren"
   }
  },
  {
@@ -4469,7 +4503,6 @@ module.exports = [
    "No internet": "Geen internet",
    "Changelog": "Wijzigingen",
    "Internet": "Internet",
-   "Information": "Informatie",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefoon via USB",
    "Updating {0} of {1}": "Bijwerken {0} van {1}",
@@ -4518,7 +4551,10 @@ module.exports = [
    "Custom": "Aangepast",
    "Test connection": "Verbinding testen",
    "Enter a valid IPv4 address": "Voer een geldig IPv4-adres in",
-   "Cannot connect to GitHub": "Geen verbinding met GitHub"
+   "Cannot connect to GitHub": "Geen verbinding met GitHub",
+   "Network options": "Netwerkopties",
+   "System information": "Systeeminformatie",
+   "Find branch": "Branch zoeken"
   }
  },
  {
@@ -4720,7 +4756,6 @@ module.exports = [
    "No internet": "Brak internetu",
    "Changelog": "Lista zmian",
    "Internet": "Internet",
-   "Information": "Informacje",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon przez USB",
    "Updating {0} of {1}": "Aktualizacja {0} z {1}",
@@ -4769,7 +4804,10 @@ module.exports = [
    "Custom": "Własny",
    "Test connection": "Sprawdź połączenie",
    "Enter a valid IPv4 address": "Wprowadź prawidłowy adres IPv4",
-   "Cannot connect to GitHub": "Nie można połączyć się z GitHub"
+   "Cannot connect to GitHub": "Nie można połączyć się z GitHub",
+   "Network options": "Opcje sieci",
+   "System information": "Informacje o systemie",
+   "Find branch": "Znajdź gałąź"
   }
  },
  {
@@ -4971,7 +5009,6 @@ module.exports = [
    "No internet": "Sem internet",
    "Changelog": "Novidades",
    "Internet": "Internet",
-   "Information": "Informações",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Celular via USB",
    "Updating {0} of {1}": "Atualizando {0} de {1}",
@@ -5020,7 +5057,10 @@ module.exports = [
    "Custom": "Personalizado",
    "Test connection": "Testar conexão",
    "Enter a valid IPv4 address": "Digite um endereço IPv4 válido",
-   "Cannot connect to GitHub": "Não foi possível conectar ao GitHub"
+   "Cannot connect to GitHub": "Não foi possível conectar ao GitHub",
+   "Network options": "Opções de rede",
+   "System information": "Informações do sistema",
+   "Find branch": "Buscar branch"
   }
  },
  {
@@ -5222,7 +5262,6 @@ module.exports = [
    "No internet": "Sem internet",
    "Changelog": "Novidades",
    "Internet": "Internet",
-   "Information": "Informações",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telemóvel por USB",
    "Updating {0} of {1}": "A atualizar {0} de {1}",
@@ -5271,7 +5310,10 @@ module.exports = [
    "Custom": "Personalizado",
    "Test connection": "Testar ligação",
    "Enter a valid IPv4 address": "Introduza um endereço IPv4 válido",
-   "Cannot connect to GitHub": "Não é possível ligar ao GitHub"
+   "Cannot connect to GitHub": "Não é possível ligar ao GitHub",
+   "Network options": "Opções de rede",
+   "System information": "Informações do sistema",
+   "Find branch": "Procurar ramo"
   }
  },
  {
@@ -5473,7 +5515,6 @@ module.exports = [
    "No internet": "Fără internet",
    "Changelog": "Modificări",
    "Internet": "Internet",
-   "Information": "Informații",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon prin USB",
    "Updating {0} of {1}": "Se actualizează {0} din {1}",
@@ -5522,7 +5563,10 @@ module.exports = [
    "Custom": "Personalizat",
    "Test connection": "Testează conexiunea",
    "Enter a valid IPv4 address": "Introdu o adresă IPv4 validă",
-   "Cannot connect to GitHub": "Conectarea la GitHub a eșuat"
+   "Cannot connect to GitHub": "Conectarea la GitHub a eșuat",
+   "Network options": "Opțiuni de rețea",
+   "System information": "Informații sistem",
+   "Find branch": "Caută ramură"
   }
  },
  {
@@ -5714,7 +5758,6 @@ module.exports = [
    "No internet": "Нет интернета",
    "Changelog": "Изменения",
    "Internet": "Интернет",
-   "Information": "Информация",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Proxy": "Прокси",
    "Address": "Адрес",
@@ -5773,7 +5816,10 @@ module.exports = [
    "Custom": "Свой сервер",
    "Test connection": "Проверить соединение",
    "Enter a valid IPv4 address": "Введите корректный адрес IPv4",
-   "Cannot connect to GitHub": "Не удалось подключиться к GitHub"
+   "Cannot connect to GitHub": "Не удалось подключиться к GitHub",
+   "Network options": "Параметры сети",
+   "System information": "О системе",
+   "Find branch": "Найти ветку"
   }
  },
  {
@@ -5975,7 +6021,6 @@ module.exports = [
    "No internet": "Bez internetu",
    "Changelog": "Zoznam zmien",
    "Internet": "Internet",
-   "Information": "Informácie",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefón cez USB",
    "Updating {0} of {1}": "Aktualizácia {0} z {1}",
@@ -6024,7 +6069,10 @@ module.exports = [
    "Custom": "Vlastný",
    "Test connection": "Otestovať pripojenie",
    "Enter a valid IPv4 address": "Zadajte platnú adresu IPv4",
-   "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub"
+   "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub",
+   "Network options": "Možnosti siete",
+   "System information": "Informácie o systéme",
+   "Find branch": "Nájsť vetvu"
   }
  },
  {
@@ -6226,7 +6274,6 @@ module.exports = [
    "No internet": "Ni interneta",
    "Changelog": "Spremembe",
    "Internet": "Internet",
-   "Information": "Informacije",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon prek USB",
    "Updating {0} of {1}": "Posodabljanje {0} od {1}",
@@ -6275,7 +6322,10 @@ module.exports = [
    "Custom": "Po meri",
    "Test connection": "Preizkusi povezavo",
    "Enter a valid IPv4 address": "Vnesite veljaven naslov IPv4",
-   "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča"
+   "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča",
+   "Network options": "Omrežne možnosti",
+   "System information": "Podatki o sistemu",
+   "Find branch": "Poišči vejo"
   }
  },
  {
@@ -6477,7 +6527,6 @@ module.exports = [
    "No internet": "Inget internet",
    "Changelog": "Ändringslogg",
    "Internet": "Internet",
-   "Information": "Information",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Telefon via USB",
    "Updating {0} of {1}": "Uppdaterar {0} av {1}",
@@ -6526,7 +6575,10 @@ module.exports = [
    "Custom": "Anpassad",
    "Test connection": "Testa anslutning",
    "Enter a valid IPv4 address": "Ange en giltig IPv4-adress",
-   "Cannot connect to GitHub": "Kan inte ansluta till GitHub"
+   "Cannot connect to GitHub": "Kan inte ansluta till GitHub",
+   "Network options": "Nätverksalternativ",
+   "System information": "Systeminformation",
+   "Find branch": "Sök gren"
   }
  },
  {
@@ -6728,7 +6780,6 @@ module.exports = [
    "No internet": "ไม่มีอินเทอร์เน็ต",
    "Changelog": "บันทึกการเปลี่ยนแปลง",
    "Internet": "อินเทอร์เน็ต",
-   "Information": "ข้อมูล",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "โทรศัพท์ผ่าน USB",
    "Updating {0} of {1}": "กำลังอัปเดต {0} จาก {1}",
@@ -6777,7 +6828,10 @@ module.exports = [
    "Custom": "กำหนดเอง",
    "Test connection": "ทดสอบการเชื่อมต่อ",
    "Enter a valid IPv4 address": "ป้อนที่อยู่ IPv4 ที่ถูกต้อง",
-   "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้"
+   "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้",
+   "Network options": "ตัวเลือกเครือข่าย",
+   "System information": "ข้อมูลระบบ",
+   "Find branch": "ค้นหาสาขา"
   }
  },
  {
@@ -6979,7 +7033,6 @@ module.exports = [
    "No internet": "İnternet yok",
    "Changelog": "Değişiklikler",
    "Internet": "İnternet",
-   "Information": "Bilgi",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "USB üzerinden telefon",
    "Updating {0} of {1}": "Güncelleniyor {0}/{1}",
@@ -7028,7 +7081,10 @@ module.exports = [
    "Custom": "Özel",
    "Test connection": "Bağlantıyı test et",
    "Enter a valid IPv4 address": "Geçerli bir IPv4 adresi girin",
-   "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı"
+   "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı",
+   "Network options": "Ağ seçenekleri",
+   "System information": "Sistem bilgileri",
+   "Find branch": "Dal bul"
   }
  },
  {
@@ -7220,7 +7276,6 @@ module.exports = [
    "No internet": "Немає інтернету",
    "Changelog": "Зміни",
    "Internet": "Інтернет",
-   "Information": "Інформація",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Proxy": "Проксі",
    "Address": "Адреса",
@@ -7279,7 +7334,10 @@ module.exports = [
    "Custom": "Власний",
    "Test connection": "Перевірити підключення",
    "Enter a valid IPv4 address": "Введіть дійсну адресу IPv4",
-   "Cannot connect to GitHub": "Не вдалося підключитися до GitHub"
+   "Cannot connect to GitHub": "Не вдалося підключитися до GitHub",
+   "Network options": "Параметри мережі",
+   "System information": "Про систему",
+   "Find branch": "Знайти гілку"
   }
  },
  {
@@ -7481,7 +7539,6 @@ module.exports = [
    "No internet": "Không có Internet",
    "Changelog": "Nhật ký thay đổi",
    "Internet": "Internet",
-   "Information": "Thông tin",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Phone over USB": "Điện thoại qua USB",
    "Updating {0} of {1}": "Đang cập nhật {0}/{1}",
@@ -7530,7 +7587,10 @@ module.exports = [
    "Custom": "Tùy chỉnh",
    "Test connection": "Kiểm tra kết nối",
    "Enter a valid IPv4 address": "Nhập địa chỉ IPv4 hợp lệ",
-   "Cannot connect to GitHub": "Không thể kết nối với GitHub"
+   "Cannot connect to GitHub": "Không thể kết nối với GitHub",
+   "Network options": "Tùy chọn mạng",
+   "System information": "Thông tin hệ thống",
+   "Find branch": "Tìm nhánh"
   }
  },
  {
@@ -7727,7 +7787,6 @@ module.exports = [
    "On the iPhone, turn on Maximize Compatibility": "请在 iPhone 上打开“最大兼容性”",
    "This network is 5 GHz only: CarPlay audio may drop": "此网络仅支持 5 GHz：CarPlay 音频可能中断",
    "Changelog": "更新日志",
-   "Information": "信息",
    "Install all updates ({0})": "安装所有更新 ({0})",
    "Internet": "互联网",
    "No internet": "无网络连接",
@@ -7783,7 +7842,10 @@ module.exports = [
    "Custom": "自定义",
    "Test connection": "测试连接",
    "Enter a valid IPv4 address": "请输入有效的IPv4地址",
-   "Cannot connect to GitHub": "无法连接到GitHub"
+   "Cannot connect to GitHub": "无法连接到GitHub",
+   "Network options": "网络选项",
+   "System information": "主机信息",
+   "Find branch": "查找分支"
   }
  },
  {
@@ -7977,7 +8039,6 @@ module.exports = [
    "No internet": "沒有網路",
    "Changelog": "更新紀錄",
    "Internet": "網際網路",
-   "Information": "資訊",
    "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
    "Proxy": "代理伺服器",
    "Address": "位址",
@@ -8036,7 +8097,10 @@ module.exports = [
    "Custom": "自訂",
    "Test connection": "測試連線",
    "Enter a valid IPv4 address": "請輸入有效的IPv4位址",
-   "Cannot connect to GitHub": "無法連線至GitHub"
+   "Cannot connect to GitHub": "無法連線至GitHub",
+   "Network options": "網路選項",
+   "System information": "主機資訊",
+   "Find branch": "查找分支"
   }
  }
 ];

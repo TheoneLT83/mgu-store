@@ -196,7 +196,6 @@
     "No internet": "Nessuna connessione",
     "Changelog": "Novità",
     "Internet": "Internet",
-    "Information": "Informazioni",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefono tramite USB",
     "Updating {0} of {1}": "Aggiornamento {0} di {1}",
@@ -245,6 +244,9 @@
     "Custom": "Personalizzato",
     "Test connection": "Verifica connessione",
     "Enter a valid IPv4 address": "Inserisci un indirizzo IPv4 valido",
-    "Cannot connect to GitHub": "Impossibile connettersi a GitHub"
+    "Cannot connect to GitHub": "Impossibile connettersi a GitHub",
+    "Network options": "Opzioni di rete",
+    "System information": "Informazioni di sistema",
+    "Find branch": "Cerca ramo"
   }
 }

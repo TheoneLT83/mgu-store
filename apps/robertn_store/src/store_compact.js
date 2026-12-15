@@ -333,6 +333,13 @@ function compact(W, H0, look, opts) {
         button('addToken', X + 544, B - BTN_H, 360, BTN_H, 'Add token', 'outline', 29, { vicon: 'plus' }),
         button('retry', X, B - BTN_H, 360, BTN_H, 'Try again', 'outline', 29, { vicon: 'refresh' })
     ]);
+    // a repo's branches (Branch on its page): Find branch where the status is
+    const branches = screen('branches', 3, [
+        back(),
+        text('title', titleX, M + 2, CW - 84 - 440, 60, '', 50, 'bold'),
+        button('search', R - 420, M, 420, 64, 'Find branch', 'outline', 25, { vicon: 'search' }),
+        list('list', X, HEAD + 14, Math.min(1100, CW), B - HEAD - 14, { empty: '' })
+    ]);
     const QR = Math.min(B - HEAD - 10, 520);
     const login = screen('login', 3, [
         back(),
@@ -360,10 +367,10 @@ function compact(W, H0, look, opts) {
         el('ways', 'ways', X, HEAD + 70, CW, B - HEAD - 70 - 60, { items: [] }),
         text('steps', X, B - 44, CW, 40, '', 23, 'label', DIM)
     ]);
-    // the head unit and the versions of everything on it (Settings > Information)
+    // the head unit and the versions of everything on it (Settings > System information)
     const information = screen('information', 3, [
         back(),
-        title('Information', titleX),
+        title('System information', titleX),
         status('status', titleX + 300, CW - 384),
         list('list', X, HEAD + 14, CW, B - HEAD - 14, { empty: '', rowH: 64, titleSize: 26, subSize: 22 })
     ]);
@@ -413,15 +420,21 @@ function compact(W, H0, look, opts) {
         list('rows', X, HEAD + 14, proxyW, 2 * LIST.rowH, { empty: '' }),
         text('error', X, HEAD + 14 + 2 * LIST.rowH + 20, proxyW, 130, '', 26, 'label', AMBER, { wrap: true })
     ]);
-    // the head unit's storage (Settings > Storage): what is free and used, and its limits, as Information's rows
+    // the head unit's storage (Settings > Storage): what is free and used, and its limits, as System information's rows
     const storage = screen('storage', 3, [
         back(),
         title('Storage', titleX),
         status('status', titleX + 260, CW - 344),
         list('list', X, HEAD + 14, CW, B - HEAD - 14, { empty: '', rowH: 64, titleSize: 26, subSize: 22 })
     ]);
-    const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, source, offer, accounts, changelog, pick, login, phone, type,
-        wifi, prefer, dns, proxy, internet, information, storage];
+    // Preferred connection, DNS and Proxy (Settings > Network options)
+    const network = screen('network', 3, [
+        back(),
+        title('Network options', titleX),
+        list('list', X, HEAD + 14, proxyW, B - HEAD - 14, { empty: '' })
+    ]);
+    const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, source, offer, accounts, changelog, pick,
+        branches, login, phone, type, wifi, prefer, dns, proxy, network, internet, information, storage];
     if (TOP) screens.forEach((st) => st.components.forEach((c) => { c.y += TOP; }));
     return { design: { w: W, h: H0 }, screens, full, // full: touch claimed under the strip and in it up to the status icons, in either look (store_drawn.js claims the
         // top-level layout's, whichever look shows: the header tabs had no touch under the iDrive 7 look)

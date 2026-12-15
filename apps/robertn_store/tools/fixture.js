@@ -159,6 +159,12 @@ function screens() {
         ['pick-private', { tab: 'settings', stack: main.concat([{ name: 'pick' }]), pick: { repo: 'someone/private-apps',
             probe: { status: 'auth-needed' } } }],
         ['pick-offline', { tab: 'settings', stack: main.concat([{ name: 'pick' }]), pick: { repo: 'someone/apps', probe: { status: 'offline' } } }],
+        ['branches', { tab: 'settings', stack: main.concat([{ name: 'pick' }, { name: 'branches' }]), pick: { repo: 'cauliflowermossgrape/idrive7-apps',
+            probe: { status: 'ok', releases: true, tags: false, defaultBranch: 'develop', branches: ['main', 'develop', 'feature/gauges', 'redline'] } } }],
+        ['branches-found', { tab: 'settings', stack: main.concat([{ name: 'pick' }, { name: 'branches' }]), pick: { repo: 'cauliflowermossgrape/idrive7-apps',
+            query: 'red', probe: { status: 'ok', releases: true, tags: false, defaultBranch: 'develop', branches: ['main', 'develop', 'feature/gauges', 'redline'] } } }],
+        ['network', { tab: 'settings', stack: main.concat([{ name: 'network' }]) }],
+        ['information', { tab: 'settings', stack: main.concat([{ name: 'information' }]) }],
         // the drawn keyboard's pages: URL keys; a token; word keys and their symbols page
         ['type', { tab: 'settings', stack: main.concat([{ name: 'type', title: 'Add source', text: 'robertnisipeanu/mgu-store' }]) }],
         ['type-token', { tab: 'settings', stack: main.concat([{ name: 'accounts' }, { name: 'type', title: 'GitHub token', text: 'ghp_1a2b3c4d',

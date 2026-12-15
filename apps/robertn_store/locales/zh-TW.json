@@ -188,7 +188,6 @@
         "No internet": "沒有網路",
         "Changelog": "更新紀錄",
         "Internet": "網際網路",
-        "Information": "資訊",
         "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
         "Proxy": "代理伺服器",
         "Address": "位址",
@@ -247,6 +246,9 @@
         "Custom": "自訂",
         "Test connection": "測試連線",
         "Enter a valid IPv4 address": "請輸入有效的IPv4位址",
-        "Cannot connect to GitHub": "無法連線至GitHub"
+        "Cannot connect to GitHub": "無法連線至GitHub",
+        "Network options": "網路選項",
+        "System information": "主機資訊",
+        "Find branch": "查找分支"
     }
 }

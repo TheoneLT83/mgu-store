@@ -7,6 +7,18 @@ const { withAlpha } = require('./kit_canvas.js');
 const faint = (c) => withAlpha(c, 0.45);
 
 const ICONS = {
+    close(cv, x, y, s, c) { const p = P(x, y, s);
+        cv.polyline([p(0.2, 0.2), p(0.8, 0.8)], s * 0.1, c); cv.polyline([p(0.8, 0.2), p(0.2, 0.8)], s * 0.1, c); },
+    branch(cv, x, y, s, c) { const p = P(x, y, s);
+        cv.line(...p(0.28, 0.22), ...p(0.28, 0.78), s * 0.075, c);
+        cv.polyline([p(0.28, 0.64), p(0.74, 0.45), p(0.74, 0.24)], s * 0.075, c);
+        for (const pt of [p(0.28, 0.18), p(0.28, 0.82), p(0.74, 0.18)]) cv.circle(...pt, s * 0.115, c); },
+    tag(cv, x, y, s, c) { const p = P(x, y, s);
+        cv.polyline([p(0.12, 0.12), p(0.51, 0.12), p(0.9, 0.51), p(0.51, 0.9), p(0.12, 0.51), p(0.12, 0.12)], s * 0.08, c);
+        cv.circle(...p(0.33, 0.33), s * 0.065, c); },
+    search(cv, x, y, s, c) {
+        cv.arc(x + s * 0.41, y + s * 0.41, s * 0.23, s * 0.32, 0, 360, c);
+        cv.line(x + s * 0.61, y + s * 0.61, x + s * 0.9, y + s * 0.9, s * 0.1, c); },
     grid(cv, x, y, s, c) { const g = s * 0.36, m = s * 0.1, r = s * 0.08;
         for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) cv.roundRect(x + m + i * (g + s * 0.08), y + m + j * (g + s * 0.08), g, g, r, c); },
     check(cv, x, y, s, c) { const p = P(x, y, s); cv.polyline([p(0.16, 0.52), p(0.4, 0.75), p(0.86, 0.26)], s * 0.11, c); },

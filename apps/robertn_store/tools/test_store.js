@@ -1893,14 +1893,32 @@ function runDrawn() {
         return tick();
     }).then(() => {
         const labels = drawn.items.map((i) => i.label);
-        eq(['Releases', 'Tags', 'main', 'dev'].every((l) => labels.indexOf(l) >= 0), true, `the choices: ${labels}`);
+        eq(['Releases', 'Tags', 'Branch'].every((l) => labels.indexOf(l) >= 0) && labels.indexOf('dev') < 0, true, `the choices: ${labels}`);
         reset();
-        app._components[proxy(2, labels.indexOf('dev'))].emit('action', {});
+        app._components[proxy(2, labels.indexOf('Branch'))].emit('action', {});
+        return tick();
+    }).then(() => {
+        eq(states, [`open ${host(3)}`], 'Branch opens the branches');
+        app._states[host(2)].emit('focus', { focus: false });
+        app._states[host(3)].emit('visible', { visible: true });
+        app._states[host(3)].emit('focus', { focus: true });
+        return tick();
+    }).then(() => {
+        const labels = drawn.items.map((i) => i.label);
+        eq(['Find branch', 'main', 'dev'].every((l) => labels.indexOf(l) >= 0), true, `the branches: ${labels}`);
+        reset();
+        app._components[proxy(3, labels.indexOf('dev'))].emit('action', {});
         return tick();
     }).then(() => {
         eq(sent.map(secretless), [{ op: 'source-add', type: 'github', repo: 'Owner/R', channel: 'branch:dev' }],
             'the pick adds it, as GitHub spells it');
-        eq(states, [`close ${host(2)}`]);
+        eq(states, [`close ${host(3)}`]);
+        app._states[host(3)].emit('focus', { focus: false });
+        app._states[host(3)].emit('visible', { visible: false });
+        app._states[host(2)].emit('focus', { focus: true });
+        return tick();
+    }).then(() => {
+        eq(states, [`close ${host(3)}`, `close ${host(2)}`], 'the repo\'s page closes with the focus back');
         eq(drawn.stack.length, 1);
         // the drawn keyboard for any text (_type): Shift, the symbols page and back, Space, Delete; its Enter key
         // gives the text as typed
@@ -2004,29 +2022,36 @@ function runDrawn() {
         eq(app._drawnModel().uplinkNote, null, 'a stale refusal goes once the link changes');
         app._client.emit('state', online);
         app._client.emit('reply-error', 'scan failed', 'wifi-scan');
-        // back to Settings; its Preferred connection row, the Access card's third, in view, opens that page
+        // back to Settings; its Network options row, the Access card's third, in view, opens that page, and its
+        // Preferred connection row its own
         drawn.pop();
         app._states[host(2)].emit('visible', { visible: false });
         app._states[host(1)].emit('focus', { focus: true });
         reset();
-        const row = drawn.items.find((i) => i.label === 'Preferred connection');
-        eq(!row.reveal, true, 'Preferred connection: in view');
-        tap('Preferred connection');
-        eq([states, drawn.top().name, app._drawnModel().uplinkNote], [[`open ${host(2)}`], 'prefer', null],
-            'the page opens without the Wi-Fi page\'s refusal');
+        const row = drawn.items.find((i) => i.label === 'Network options');
+        eq(!row.reveal, true, 'Network options: in view');
+        tap('Network options');
+        eq([states, drawn.top().name], [[`open ${host(2)}`], 'network']);
         app._states[host(1)].emit('focus', { focus: false });
         app._states[host(2)].emit('visible', { visible: true });
         app._states[host(2)].emit('focus', { focus: true });
+        reset();
+        tap('Preferred connection');
+        eq([states, drawn.top().name, app._drawnModel().uplinkNote], [[`open ${host(3)}`], 'prefer', null],
+            'the page opens without the Wi-Fi page\'s refusal');
+        app._states[host(2)].emit('focus', { focus: false });
+        app._states[host(3)].emit('visible', { visible: true });
+        app._states[host(3)].emit('focus', { focus: true });
         tap('USB');
         tap('Phone over USB');
         eq(sent.map(secretless), [{ op: 'uplink-prefer', kind: 'usb' }, { op: 'usb-phone', on: false }]);
         app._client.emit('reply-error', 'could not save preference', 'uplink-prefer');
         app._client.emit('state', connecting);
         eq(app._drawnModel().uplinkNote, 'could not save preference', 'a Wi-Fi link change keeps the preference error');
-        // back to Settings
+        // back to Network options
         drawn.pop();
-        app._states[host(2)].emit('visible', { visible: false });
-        app._states[host(1)].emit('focus', { focus: true });
+        app._states[host(3)].emit('visible', { visible: false });
+        app._states[host(2)].emit('focus', { focus: true });
     }).then(() => {
         app._client.emit('state', Object.assign({}, st, { uplink: { dns: 'network' } }));
         reset();
@@ -2045,6 +2070,7 @@ function runDrawn() {
             return tick();
         }).then(() => {
             eq(sent.map(secretless)[1], { op: 'dns-set', server: '192.168.1.1' });
+            drawn.pop();
             drawn.pop();
         });
     }).then(() => {

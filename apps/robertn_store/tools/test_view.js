@@ -321,8 +321,15 @@ const cases = [
     // a repo being added: only what it has, in the updater's branch order
     [pickOptions({ status: 'ok', releases: true, tags: true, defaultBranch: 'dev', branches: ['main', 'master', 'dev', 'x'] })
         .map((o) => `${o.label}|${o.sub}|${o.channel}`).join(' '),
-        'Releases||releases Tags||tags main|Branch|branch:main master|Branch|branch:master dev|Default branch|branch:dev x|Branch|branch:x'],
+        'Releases||releases Tags||tags Branch|dev +3|branch'],
+    [pickOptions({ status: 'ok', releases: true, tags: true, defaultBranch: 'dev', branches: ['main', 'master', 'dev', 'x'] }, 'branches')
+        .map((o) => `${o.label}|${o.sub}|${o.channel}`).join(' '),
+        'main|Branch|branch:main master|Branch|branch:master dev|Default branch|branch:dev x|Branch|branch:x'],
+    [pickOptions({ status: 'ok', releases: true, tags: false, defaultBranch: 'main', branches: ['main', 'dev'] }, 'all')
+        .map((o) => o.channel).join(' '), 'releases branch:main branch:dev'],
     [pickOptions({ status: 'ok', releases: false, tags: false, defaultBranch: 'main', branches: ['main', 'bad name'] })
+        .map((o) => `${o.label}|${o.sub}|${o.channel}`).join(' '), 'Branch|main|branch'],
+    [pickOptions({ status: 'ok', releases: false, tags: false, defaultBranch: 'main', branches: ['main', 'bad name'] }, 'all')
         .map((o) => o.channel).join(' '), 'branch:main'],
     [pickOptions({ status: 'auth-needed' }).length, 0],
     [probeStatus(null), 'Checking'],

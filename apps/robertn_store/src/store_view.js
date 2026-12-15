@@ -515,16 +515,22 @@ function parseSource(text) {
 
 /* What a GitHub repo can be added on, from the updater's source-probe
  * answer, in the order offered: Releases, Tags (each only when the repo has
- * them), then its branches as the updater orders them (main, master, the
- * default branch, the rest). Each: { label, sub, channel }. */
-function pickOptions(probe) {
+ * them), then Branch, which opens its branches as the updater orders them
+ * (main, master, the default branch, the rest). which: 'branches' gives the
+ * branches alone, 'all' Branch's place taken by them. Each: { label, sub, channel }. */
+function pickOptions(probe, which) {
     if (!probe || probe.status !== 'ok') {
         return [];
     }
+    const branches = (Array.isArray(probe.branches) ? probe.branches : []).filter((b) => branchName(b) === b)
+        .map((b) => ({ label: b, sub: b === probe.defaultBranch ? tr("Default branch") : tr("Branch"), channel: `branch:${b}` }));
+    if (which === 'branches') {
+        return branches;
+    }
     return (probe.releases ? [{ label: tr("Releases"), sub: '', channel: 'releases' }] : [])
         .concat(probe.tags ? [{ label: tr("Tags"), sub: '', channel: 'tags' }] : [])
-        .concat((Array.isArray(probe.branches) ? probe.branches : []).filter((b) => branchName(b) === b)
-            .map((b) => ({ label: b, sub: b === probe.defaultBranch ? tr("Default branch") : tr("Branch"), channel: `branch:${b}` })));
+        .concat(which === 'all' ? branches : branches.length ? [{ label: tr("Branch"), sub: probe.defaultBranch && branches.length > 1
+            ? `${probe.defaultBranch} +${branches.length - 1}` : branches.length === 1 ? branches[0].label : '', channel: 'branch' }] : []);
 }
 
 /* The repo picker's status: '' once there is something to pick. */

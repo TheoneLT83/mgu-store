@@ -196,7 +196,6 @@
     "No internet": "Không có Internet",
     "Changelog": "Nhật ký thay đổi",
     "Internet": "Internet",
-    "Information": "Thông tin",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Điện thoại qua USB",
     "Updating {0} of {1}": "Đang cập nhật {0}/{1}",
@@ -245,6 +244,9 @@
     "Custom": "Tùy chỉnh",
     "Test connection": "Kiểm tra kết nối",
     "Enter a valid IPv4 address": "Nhập địa chỉ IPv4 hợp lệ",
-    "Cannot connect to GitHub": "Không thể kết nối với GitHub"
+    "Cannot connect to GitHub": "Không thể kết nối với GitHub",
+    "Network options": "Tùy chọn mạng",
+    "System information": "Thông tin hệ thống",
+    "Find branch": "Tìm nhánh"
   }
 }

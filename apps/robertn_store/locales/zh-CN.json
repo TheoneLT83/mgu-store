@@ -191,7 +191,6 @@
         "On the iPhone, turn on Maximize Compatibility": "请在 iPhone 上打开“最大兼容性”",
         "This network is 5 GHz only: CarPlay audio may drop": "此网络仅支持 5 GHz：CarPlay 音频可能中断",
         "Changelog": "更新日志",
-        "Information": "信息",
         "Install all updates ({0})": "安装所有更新 ({0})",
         "Internet": "互联网",
         "No internet": "无网络连接",
@@ -247,6 +246,9 @@
         "Custom": "自定义",
         "Test connection": "测试连接",
         "Enter a valid IPv4 address": "请输入有效的IPv4地址",
-        "Cannot connect to GitHub": "无法连接到GitHub"
+        "Cannot connect to GitHub": "无法连接到GitHub",
+        "Network options": "网络选项",
+        "System information": "主机信息",
+        "Find branch": "查找分支"
     }
 }

@@ -196,7 +196,6 @@
     "No internet": "Bez internetu",
     "Changelog": "Zoznam zmien",
     "Internet": "Internet",
-    "Information": "Informácie",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefón cez USB",
     "Updating {0} of {1}": "Aktualizácia {0} z {1}",
@@ -245,6 +244,9 @@
     "Custom": "Vlastný",
     "Test connection": "Otestovať pripojenie",
     "Enter a valid IPv4 address": "Zadajte platnú adresu IPv4",
-    "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub"
+    "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub",
+    "Network options": "Možnosti siete",
+    "System information": "Informácie o systéme",
+    "Find branch": "Nájsť vetvu"
   }
 }

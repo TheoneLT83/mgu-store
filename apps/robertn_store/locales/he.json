@@ -196,7 +196,6 @@
     "No internet": "אין אינטרנט",
     "Changelog": "יומן שינויים",
     "Internet": "אינטרנט",
-    "Information": "מידע",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "טלפון דרך USB",
     "Updating {0} of {1}": "מעדכן {0} מתוך {1}",
@@ -245,6 +244,9 @@
     "Custom": "מותאם אישית",
     "Test connection": "בדיקת חיבור",
     "Enter a valid IPv4 address": "יש להזין כתובת IPv4 תקינה",
-    "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub"
+    "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub",
+    "Network options": "אפשרויות רשת",
+    "System information": "מידע מערכת",
+    "Find branch": "חיפוש ענף"
   }
 }

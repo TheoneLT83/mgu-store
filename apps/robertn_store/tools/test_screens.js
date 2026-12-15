@@ -493,10 +493,10 @@ eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[0].ri
 eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[4].right, 'chip:–', 'missing ID counts are unknown');
 ok(!screen('settings').labels.includes('Storage'), 'older updater without capacity information');
 
-// Settings: sources, Add source, Internet, Accounts, Preferred connection, Proxy, Phone access, USB, the unit; no restart while busy
+// Settings: sources, Add source, Internet, Accounts, Network options, Phone access, USB, the unit; no restart while busy
 f = screen('settings');
 eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'TheoneLT83/mgu-store', 'TheoneLT83/idrive7-apps', 'IterioDev/car-apps', 'USB STICK',
-    'Add source', 'Internet', 'Accounts', 'Preferred connection', 'Proxy', 'Phone access', 'USB', 'Information', 'Check now']);
+    'Add source', 'Internet', 'Accounts', 'Network options', 'Phone access', 'USB', 'System information', 'Check now']);
 eq([f.values.access.scrollbar, f.values.access.items.find((r) => r.id === 'usb').act], [true, { do: 'open', page: { name: 'usb' } }],
     'Access: USB opens its page; a bar shows where the rows shown are');
 // the look: the head unit's own until one is picked; each pick is a press
@@ -504,9 +504,9 @@ eq(f.items.filter((i) => /^iDrive/.test(i.label)).map((i) => i.act), [{ do: 'loo
 eq(view(fixture.model({ tab: 'settings' })).look, 'id7', 'an iDrive 7 unit: the iDrive 7 look');
 eq(view(fixture.model({ tab: 'settings' }, { unit: { hmi: 'ID8' } })).look, 'id8', 'an iDrive 8 unit: the iDrive 8 look');
 eq(view(fixture.model({ tab: 'settings', look: 'id8' })).values.look.sel, 1, 'the picked look is selected');
-// the head unit's line on the Information row; its page lists the head unit and every version
+// the head unit's line on the System information row; its page lists the head unit and every version
 const infoRow = f.values.access.items.find((i) => i.id === 'info');
-eq([infoRow.title, infoRow.sub, infoRow.act], ['Information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high', { do: 'open', page: { name: 'information' } }]);
+eq([infoRow.title, infoRow.sub, infoRow.act], ['System information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high', { do: 'open', page: { name: 'information' } }]);
 // the unit's storage and load, rows of Access while Settings is shown (src/unit_load.js), not pressed
 const GB = 1073741824;
 const loadRows = (unit) => view(fixture.model({ tab: 'settings', unit })).values.access.items.filter((i) => i.id === 'storage' || i.id === 'load')
@@ -685,9 +685,17 @@ eq([text(f, 'status'), f.values.status.color], ['Add token failed: GitHub does n
 
 // a repo being added: only what it has, then Back; Sign in and Add token while no account reaches it, Try again after a failure
 f = screen('pick');
-eq(own(f), ['Releases', 'main', 'develop', 'feature/gauges', 'redline', 'Back']);
-eq([text(f, 'title'), text(f, 'status')], ['cauliflowermossgrape/idrive7-apps', '']);
-eq(f.items[2].act, { do: 'pick', channel: 'branch:develop' });
+eq(own(f), ['Releases', 'Branch', 'Back']);
+eq([text(f, 'title'), text(f, 'status'), f.values.list.items[1].sub], ['cauliflowermossgrape/idrive7-apps', '', 'develop +3']);
+eq(f.items[1].act, { do: 'pick', channel: 'branch' });
+// Branch: its branches on their own page, Find branch narrowing them, pressed again showing all
+f = screen('branches');
+eq(own(f), ['Find branch', 'main', 'develop', 'feature/gauges', 'redline', 'Back']);
+eq([text(f, 'title'), f.items[0].act, f.items[2].act], ['cauliflowermossgrape/idrive7-apps', { do: 'find-branch' }, { do: 'pick', channel: 'branch:develop' }]);
+f = screen('branches-found');
+eq([own(f), f.values.search.vicon], [['red', 'redline', 'Back'], 'close']);
+eq(screen('branches-found', { pick: { repo: 'o/r', query: 'zzz', probe: { status: 'ok', branches: ['main', 'dev'] } } }).values.list.empty, 'Nothing here');
+eq(own(screen('branches', { pick: { repo: 'o/r', probe: { status: 'ok', branches: ['main'] } } })), ['main', 'Back'], 'one branch: nothing to find');
 f = screen('pick-private');
 eq(own(f), ['Sign in with GitHub', 'Add token', 'Back']);
 eq(text(f, 'status'), 'Not found or private');
@@ -841,8 +849,9 @@ f = screen('wifi', {}, { uplink: Object.assign({}, fixture.state().uplink, { wif
 eq([text(f, 'state'), text(f, 'note'), f.values.networks.empty, f.values.scan.disabled, text(f, 'subtitle')],
     ['Unavailable', 'wlan1 is in access point mode', 'Unavailable', true, '']);
 
-ok(screen('settings').labels.indexOf('DNS') < 0, 'older uplinks do not offer DNS');
-eq(screen('settings-dns').items.find((i) => i.label === 'DNS').act, { do: 'open', page: { name: 'dns' } });
+ok(screen('network').labels.indexOf('DNS') < 0, 'older uplinks do not offer DNS');
+eq(screen('network', {}, { uplink: Object.assign({}, fixture.state().uplink, { dns: 'network' }) }).items.find((i) => i.label === 'DNS').act,
+    { do: 'open', page: { name: 'dns' } });
 f = screen('dns');
 eq(f.values.rows.items.map((row) => row.title), ['Network (recommended)', 'Google', 'Cloudflare', 'Quad9', 'Custom', 'Test connection']);
 eq(f.values.rows.items[0].right, 'chip:In use');
@@ -853,15 +862,22 @@ ok(screen('dns', {}, { dnsTest: 'checking', uplink: { dns: 'network' } }).values
 eq(screen('dns-error').values.rows.items[4].sub, '192.168.10.1');
 eq(text(screen('dns-error'), 'status'), 'Cannot connect to GitHub');
 
-// the proxy (an updater from 0.8.28): a row in Settings' access card; its page turns it on or off and sets its address
+// the proxy (an updater from 0.8.28): a row of Network options (a row in Settings' access card, with Preferred connection and
+// DNS); its page turns it on or off and sets its address
 f = screen('settings');
-eq(f.values.access.items.map((i) => [i.title, i.sub]), [['Internet', 'Online'], ['Accounts', '2 accounts'], ['Preferred connection', 'Wi-Fi'], ['Proxy', 'Off'],
-    ['Phone access', 'Off'], ['USB', 'USB STICK'], ['Information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high']]);
+eq(f.values.access.items.map((i) => [i.title, i.sub]), [['Internet', 'Online'], ['Accounts', '2 accounts'],
+    ['Network options', 'Preferred connection · Proxy'], ['Phone access', 'Off'], ['USB', 'USB STICK'],
+    ['System information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high']]);
+eq(f.items.find((i) => i.label === 'Network options').act, { do: 'open', page: { name: 'network' } });
+f = screen('network');
+eq([text(f, 'title'), f.values.list.items.map((i) => [i.title, i.sub])], ['Network options', [['Preferred connection', 'Wi-Fi'], ['Proxy', 'Off']]]);
 eq(f.items.find((i) => i.label === 'Proxy').act, { do: 'open', page: { name: 'proxy' } });
-ok(screen('settings', {}, { proxy: undefined }).labels.indexOf('Proxy') < 0, 'no Proxy row with an updater before 0.8.27');
-eq(screen('settings-proxy-on').values.access.items[3].sub, '192.168.8.1:7891');
-eq([screen('proxy-error').values.access, screen('settings', {}, { proxy: { on: true, kind: 'http', address: '10.0.0.1:3128', error: 'x' } })
-    .values.access.items[3].sub], [undefined, 'Error']);
+ok(screen('network', {}, { proxy: undefined }).labels.indexOf('Proxy') < 0, 'no Proxy row with an updater before 0.8.27');
+eq(screen('network', {}, { proxy: { on: true, kind: 'socks5', address: '192.168.8.1:7891', error: null } }).values.list.items[1].sub, '192.168.8.1:7891');
+const proxyBad = { proxy: { on: true, kind: 'http', address: '10.0.0.1:3128', error: 'x' } };
+eq([screen('proxy-error').values.access, screen('network', {}, proxyBad).values.list.items[1].sub,
+    screen('settings', {}, proxyBad).values.access.items[2].sub], [undefined, 'Error', 'Proxy: Error'], 'a proxy error shows on Settings\' row');
+ok(!screen('settings', {}, { proxy: undefined, uplink: null }).labels.includes('Network options'), 'nothing to set: no Network options');
 f = screen('proxy');
 eq([own(f), f.values.rows.items.map((i) => [i.title, i.sub, i.right]), text(f, 'error')],
     [['Proxy', 'Address', 'Back'], [['Proxy', '', 'toggle:off'], ['Address', 'None', 'chevron']], '']);

@@ -196,7 +196,6 @@
     "No internet": "Ni interneta",
     "Changelog": "Spremembe",
     "Internet": "Internet",
-    "Information": "Informacije",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefon prek USB",
     "Updating {0} of {1}": "Posodabljanje {0} od {1}",
@@ -245,6 +244,9 @@
     "Custom": "Po meri",
     "Test connection": "Preizkusi povezavo",
     "Enter a valid IPv4 address": "Vnesite veljaven naslov IPv4",
-    "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča"
+    "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča",
+    "Network options": "Omrežne možnosti",
+    "System information": "Podatki o sistemu",
+    "Find branch": "Poišči vejo"
   }
 }

@@ -196,7 +196,6 @@
     "No internet": "İnternet yok",
     "Changelog": "Değişiklikler",
     "Internet": "İnternet",
-    "Information": "Bilgi",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "USB üzerinden telefon",
     "Updating {0} of {1}": "Güncelleniyor {0}/{1}",
@@ -245,6 +244,9 @@
     "Custom": "Özel",
     "Test connection": "Bağlantıyı test et",
     "Enter a valid IPv4 address": "Geçerli bir IPv4 adresi girin",
-    "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı"
+    "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı",
+    "Network options": "Ağ seçenekleri",
+    "System information": "Sistem bilgileri",
+    "Find branch": "Dal bul"
   }
 }

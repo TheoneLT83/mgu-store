@@ -416,6 +416,11 @@ class Store extends OnlineApp {
         });
         this._drawn.on('mode', (mode) => this._useUi(mode || 'widgets'));
         this._drawn.on('page-focus', (page) => {
+            // a repo's page, or its branches, with the repo added or given up
+            if ((page.name === 'pick' || page.name === 'branches') && !this._pick) {
+                this._drawn.pop();
+                return;
+            }
             this._focusedPage = `drawn:${page.name}`;
             this._render();
         });
@@ -1045,7 +1050,7 @@ class Store extends OnlineApp {
         return { st: this._connected ? this._st : null, connected: this._connected && !!this._st, secret: !!readSecret(),
             version: this._version(), note: this._sourcesNote, login: this._login, look: this._look,
             webText: web && web.enabled ? readFile(WEB_URL_FILE) : '', accountsNote: this._accountsNote,
-            pick: this._pick && { repo: this._pick.repo, probe: this._pick.probe, tokenNote: !!this._pick.tokenNote },
+            pick: this._pick && { repo: this._pick.repo, probe: this._pick.probe, tokenNote: !!this._pick.tokenNote, query: this._pick.query || '' },
             uplinkNote: this._uplinkNote && this._uplinkNote.text, dnsNote: this._dnsNote, proxyNote: this._proxyNote, removeNote: this._removeNote,
             codeNote: this._codeNote, history: this._history, noNet: !!this._noNet, language: i18n.language(), unit: this._unit };
     }
@@ -1137,6 +1142,7 @@ class Store extends OnlineApp {
         case 'auto-update': if (this._connected && this._st) this._privileged({ op: 'auto-update', on: this._st.autoUpdate === false }); break;
         case 'pick': this._pickChannel(act.channel); break;
         case 'pick-retry': this._probe(); break;
+        case 'find-branch': this._findBranch(); break;
         case 'pick-add-token': this._pickAddToken(); break;
         case 'look': this._setLook(act.look); break;
         case 'key': this._key(act.key); break;
@@ -1749,6 +1755,22 @@ class Store extends OnlineApp {
         typing.resolve(text);
     }
 
+    /* The branches shown narrowed to those with the text typed; pressed again, all of them. */
+    _findBranch() {
+        const pick = this._pick;
+        if (!pick || pick.query) {
+            if (pick) pick.query = '';
+            this._render();
+            return;
+        }
+        this._spell(tr("Find branch")).then((text) => {
+            if (this._pick === pick && text) {
+                pick.query = text.trim();
+                this._render();
+            }
+        });
+    }
+
     _addSource() {
         this._note(null);
         this._spell(tr("Add source")).then((text) => {
@@ -1900,7 +1922,7 @@ class Store extends OnlineApp {
             pick.tokenNote = false;
             logger.info(`probe ${pick.repo}: ${answer.status}`);
             // nothing listed (no release, tag or branch a channel takes): added as typed, and the updater picks
-            if (answer.status === 'ok' && !pickOptions(answer).length && pick.open) {
+            if (answer.status === 'ok' && !pickOptions(answer, 'all').length && pick.open) {
                 this._pickChannel(null);
             }
             this._render();
@@ -1925,7 +1947,7 @@ class Store extends OnlineApp {
         if (!pick || pick.open || !pick.probe || this._typing || !(pick.back || this._focusedPage !== null)) {
             return;
         }
-        const options = pickOptions(pick.probe);
+        const options = pickOptions(pick.probe, 'all');
         if (options.length === 1) {
             this._pickChannel(options[0].channel);
         } else if (!options.length && pick.probe.status === 'ok') {
@@ -1941,15 +1963,24 @@ class Store extends OnlineApp {
         }
     }
 
-    /* Adds the repo being added on channel (null: none, the updater picks). */
+    /* Adds the repo being added on channel (null: none, the updater picks);
+     * Branch opens its branches. Picked on them, the repo's page under them
+     * closes once it has the focus back (page-focus). */
     _pickChannel(channel) {
         const pick = this._pick;
         if (!pick) {
             return;
         }
+        if (channel === 'branch') {
+            pick.query = '';
+            this._drawn.push({ name: 'branches' });
+            return;
+        }
         this._endPick();
         this._note(null);
-        if (pick.open) {
+        if (this._drawnUi() && isPage('branches')(this._drawn.top())) {
+            this._drawn.pop();
+        } else if (pick.open) {
             this._closePage('pick', isPage('pick'));
         }
         // the repo as GitHub spells it (the speller types capitals first)
@@ -2353,7 +2384,7 @@ class Store extends OnlineApp {
     _renderPick() {
         const pick = this._pick;
         const probe = pick ? pick.probe : null;
-        const options = pickOptions(probe);
+        const options = pickOptions(probe, 'all');
         const auth = !!probe && probe.status === 'auth-needed';
         const status = auth && pick.tokenNote && this._accountsNote.text ? this._accountsNote.text : probeStatus(probe);
         this._text(C.pickStatus, pick ? [(probe && probe.name) || pick.repo, status].filter(Boolean).join(': ') : '');

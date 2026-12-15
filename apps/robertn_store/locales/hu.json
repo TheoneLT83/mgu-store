@@ -196,7 +196,6 @@
     "No internet": "Nincs internet",
     "Changelog": "Változások",
     "Internet": "Internet",
-    "Information": "Információ",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefon USB-n keresztül",
     "Updating {0} of {1}": "Frissítés: {0}/{1}",
@@ -245,6 +244,9 @@
     "Custom": "Egyéni",
     "Test connection": "Kapcsolat tesztelése",
     "Enter a valid IPv4 address": "Adjon meg érvényes IPv4-címet",
-    "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz"
+    "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz",
+    "Network options": "Hálózati beállítások",
+    "System information": "Rendszerinformációk",
+    "Find branch": "Ág keresése"
   }
 }

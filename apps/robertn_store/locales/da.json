@@ -196,7 +196,6 @@
     "No internet": "Intet internet",
     "Changelog": "Ændringslog",
     "Internet": "Internet",
-    "Information": "Information",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "Telefon via USB",
     "Updating {0} of {1}": "Opdaterer {0} af {1}",
@@ -245,6 +244,9 @@
     "Custom": "Brugerdefineret",
     "Test connection": "Test forbindelse",
     "Enter a valid IPv4 address": "Indtast en gyldig IPv4-adresse",
-    "Cannot connect to GitHub": "Kan ikke oprette forbindelse til GitHub"
+    "Cannot connect to GitHub": "Kan ikke oprette forbindelse til GitHub",
+    "Network options": "Netværksindstillinger",
+    "System information": "Systemoplysninger",
+    "Find branch": "Find gren"
   }
 }

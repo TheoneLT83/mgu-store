@@ -196,7 +196,6 @@
     "No internet": "ไม่มีอินเทอร์เน็ต",
     "Changelog": "บันทึกการเปลี่ยนแปลง",
     "Internet": "อินเทอร์เน็ต",
-    "Information": "ข้อมูล",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "โทรศัพท์ผ่าน USB",
     "Updating {0} of {1}": "กำลังอัปเดต {0} จาก {1}",
@@ -245,6 +244,9 @@
     "Custom": "กำหนดเอง",
     "Test connection": "ทดสอบการเชื่อมต่อ",
     "Enter a valid IPv4 address": "ป้อนที่อยู่ IPv4 ที่ถูกต้อง",
-    "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้"
+    "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้",
+    "Network options": "ตัวเลือกเครือข่าย",
+    "System information": "ข้อมูลระบบ",
+    "Find branch": "ค้นหาสาขา"
   }
 }

@@ -196,7 +196,6 @@
     "No internet": "인터넷 없음",
     "Changelog": "변경 내역",
     "Internet": "인터넷",
-    "Information": "정보",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Phone over USB": "USB로 연결한 휴대폰",
     "Updating {0} of {1}": "업데이트 중 {0}/{1}",
@@ -245,6 +244,9 @@
     "Custom": "사용자 지정",
     "Test connection": "연결 테스트",
     "Enter a valid IPv4 address": "올바른 IPv4 주소를 입력하세요",
-    "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다"
+    "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다",
+    "Network options": "네트워크 설정",
+    "System information": "헤드 유닛 정보",
+    "Find branch": "브랜치 찾기"
   }
 }

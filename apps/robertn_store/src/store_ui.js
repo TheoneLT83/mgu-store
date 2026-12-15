@@ -584,7 +584,7 @@ function storageSize(bytes) {
     return bytes < 1073741824 ? `${Math.floor(bytes / 1048576)} MiB` : `${(bytes / 1073741824).toFixed(1)} GiB`;
 }
 
-/* Settings > Storage: the updater's capacity (st.capacity) as Information's rows, a low one in amber. */
+/* Settings > Storage: the updater's capacity (st.capacity) as System information's rows, a low one in amber. */
 function storageView(m) {
     const c = (m.connected && m.st && m.st.capacity) || {};
     const u = c.uids || {};
@@ -598,6 +598,28 @@ function storageView(m) {
     row('held', tr("Unregistered IDs"), Number.isFinite(u.held) ? String(u.held) : '–');
     const warning = capacityWarning(c);
     return { title: { text: tr("Storage") }, status: { text: warning || '', color: AMBER }, list: { items, empty: '' } };
+}
+
+/* Settings > Network options: the preferred connection (and Phone over USB on its page) with an uplink that has Wi-Fi,
+ * DNS and the proxy, each opening its page. */
+function networkRows(m) {
+    const rows = [];
+    if (wifiOf(m)) {
+        rows.push({ id: 'prefer', title: tr("Preferred connection"), sub: groupLabel(m.st.uplink.preferred || ''), plain: true,
+            vicon: 'route', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'prefer' } } });
+    }
+    const dns = dnsOf(m);
+    if (dns) {
+        rows.push({ id: 'dns', title: 'DNS', sub: dnsLabel(dns), plain: true, vicon: 'route', iconColor: 'text',
+            right: 'chevron', act: { do: 'open', page: { name: 'dns' } } });
+    }
+    const px = proxyOf(m);
+    if (px) {
+        rows.push({ id: 'proxy', title: tr("Proxy"), sub: !px.on ? tr("Off") : px.error ? tr("Error") : px.address,
+            subColor: px.error ? AMBER : DIM, plain: true, vicon: 'route', iconColor: px.error ? AMBER : 'text',
+            right: 'chevron', act: { do: 'open', page: { name: 'proxy' } } });
+    }
+    return rows;
 }
 
 function settingsView(m) {
@@ -616,26 +638,17 @@ function settingsView(m) {
         access.push({ id: 'auto', title: tr("Automatic updates"), sub: st.autoUpdate ? tr("In the background, one at a time") : tr("Off"), plain: true,
             vicon: 'refresh', iconColor: 'text', right: `toggle:${st.autoUpdate ? 'on' : 'off'}`, act: { do: 'auto-update' } });
     }
-    // the preferred connection (and Phone over USB on its page), with an uplink that has Wi-Fi
-    const prefer = wifiOf(m) ? { id: 'prefer', title: tr("Preferred connection"), sub: groupLabel(m.st.uplink.preferred || ''), plain: true,
-        vicon: 'route', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'prefer' } } } : null;
     if (toks) {
         access.push({ id: 'accounts', title: tr("Accounts"), sub: accountsState(toks), plain: true, vicon: 'lock', iconColor: 'text',
             right: 'chevron', act: { do: 'open', page: { name: 'accounts' } } });
     }
-    if (prefer) {
-        access.push(prefer);
-    }
-    const dns = dnsOf(m);
-    if (dns) {
-        access.push({ id: 'dns', title: 'DNS', sub: dnsLabel(dns), plain: true, vicon: 'route', iconColor: 'text',
-            right: 'chevron', act: { do: 'open', page: { name: 'dns' } } });
-    }
-    const px = proxyOf(m);
-    if (px) {
-        access.push({ id: 'proxy', title: tr("Proxy"), sub: !px.on ? tr("Off") : px.error ? tr("Error") : px.address,
-            subColor: px.error ? AMBER : DIM, plain: true, vicon: 'route', iconColor: px.error ? AMBER : 'text',
-            right: 'chevron', act: { do: 'open', page: { name: 'proxy' } } });
+    // Preferred connection, DNS and Proxy, on one page
+    const net = networkRows(m);
+    if (net.length) {
+        const bad = net.find((r) => r.subColor === AMBER);
+        access.push({ id: 'network', title: tr("Network options"), sub: bad ? `${bad.title}: ${bad.sub}` : net.map((r) => r.title).join(' · '),
+            subColor: bad ? AMBER : DIM, plain: true, vicon: 'route', iconColor: bad ? AMBER : 'text',
+            right: 'chevron', act: { do: 'open', page: { name: 'network' } } });
     }
     if (web) {
         access.push({ id: 'phone', title: tr("Phone access"), sub: phoneState(web), plain: true, vicon: 'phone', iconColor: 'text',
@@ -667,7 +680,7 @@ function settingsView(m) {
         }
     }
     const unit = st && st.unit;
-    access.push({ id: 'info', title: 'Information', sub: unit && unit.hmi ? [hmiNames([unit.hmi]), unit.firmware].filter(Boolean).join(' · ') : 'Versions',
+    access.push({ id: 'info', title: tr("System information"), sub: unit && unit.hmi ? [hmiNames([unit.hmi]), unit.firmware].filter(Boolean).join(' · ') : 'Versions',
         plain: true, vicon: 'display', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'information' } } });
     return {
         note: { text: m.note || (restartFailed(m) || '') },
@@ -956,11 +969,25 @@ function pickView(m) {
         title: { text: (probe && probe.name) || pick.repo },
         status: { text: status, color: !probe ? BLUE : probe.status === 'ok' && !status ? DIM : AMBER },
         list: { items: pickOptions(probe).map((o) => ({ id: o.channel, title: o.label, sub: o.sub, plain: true,
-            vicon: o.channel === 'releases' ? 'arrowDown' : o.channel === 'tags' ? 'clock' : 'route', iconColor: 'text',
+            vicon: { releases: 'arrowDown', tags: 'tag', branch: 'branch' }[o.channel] || 'branch', iconColor: 'text',
             right: 'chevron', act: { do: 'pick', channel: o.channel } })), empty: '' },
         signIn: auth && m.st && m.st.signin === true ? button(tr("Sign in with GitHub"), { do: 'sign-in' }, { vicon: 'plus', style: 'primary', color: BLUE }) : hidden,
         addToken: auth && m.connected ? button(tr("Add token"), { do: 'pick-add-token' }, { vicon: 'plus', style: 'outline' }) : hidden,
         retry: failed ? button(tr("Try again"), { do: 'pick-retry' }, { vicon: 'refresh', style: 'outline' }) : hidden
+    };
+}
+
+/* A repo's branches (Branch on its page), narrowed to those with Find branch's text. */
+function branchesView(m) {
+    const pick = m.pick || { repo: '', probe: null };
+    const all = pickOptions(pick.probe, 'branches');
+    const query = pick.query || '';
+    const shown = all.filter((o) => o.label.toLowerCase().indexOf(query.toLowerCase()) >= 0);
+    return {
+        title: { text: (pick.probe && pick.probe.name) || pick.repo },
+        search: all.length > 1 ? button(query || tr("Find branch"), { do: 'find-branch' }, { vicon: query ? 'close' : 'search', style: 'outline' }) : hidden,
+        list: { items: shown.map((o) => ({ id: o.channel, title: o.label, sub: o.sub, plain: true, vicon: 'branch', iconColor: 'text',
+            right: 'chevron', act: { do: 'pick', channel: o.channel } })), empty: tr("Nothing here") }
     };
 }
 
@@ -1046,7 +1073,7 @@ function internetView(m) {
     };
 }
 
-/* Settings > Information: the head unit, then the version of everything on it (the Store's sources' components that
+/* Settings > System information: the head unit, then the version of everything on it (the Store's sources' components that
  * are installed, apps then tools) and what each renderer is. */
 function informationView(m) {
     const st = m.connected ? m.st : null;
@@ -1059,7 +1086,7 @@ function informationView(m) {
     const on = comps(m).filter((c) => c.installed && c.id !== 'robertn_store' && c.id !== 'mgu-updater');
     const name = sourceNames(on, sources(m));
     on.filter((c) => !isTool(c)).concat(on.filter(isTool)).forEach((c) => row(c.id, c.title, [c.id, isTool(c) ? 'tool' : 'app', name(c)].filter(Boolean).join(' · '), c.installed));
-    return { title: { text: 'Information' }, status: { text: st ? plural(on.length + 2, 'component') : '', color: DIM }, list: { items, empty: m.connected ? '' : 'Not connected' } };
+    return { title: { text: tr("System information") }, status: { text: st ? plural(on.length + 2, 'component') : '', color: DIM }, list: { items, empty: m.connected ? '' : 'Not connected' } };
 }
 
 /* The Store's looks (Settings): iDrive 7, the idrive7-apps kit's screens,
@@ -1325,6 +1352,8 @@ function view(m) {
     case 'accounts': values = accountsView(m); break;
     case 'changelog': values = changelogView(m, page); break;
     case 'pick': values = pickView(m); break;
+    case 'branches': values = branchesView(m); break;
+    case 'network': values = { title: { text: tr("Network options") }, list: { items: networkRows(m), empty: '' } }; break;
     case 'login': values = loginView(m); break;
     case 'phone': values = phoneView(m); break;
     case 'internet': values = internetView(m); break;

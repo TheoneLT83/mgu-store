@@ -186,7 +186,6 @@
     "No internet": "Немає інтернету",
     "Changelog": "Зміни",
     "Internet": "Інтернет",
-    "Information": "Інформація",
     "iDrive 7,iDrive 8": "iDrive 7,iDrive 8",
     "Proxy": "Проксі",
     "Address": "Адреса",
@@ -245,6 +244,9 @@
     "Custom": "Власний",
     "Test connection": "Перевірити підключення",
     "Enter a valid IPv4 address": "Введіть дійсну адресу IPv4",
-    "Cannot connect to GitHub": "Не вдалося підключитися до GitHub"
+    "Cannot connect to GitHub": "Не вдалося підключитися до GitHub",
+    "Network options": "Параметри мережі",
+    "System information": "Про систему",
+    "Find branch": "Знайти гілку"
   }
 }

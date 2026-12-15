@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.92
+
+robertnisipeanu/mgu-store's 0.9.59 (their numbering), in this Store's look:
+- Adding a GitHub source offers Releases, Tags and Branch. Branch opens the repo's branches on their own page, with
+  Find branch to narrow a long list.
+- Settings has one Network options row for Preferred connection, DNS and Proxy. A proxy error shows on that row.
+- Information in Settings is called System information.
+
 ## 0.9.91
 
 robertnisipeanu/mgu-store's 0.9.60 (their numbering), in this Store's fonts:
