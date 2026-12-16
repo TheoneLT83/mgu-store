@@ -30,6 +30,8 @@ jobs:
         run: sh native/mgu-updater/test/run.sh
       - name: Store switch
         run: node native/store-switch/test/switch_test.js
+      - name: Crash wipe guard
+        run: make -C deploy/wipe-guard test check-target
       - name: Deploy tool
         # in Docker as root, as on the head unit (deploy/test/run.sh): the unit's code on its Node 8, then the
         # tests that mount; its tests chown and mount in their fake roots

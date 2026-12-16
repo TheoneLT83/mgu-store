@@ -756,7 +756,8 @@ from the backend) at its start when it is not registered (after its app
 manager's supervisor wiped every app, or its registry entry was lost), and
 a queued update goes in at the next start.
 
-MainApp-21's crash handling wipes every app on the third crash in a row,
+MainApp-21's crash handling wipes every app on the third crash in a row
+(the crash wipe guard, below, keeps ours through the first such wipe),
 so the fallback's in-place changes stop for the rest of the boot when
 MainApp-21 dies during one of them or within a minute after one. Until
 the next start, app changes are queued, and `status` reports why as
@@ -887,6 +888,56 @@ iDrive 7 and iDrive 8 both have `/etc/recmgr-restartlist.conf` and the same
 recmgr. A unit without the list has no recmgr to restart it: nothing is written there, and units start,
 restart and stop at once.
 
+### Crash wipe guard
+
+On iDrive 8, oapcontroller, which supervises MainApp-21, uninstalls every
+app and deletes its data when MainApp-21 crashes three times in a row, then
+starts MainApp-21 again, which installs only what provisioning lists. The
+deploy tool keeps our apps through that wipe: their registry entries, uids,
+homes and data, their data in every driver profile, their ACLs and tiles
+stay as they were, and nothing is installed again. BMW's apps are wiped and
+installed again (stock).
+
+- Only the first wipe of a crash row keeps our apps. oapcontroller wipes
+  again at the sixth crash of the same row; that wipe and any later one
+  removes everything, so an app of ours that keeps MainApp-21 crashing
+  cannot keep it down.
+- When a wipe is cut short (a power cut, a shutdown), oapcontroller deletes
+  everything at its next start. That keeps our apps only when the wipe cut
+  short was one that kept them.
+- A factory reset, an uninstall in the Store or in BMW's menus, `uninstall`
+  and `remove-all` remove our apps (stock).
+- From MainApp-21's own folder the wipe keeps its `data/version.json`
+  (without it MainApp-21 would take its next start for one after a
+  firmware update and disable every app), our apps' registry entries (an
+  entry that does not parse is not kept: that app is installed again), the
+  fallback's files and our apps' lines of `security/uids.txt`.
+
+The guard is a library preloaded into oapcontroller only. It interposes the
+functions that decide what each delete step removes, so each step skips our
+apps and removes the rest; an app whose profile folder entry it drops is
+never handed to persod's deletion either. Before it reads or changes a
+step's data, it checks that the data looks as expected; when it does not,
+that wipe runs stock from there on. A unit of the deploy tool,
+`mgu-deploy-wipe-guard.service`, runs before oapcontroller at each start
+(its drop-in `zz-mgu-deploy-wipe-guard.conf` pulls it in) and loads the
+library only when the head unit has everything it relies on: the functions
+it interposes, reached through the dynamic linker, and what it needs from
+uidrun's policy. Otherwise, and in safe mode, oapcontroller starts without
+it. The library looks up everything it uses by name when it loads and does
+nothing when something is missing. A crash of oapcontroller can restart
+the head unit, and repeated failed starts turn safe mode on, which keeps
+the guard off.
+
+Installs, rollbacks and `status` (as root) of the deploy tool set the guard
+up on iDrive 8; it is active from the next start of the head unit.
+`remove-all` takes it out. `status --json` reports it as `wipe_guard`, a
+`{"state", "reason"}` object: `{"state": "active", "reason": null}`,
+`{"state": "off", "reason": "<why>"}` (`not set up`, `safe mode is on`, or
+what the check at this start found) or `{"state": "pending", "reason":
+"active from the next start of the head unit"}`; `null` on iDrive 7. The library logs to
+oapcontroller's journal and to `/var/opt/mgu-deploy/wipe-guard/log`.
+
 ### IterioDev's App Manager
 
 The Store replaces IterioDev's App Manager
@@ -1000,7 +1051,9 @@ no answer, renames `current` back itself.
 
 **Version rule.** The release sets `deploy/component.json`'s version and
 `VERSION` with it (release/README.md, "Versions"). A change to a file under
-`deploy/unit/`, `tools/oap_link.js` or `tools/oap_pack.js` adds its line
+`deploy/unit/` or `deploy/wipe-guard/` (the crash wipe guard's library, built
+by `make check-target` there, the artifact's build step), `tools/oap_link.js`
+or `tools/oap_pack.js` adds its line
 under `## Unreleased` in `deploy/CHANGELOG.md`; `deploy/hu`, `mgu-install.js`,
 the tests and this README are not part of the artifact.
 
@@ -2323,6 +2376,7 @@ stdout, read-only, taking no lock, of this shape:
 sh deploy/test/run.sh                # in Docker, as root: the unit's code on Node 8.16.2 (MGU_TEST_UNIT_NODE); MGU_TEST_ONLY=testKit,... runs those test functions only; MGU_TEST_INSTALL_EXE=<file> runs an mgu-install executable in place of the script
 node tools/test/run.js               # the linker and packer; sh tools/test/run.sh: on Node 8.16.2
 MGU_TEST_NODE_VERSION=8.9.4 sh deploy/test/run.sh   # both run.sh: on the 2019 MGU's Node 8.9.4
+make -C deploy/wipe-guard test check-target   # the crash wipe guard's boot check and helper; its library's build and checks
 ```
 
 Offline, against a fake root (`MGU_DEPLOY_FAKE_ROOT=1` and the
