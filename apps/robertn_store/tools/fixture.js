@@ -137,7 +137,6 @@ function screens() {
         ['installed-restart', { tab: 'installed', stack: main }, failedSt(idleSt(st), 'mgu-uplink', { repair: 'installed under firmware 23-07' })],
         ['usb', { tab: 'settings', stack: main.concat([{ name: 'usb' }]) }],
         ['settings', { tab: 'settings', stack: main }],
-        ['sources', { tab: 'settings', stack: main.concat([{ name: 'sources' }]) }],
         ['settings-unit', { tab: 'settings', stack: main, focus: 17,
             unit: { disk: { size: 7.8 * 1073741824, free: 2.4 * 1073741824 }, cpu: 23, mem: { total: 3.8 * 1073741824, avail: 1.6 * 1073741824 } } }],
         // the updater's capacity, low: the status line, Settings' Storage row and its page

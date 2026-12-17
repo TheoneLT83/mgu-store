@@ -263,63 +263,8 @@ function cardGrid(cv, t, b, o, g) {
     cv.noclip();
     if (!g.all.length && o.empty) mid(cv, o.empty, b.x + b.w / 2, b.y + b.h / 2, 24, t.dim, { align: 'center' });
 }
-/* The settings mode (o.tiles, Settings' rows as large cards, two a row): each card its symbol on the left, its name and
- * state line, and on the right what it does (chevron, toggle, a count chip); the first one (o.hero) as a wide card lit in
- * the selection colour across the row (blank cells after it), its symbol large on the right. */
-function settingTiles(cv, t, b, o, g) {
-    const ts = o.titleSize || 28, ss = o.subSize || 22, S = t.sel || t.accent;
-    cv.clip(b.x, b.y, b.w, b.h);
-    g.all.slice(g.first * g.cols, g.end * g.cols).forEach((a, i) => {
-        if (a.blank) return;
-        const col = i % g.cols, y = g.y(g.first + Math.floor(i / g.cols));
-        const hero = !!a.hero, box = cardBox(g, o, hero ? g.cols - 1 : col), w = box.w + (hero ? (g.cols - 1 - col) * g.tw : 0), h = box.h;
-        const x = b.x + col * g.tw + 4, cy = y + h / 2;
-        cv.card(x, y, w, h, 12, hero ? [[0, withAlpha(S, 0.34)], [1, withAlpha(S, 0.12)]] : [[0, '#1a1e25'], [1, '#12151a']]);
-        cv.strokeRoundRect(x, y, w, h, 12, hero ? 2 : 1, hero ? withAlpha(S, 0.7) : withAlpha('#ffffff', 0.09));
-        const s = Math.round(Math.min(h * 0.4, 52)), p = Math.round(h * 0.2);
-        const [kind, arg] = String(a.right || '').split('+')[0].split(':');
-        let re = x + w - p;
-        if (kind === 'toggle') {
-            const tw = Math.round(h * 0.62), th = Math.round(tw * 0.5), tx0 = re - tw, on = arg === 'on';
-            cv.roundRect(tx0, cy - th / 2, tw, th, th / 2, on ? GREEN : '#3a4352');
-            cv.circle(on ? tx0 + tw - th / 2 : tx0 + th / 2, cy, th / 2 - 4, '#ffffff');
-            re = tx0 - 14;
-        } else if (a.act) {
-            W.chevron(cv, re - 10, cy, 18, 'right', 3, t.dim);
-            re -= 34;
-            if (kind === 'chip') {
-                const cw = cardButton(cv, t, { text: arg, kind: 'update' }, re, cy, Math.round(h * 0.36), 90);
-                re -= cw + 12;
-            }
-        }
-        let tx = x + p;
-        if (hero) {
-            const g0 = Math.round(h * 0.62);
-            vicon(cv, a.vicon, re - g0, cy - g0 / 2, g0, withAlpha('#ffffff', 0.85));
-            re -= g0 + 16;
-        } else if (a.vicon) {
-            vicon(cv, a.vicon, tx, cy - s / 2, s, C(t, a.iconColor, t.text));
-            tx += s + 22;
-        }
-        // a longer name or line in a smaller size first, cut only below 70 % of it
-        const room = re - tx, title = String(a.title || ''), sub = String(a.sub || '');
-        const tsz = W.shrink(cv, title, room, hero ? Math.round(ts * 1.25) : ts, 'bold', 0.7), ssz = W.shrink(cv, sub, room, ss, undefined, 0.7);
-        cv.text(W.fit(cv, title, room, tsz, 'bold'), tx, sub ? cy - 4 : cy + tsz * 0.36, tsz, t.text, { font: 'bold' });
-        if (sub) cv.text(W.fit(cv, sub, room, ssz), tx, cy + ss * 1.25, ssz, C(t, a.subColor, t.dim));
-    });
-    cv.noclip();
-}
 function appGrid(cv, t, b, o) {
     const g = gridView(b, o), k = g.th / 274;
-    if (o.tiles) {
-        settingTiles(cv, t, b, o, g);
-        if (g.max > 0 && o.bar !== false) {
-            const h = Math.max(36, b.h * g.shown / g.rows), y = b.y + (b.h - h) * g.top / g.max, bw = 6;
-            cv.roundRect(b.x + b.w - bw, b.y, bw, b.h, bw / 2, withAlpha('#ffffff', 0.1));
-            cv.roundRect(b.x + b.w - bw, y, bw, h, bw / 2, withAlpha('#ffffff', 0.6));
-        }
-        return;
-    }
     if (o.cards) {
         cardGrid(cv, t, b, o, g);
         if (g.max > 0 && o.bar !== false) {
@@ -450,7 +395,13 @@ function appList(cv, t, b, o) {
         if (o.checkboxes) return sourceRow(cv, t, b, it, y, h);
         // a line of text (the changelog's notes): no card
         if (it.note) { cv.text(String(it.title || ''), b.x + 28 * q + (it.indent || 0) * q, y + h / 2 + ss * 0.36, ss, C(t, it.color, t.text)); return; }
-        if (W.id7(t)) {
+        if (W.id7(t) && o.boxed) {
+            // o.boxed (Settings): each row a card, as in the iDrive 8 look
+            const bw = b.w - (v.max > 0 ? 18 : 0);
+            cv.card(b.x, y, bw, h, 10, it.active ? [[0, withAlpha(t.sel || t.accent, 0.34)], [1, withAlpha(t.sel || t.accent, 0.12)]]
+                : [[0, '#1a1e25'], [1, '#12151a']]);
+            cv.strokeRoundRect(b.x, y, bw, h, 10, 1, withAlpha('#ffffff', 0.09));
+        } else if (W.id7(t)) {
             if (it.active) W.sweep(cv, b.x, y, b.w - (v.max > 0 ? 14 : 0), h, 6, t.sel || t.accent);
             else if (v.first + k < v.all.length - 1) cv.fillRect(b.x, y + h + gap / 2, b.w - (v.max > 0 ? 14 : 0), 1, withAlpha('#ffffff', 0.08));
             if (typeof it.progress === 'number' && it.progress >= 0) cv.roundRect(b.x + 6, y + h - 4, Math.max(4, (b.w - 12) * Math.min(1, it.progress)), 3, 1.5, BLUE);

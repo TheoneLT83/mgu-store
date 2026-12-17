@@ -59,7 +59,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * 0.8.28) is a row in Settings and its page (proxy): on or off, and its
  * address; model.proxyNote is the refusal of the last change.
  */
-const { PHASE, percent, rowAction, capacityWarning, statusLine, repositories, sourceLabel, sourceState, sourcesState, sourceActions, sourceChannel, sourceAccount,
+const { PHASE, percent, rowAction, capacityWarning, statusLine, repositories, sourceLabel, sourceState, sourceActions, sourceChannel, sourceAccount,
     tokenLabel, tokenState, tokenSources, accountsState, loginStatus, loginCode, phoneState, phoneAddress, hmiNames,
     notForUnit, removable, requiredAlone, undoable, setupable, pickOptions, probeStatus, removeRefusal, sourceNames, listed, startPending,
     offersOf, offerFor, componentFor, codeLabel, codeState } = require('./store_view.js');
@@ -631,14 +631,7 @@ function settingsView(m) {
     const access = [];
     if (m.connected && st) {
         access.push({ id: 'internet', title: 'Internet', sub: st.online ? 'Online' : 'Offline', subColor: st.online ? GREEN : AMBER,
-            plain: true, hero: true, vicon: 'tether', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'internet' } } });
-    }
-    // Sources as a card that opens its page (cards only: the list beside them has them)
-    if (srcs) {
-        const fresh0 = usbNew(m);
-        const state = sourcesState(srcs), bad = [tr("Sign in"), tr("Error"), tr("Offline")].indexOf(state) >= 0;
-        access.push({ id: 'sources', title: tr("Sources"), sub: state, subColor: bad ? AMBER : DIM, plain: true, vicon: 'box', iconColor: 'text', cardOnly: true,
-            right: fresh0 ? `chip:${fresh0}+chevron` : 'chevron', chipColor: BLUE, act: { do: 'open', page: { name: 'sources' } } });
+            plain: true, vicon: 'tether', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'internet' } } });
     }
     // automatic updates (an updater that has them): online, one at a time, in the background at a low priority
     if (m.connected && st && typeof st.autoUpdate === 'boolean') {
@@ -708,16 +701,6 @@ function settingsView(m) {
 /* The update history on a component's page (the updater's history answer,
  * newest first): a commit's message with its date, or a
  * version with its notes; what is newer than the installed one marked New. */
-/* Sources: each source with its state, and Add source. */
-function sourcesPageView(m) {
-    const srcs = sources(m);
-    return {
-        status: { text: m.note || '', color: AMBER },
-        list: { items: srcs ? srcs.map(sourceRow) : [], empty: tr("None") },
-        addRepo: srcs ? button(tr("Add source"), { do: 'add-source' }, { vicon: 'plus', style: 'tinted', color: BLUE }) : hidden
-    };
-}
-
 function historyView(m, c) {
     const h = m.history && m.history.id === c.id ? m.history : null;
     const empty = !h || h.status === 'loading' ? 'Loading history' : h.status === 'offline' ? 'History needs internet'
@@ -1336,7 +1319,6 @@ function view(m) {
     case 'installed': values = installedView(m); break;
     case 'usb': values = usbView(m); break;
     case 'settings': values = settingsView(m); break;
-    case 'sources': values = sourcesPageView(m); break;
     case 'app':
         values = appView(m, page);
         if (m.cards && lookOf(m) === 'id7') {
