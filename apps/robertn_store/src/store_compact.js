@@ -36,6 +36,8 @@ const DIM = 'dim';
 const AMBER = '#ffb020';
 const BLUE = '#3d9bff';
 
+// an element the layout never shows, whatever its values say (opts.never)
+const hide = (c) => Object.assign(c, { opts: Object.assign({}, c.opts, { hidden: true, never: true }) });
 const el = (name, gpu, x, y, w, h, opts, onTap) => Object.assign({ name, rtype: 'gpu', gpu, x: Math.round(x), y: Math.round(y),
     w: Math.round(w), h: Math.round(h), opts }, onTap ? { onTap } : {});
 const text = (name, x, y, w, h, t, size, font, color, extra) => el(name, 'text', x, y, w, h,
@@ -195,29 +197,34 @@ function compact(W, H0, look, opts) {
         list('services', X + colW + 24, LIST_Y, colW, B - LIST_Y)
     ]);
 
-    const leftW = Math.round(CW * 0.42);
-    const rx = X + leftW + 24;
-    const rw = R - rx;
     const SET_H = 72;
     const LOOK_W = 360;
     const TILES_Y = HEAD + 8;
     const tilesH = B - SET_H - 16 - TILES_Y;
+    const half = (CW - 16) / 2;
     const settings = screen('settings', 3, [
         title('Settings'),
         status('note', X + 230, CW - 230 - LOOK_W - 20, AMBER),
         el('look', 'tabs', R - LOOK_W, M + 2, LOOK_W, 60, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 24 }),
-        ...head('reposLabel', X, HEAD + 8, 'SOURCES'),
-        list('repos', X, LIST_Y, leftW, B - SET_H - 12 - LIST_Y),
-        button('addRepo', X, B - SET_H, leftW, SET_H, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE }),
-        el('connPanel', 'rect', rx, TILES_Y, rw, tilesH, Object.assign({ hidden: true }, PANEL)),
-        ...head('connLabel', rx, HEAD + 8, 'ACCESS').map((c) => Object.assign(c, { opts: Object.assign({}, c.opts, { hidden: true }) })),
-        // Internet across the top, then Accounts, Network options, Phone access, USB, Storage and System information as
-        // cards two a row, three rows in view; a bar at the edge while there are more
-        el('access', 'appGrid', rx - 4, TILES_Y, rw + 4, tilesH, { items: [], cols: 2, tileH: Math.floor(tilesH / 3), tiles: true, gap: 12,
+        // the sources on their own page (the Sources card): the list and Add source kept, hidden, as the design has them
+        ...head('reposLabel', X, HEAD + 8, 'SOURCES').map(hide),
+        hide(el('repos', 'appList', X, TILES_Y, 10, 10, { items: '' })),
+        hide(button('addRepo', X, B - SET_H, 10, 10, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE })),
+        hide(el('connPanel', 'rect', X, TILES_Y, CW, tilesH, PANEL)),
+        ...head('connLabel', X, HEAD + 8, 'ACCESS').map(hide),
+        // Internet across the top, then Sources, Accounts, Network options, Phone access, USB, Storage and System
+        // information as cards three a row, three rows in view; a bar at the edge while there are more
+        el('access', 'appGrid', X - 4, TILES_Y, CW + 4, tilesH, { items: [], cols: 3, tileH: Math.floor(tilesH / 3), tiles: true, gap: 12,
             titleSize: 27, subSize: 21 }),
-        button('checkNow', rx, B - SET_H, (rw - 16) / 2, SET_H, 'Check now', 'outline', 25, { vicon: 'refresh' }),
-        button('restart', rx + 16 + (rw - 16) / 2, B - SET_H, (rw - 16) / 2, SET_H, 'Restart head unit', 'outline', 25,
-            { vicon: 'refresh' })
+        button('checkNow', X, B - SET_H, half, SET_H, 'Check now', 'outline', 25, { vicon: 'refresh' }),
+        button('restart', X + half + 16, B - SET_H, half, SET_H, 'Restart head unit', 'outline', 25, { vicon: 'refresh' })
+    ]);
+    const sourcesPage = screen('sources', 3, [
+        back(),
+        title('Sources', X + 84),
+        after('status', X + 84 + 260, CW - 360, AMBER),
+        list('list', X, HEAD + 14, CW, B - BTN_H - 16 - HEAD - 14, { empty: 'None' }),
+        button('addRepo', X, B - BTN_H, 520, BTN_H, 'Add source', 'tinted', 29, { vicon: 'plus', color: BLUE })
     ]);
 
     // a component's page: what it is on the left, the versions and the buttons in the panel on the right
@@ -436,7 +443,7 @@ function compact(W, H0, look, opts) {
         title('Network options', titleX),
         list('list', X, HEAD + 14, proxyW, B - HEAD - 14, { empty: '' })
     ]);
-    const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, source, offer, accounts, changelog, pick,
+    const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, sourcesPage, source, offer, accounts, changelog, pick,
         branches, login, phone, type, wifi, prefer, dns, proxy, network, internet, information, storage];
     if (TOP) screens.forEach((st) => st.components.forEach((c) => { c.y += TOP; }));
     return { design: { w: W, h: H0 }, screens, full, // full: touch claimed under the strip and in it up to the status icons, in either look (store_drawn.js claims the

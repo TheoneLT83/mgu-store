@@ -2748,6 +2748,13 @@ const SCREENS = {
     network.name = 'network';
     network.components = network.components.filter((c) => c.name !== 'status');
     SCREENS.screens.push(network);
+    const srcPage = JSON.parse(JSON.stringify(by('accounts')));
+    srcPage.name = 'sources';
+    comp(srcPage, 'title').opts.text = 'Sources';
+    Object.assign(comp(srcPage, 'signIn'), { name: 'addRepo', onTap: 'event:addRepo' });
+    Object.assign(comp(srcPage, 'addRepo').opts, { text: 'Add source', style: 'tinted' });
+    srcPage.components = srcPage.components.filter((c) => c.name !== 'addToken');
+    SCREENS.screens.push(srcPage);
     const branches = JSON.parse(JSON.stringify(by('pick')));
     branches.name = 'branches';
     const status = comp(branches, 'status'), list = comp(branches, 'list');

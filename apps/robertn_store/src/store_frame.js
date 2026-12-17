@@ -213,6 +213,13 @@ function screenOf(v, scroll, layout) {
         if (c.gpu === 'appGrid' || c.gpu === 'appList') {
             opts.top = scroll[`${def.name}.${c.name}`] || 0;
         }
+        if (c.opts.never) {
+            opts.hidden = true;
+        }
+        // a row for the cards only (item.cardOnly) is left out of a list
+        if (!c.opts.tiles && Array.isArray(opts.items) && opts.items.some((it) => it && it.cardOnly)) {
+            opts.items = opts.items.filter((it) => !it.cardOnly);
+        }
         // Settings as cards (o.tiles): the hero card takes its row, the cells after it blank
         if (c.opts.tiles && Array.isArray(opts.items)) {
             opts.items = [].concat(...opts.items.map((it) => (it.hero

@@ -493,10 +493,9 @@ eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[0].ri
 eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[4].right, 'chip:–', 'missing ID counts are unknown');
 ok(!screen('settings').labels.includes('Storage'), 'older updater without capacity information');
 
-// Settings: sources, Add source, Internet, Accounts, Network options, Phone access, USB, the unit; no restart while busy
+// Settings: Internet, Sources, Accounts, Network options, Phone access, USB, the unit; no restart while busy
 f = screen('settings');
-eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'TheoneLT83/mgu-store', 'TheoneLT83/idrive7-apps', 'IterioDev/car-apps', 'USB STICK',
-    'Add source', 'Internet', 'Accounts', 'Network options', 'Phone access', 'USB', 'System information', 'Check now']);
+eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'Internet', 'Sources', 'Accounts', 'Network options', 'Phone access', 'USB', 'System information', 'Check now']);
 eq([f.values.access.scrollbar, f.values.access.items.find((r) => r.id === 'usb').act], [true, { do: 'open', page: { name: 'usb' } }],
     'Access: USB opens its page; a bar shows where the rows shown are');
 // the look: the head unit's own until one is picked; each pick is a press
@@ -865,7 +864,7 @@ eq(text(screen('dns-error'), 'status'), 'Cannot connect to GitHub');
 // the proxy (an updater from 0.8.28): a row of Network options (a row in Settings' access card, with Preferred connection and
 // DNS); its page turns it on or off and sets its address
 f = screen('settings');
-eq(f.values.access.items.map((i) => [i.title, i.sub]), [['Internet', 'Online'], ['Accounts', '2 accounts'],
+eq(f.values.access.items.map((i) => [i.title, i.sub]), [['Internet', 'Online'], ['Sources', 'Sign in'], ['Accounts', '2 accounts'],
     ['Network options', 'Preferred connection · Proxy'], ['Phone access', 'Off'], ['USB', 'USB STICK'],
     ['System information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high']]);
 eq(f.items.find((i) => i.label === 'Network options').act, { do: 'open', page: { name: 'network' } });
@@ -876,7 +875,7 @@ ok(screen('network', {}, { proxy: undefined }).labels.indexOf('Proxy') < 0, 'no 
 eq(screen('network', {}, { proxy: { on: true, kind: 'socks5', address: '192.168.8.1:7891', error: null } }).values.list.items[1].sub, '192.168.8.1:7891');
 const proxyBad = { proxy: { on: true, kind: 'http', address: '10.0.0.1:3128', error: 'x' } };
 eq([screen('proxy-error').values.access, screen('network', {}, proxyBad).values.list.items[1].sub,
-    screen('settings', {}, proxyBad).values.access.items[2].sub], [undefined, 'Error', 'Proxy: Error'], 'a proxy error shows on Settings\' row');
+    screen('settings', {}, proxyBad).values.access.items.find((i) => i.id === 'network').sub], [undefined, 'Error', 'Proxy: Error'], 'a proxy error shows on Settings\' row');
 ok(!screen('settings', {}, { proxy: undefined, uplink: null }).labels.includes('Network options'), 'nothing to set: no Network options');
 f = screen('proxy');
 eq([own(f), f.values.rows.items.map((i) => [i.title, i.sub, i.right]), text(f, 'error')],
