@@ -139,7 +139,8 @@ function itemsOf(st, page, look) {
             regions.push({ key, x: b.x, y: b.y, w: b.w, h: b.h, step: g.step, max: g.max });
             g.all.forEach((it, k) => {
                 const row = Math.floor(k / g.cols);
-                const col = k % g.cols, card = o.cards && cardBox(g, o, col);
+                const col = k % g.cols, card = (o.cards || o.tiles) && cardBox(g, o, it.hero ? g.cols - 1 : col);
+                if (card && it.hero) card.w += (g.cols - 1 - col) * g.tw;
                 // a card: its own box; a tile: its cell
                 const item = card ? { x: b.x + col * g.tw + 4, y: g.y(row), w: card.w, h: card.h, r: 14, pr: 8,
                     label: it.title, act: it.act, box: b }
@@ -211,6 +212,11 @@ function screenOf(v, scroll, layout) {
         }
         if (c.gpu === 'appGrid' || c.gpu === 'appList') {
             opts.top = scroll[`${def.name}.${c.name}`] || 0;
+        }
+        // Settings as cards (o.tiles): the hero card takes its row, the cells after it blank
+        if (c.opts.tiles && Array.isArray(opts.items)) {
+            opts.items = [].concat(...opts.items.map((it) => (it.hero
+                ? [it].concat(Array.from({ length: (c.opts.cols || 1) - 1 }, (_, i) => ({ id: `${it.id}.${i}`, blank: true }))) : [it])));
         }
         return Object.assign({}, c, { opts });
     });

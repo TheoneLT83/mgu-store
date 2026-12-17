@@ -195,11 +195,13 @@ function compact(W, H0, look, opts) {
         list('services', X + colW + 24, LIST_Y, colW, B - LIST_Y)
     ]);
 
-    const leftW = Math.round(CW * 0.56);
+    const leftW = Math.round(CW * 0.42);
     const rx = X + leftW + 24;
     const rw = R - rx;
     const SET_H = 72;
     const LOOK_W = 360;
+    const TILES_Y = HEAD + 8;
+    const tilesH = B - SET_H - 16 - TILES_Y;
     const settings = screen('settings', 3, [
         title('Settings'),
         status('note', X + 230, CW - 230 - LOOK_W - 20, AMBER),
@@ -207,13 +209,14 @@ function compact(W, H0, look, opts) {
         ...head('reposLabel', X, HEAD + 8, 'SOURCES'),
         list('repos', X, LIST_Y, leftW, B - SET_H - 12 - LIST_Y),
         button('addRepo', X, B - SET_H, leftW, SET_H, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE }),
-        el('connPanel', 'rect', rx, HEAD + 4, rw, B - HEAD - 4, PANEL),
-        ...head('connLabel', rx + 18, HEAD + 18, 'ACCESS'),
-        // Internet, Accounts, Proxy, Phone access, USB and Information; a bar at its edge while it holds more than shows
-        list('access', rx + 12, HEAD + 52, rw - 24, B - SET_H - 26 - HEAD - 52, { rowH: Math.min(LIST.rowH, Math.floor((B - SET_H - 26 - HEAD - 52) / 5)),
-            scrollbar: true }),
-        button('checkNow', rx + 16, B - SET_H - 14, (rw - 44) / 2, SET_H, 'Check now', 'outline', 25, { vicon: 'refresh' }),
-        button('restart', rx + 28 + (rw - 44) / 2, B - SET_H - 14, (rw - 44) / 2, SET_H, 'Restart head unit', 'outline', 25,
+        el('connPanel', 'rect', rx, TILES_Y, rw, tilesH, Object.assign({ hidden: true }, PANEL)),
+        ...head('connLabel', rx, HEAD + 8, 'ACCESS').map((c) => Object.assign(c, { opts: Object.assign({}, c.opts, { hidden: true }) })),
+        // Internet across the top, then Accounts, Network options, Phone access, USB, Storage and System information as
+        // cards two a row, three rows in view; a bar at the edge while there are more
+        el('access', 'appGrid', rx - 4, TILES_Y, rw + 4, tilesH, { items: [], cols: 2, tileH: Math.floor(tilesH / 3), tiles: true, gap: 12,
+            titleSize: 27, subSize: 21 }),
+        button('checkNow', rx, B - SET_H, (rw - 16) / 2, SET_H, 'Check now', 'outline', 25, { vicon: 'refresh' }),
+        button('restart', rx + 16 + (rw - 16) / 2, B - SET_H, (rw - 16) / 2, SET_H, 'Restart head unit', 'outline', 25,
             { vicon: 'refresh' })
     ]);
 

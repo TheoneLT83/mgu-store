@@ -631,7 +631,7 @@ function settingsView(m) {
     const access = [];
     if (m.connected && st) {
         access.push({ id: 'internet', title: 'Internet', sub: st.online ? 'Online' : 'Offline', subColor: st.online ? GREEN : AMBER,
-            plain: true, vicon: 'tether', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'internet' } } });
+            plain: true, hero: true, vicon: 'tether', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'internet' } } });
     }
     // automatic updates (an updater that has them): online, one at a time, in the background at a low priority
     if (m.connected && st && typeof st.autoUpdate === 'boolean') {
