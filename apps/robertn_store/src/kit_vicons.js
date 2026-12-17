@@ -7,6 +7,36 @@ const { withAlpha } = require('./kit_canvas.js');
 const faint = (c) => withAlpha(c, 0.45);
 
 const ICONS = {
+    // a person (Accounts)
+    accounts(cv, x, y, s, c) {
+        cv.arc(x + s * 0.5, y + s * 0.31, s * 0.14, s * 0.22, 0, 360, c);
+        cv.arc(x + s * 0.5, y + s * 0.92, s * 0.29, s * 0.37, -90, 90, c);
+    },
+    // an i in a ring (System information)
+    info(cv, x, y, s, c) {
+        cv.arc(x + s / 2, y + s / 2, s * 0.35, s * 0.43, 0, 360, c);
+        cv.circle(x + s / 2, y + s * 0.32, s * 0.055, c);
+        cv.fillRect(x + s * 0.45, y + s * 0.45, s * 0.1, s * 0.27, c);
+    },
+    // three sliders (Network options)
+    network(cv, x, y, s, c) {
+        for (const i of [0, 1, 2]) {
+            const cy = y + s * (0.22 + 0.28 * i);
+            cv.line(x + s * 0.05, cy, x + s * 0.95, cy, s * 0.06, c);
+            cv.circle(x + s * [0.29, 0.73, 0.45][i], cy, s * 0.1, c);
+        }
+    },
+    // a power symbol (Restart head unit)
+    power(cv, x, y, s, c) {
+        cv.arc(x + s / 2, y + s * 0.55, s * 0.28, s * 0.38, 40, 320, c);
+        cv.fillRect(x + s * 0.45, y + s * 0.04, s * 0.1, s * 0.45, c);
+    },
+    // stacked layers (Sources)
+    sources(cv, x, y, s, c) {
+        const p = P(x, y, s);
+        cv.polyline([p(0.08, 0.31), p(0.5, 0.1), p(0.92, 0.31), p(0.5, 0.52), p(0.08, 0.31)], s * 0.075, c);
+        for (const z of [0.5, 0.69]) cv.polyline([p(0.08, z), p(0.5, z + 0.21), p(0.92, z)], s * 0.075, c);
+    },
     close(cv, x, y, s, c) { const p = P(x, y, s);
         cv.polyline([p(0.2, 0.2), p(0.8, 0.8)], s * 0.1, c); cv.polyline([p(0.8, 0.2), p(0.2, 0.8)], s * 0.1, c); },
     branch(cv, x, y, s, c) { const p = P(x, y, s);

@@ -2759,4 +2759,44 @@ const SCREENS = {
     SCREENS.screens.push(branches);
 }());
 
+/* Settings as cards: the hero (Wi-Fi or Internet) over Accounts and Phone access side by side and Network options on the
+ * left; USB, Storage, Automatic updates, System information and Restart head unit down the right (store_frame.js spreads
+ * those shown over the column); the look and Check now in the header. Sources: its own tab, the sources as rows, Add
+ * source in the header. */
+(function () {
+    const by = (n) => SCREENS.screens.find((x) => x.name === n);
+    const set = by('settings');
+    const keep = (n) => set.components.find((c) => c.name === n);
+    const nav = keep('nav'), title = keep('title'), note = keep('note');
+    const gpu = (name, kind, x, y, w, h, opts, tap) => Object.assign({ name, rtype: 'gpu', gpu: kind, x, y, w, h, opts }, tap ? { onTap: tap } : {});
+    const card = (name, x, y, w, h, size) => gpu(name, 'vbutton', x, y, w, h, { text: '', vicon: '', style: 'setting', size: size || 40, subSize: 31 },
+        `event:${name}`);
+    const X = 480, R = 2840, TOP = 268, B = 830, GAP = 24, body = B - TOP;
+    const leftW = Math.round((R - X) * 0.54), rx = X + leftW + GAP, rw = R - rx;
+    const heroH = Math.round((body - 2 * GAP) * 0.43), shortH = Math.round((body - 2 * GAP) * 0.3), halfW = (leftW - GAP) / 2;
+    const rowH = Math.floor((body - 4 * GAP) / 5);
+    set.components = [nav, title, Object.assign({}, note, { w: 1000 }),
+        gpu('look', 'tabs', 1640, 140, 600, 92, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 32 }),
+        gpu('checkNow', 'vbutton', 2280, 140, 560, 92, { text: 'Check now', vicon: 'refresh', style: 'tinted', color: '#3d9bff', size: 34 },
+            'event:checkNow'),
+        card('wifi', X, TOP, leftW, heroH, 44),
+        card('accounts', X, TOP + heroH + GAP, halfW, shortH),
+        card('phone', X + halfW + GAP, TOP + heroH + GAP, halfW, shortH),
+        card('network', X, TOP + heroH + shortH + 2 * GAP, leftW, body - heroH - shortH - 2 * GAP),
+        card('usb', rx, TOP, rw, rowH),
+        card('storage', rx, TOP + (rowH + GAP), rw, rowH),
+        card('auto', rx, TOP + 2 * (rowH + GAP), rw, rowH),
+        card('system', rx, TOP + 3 * (rowH + GAP), rw, rowH),
+        gpu('restart', 'vbutton', rx, TOP + 4 * (rowH + GAP), rw, rowH, { text: 'Restart head unit', vicon: 'power', style: 'outline', size: 38 },
+            'event:restart')];
+    const src = JSON.parse(JSON.stringify({ kind: set.kind, name: 'sources', theme: set.theme, bg: set.bg, components: [nav, title, note] }));
+    Object.keys(set).forEach((k) => { if (!(k in src)) src[k] = JSON.parse(JSON.stringify(set[k])); });
+    src.components[0].opts.sel = 2;
+    src.components[1].opts.text = 'Sources';
+    src.components.push(gpu('addRepo', 'vbutton', 2280, 140, 560, 92, { text: 'Add source', vicon: 'plus', style: 'tinted', color: '#3d9bff', size: 34 },
+        'event:addRepo'),
+    gpu('repos', 'appList', X, TOP, R - X, body, { items: '', rowH: Math.floor(body / 4), scrollbar: true }));
+    SCREENS.screens.splice(SCREENS.screens.indexOf(set) + 1, 0, src);
+})();
+
 module.exports = SCREENS;

@@ -35,7 +35,7 @@ function screen(name, over, stOver) {
 // a component page's version chip (it opens the changelog) is checked on its own
 const notVersion = (l) => !/^Version /.test(l);
 // a page's items without its side menu (after them; before them on the menu's own page, Wi-Fi)
-const own = (f) => (f.screen === 'wifi' ? f.labels.slice(4) : f.labels.slice(0, -4)).filter(notVersion);
+const own = (f) => f.labels.slice(0, -4).filter(notVersion);
 const text = (f, el) => (f.values[el] || {}).text;
 
 const I8 = UNITS['iDrive 8'];
@@ -81,7 +81,7 @@ Object.keys(UNITS).forEach((unit) => ['id7', 'id8'].forEach((look) => fixture.sc
 
 // the Store tab: side menu, filters, a tile per component with its state
 let f = screen('store');
-eq(f.labels.slice(0, 9), ['Store', 'Installed', 'Wi-Fi', 'Settings', 'Restart now', 'All', 'Apps', 'Tools', 'Sources']);
+eq(f.labels.slice(0, 9), ['Store', 'Installed', 'Sources', 'Settings', 'Restart now', 'All', 'Apps', 'Tools', 'Sources']);
 eq(f.labels.length, 9 + fixture.state().components.length - 1, 'a tile per component but the one for another head unit only');
 ok(f.labels.indexOf('Car Data') < 0, 'Car Data (iDrive 8 only, not installed) is not listed');
 // what is not on the car first
@@ -90,8 +90,8 @@ ok(f.values.grid.items.findIndex((t) => t.badge === 'installed') > f.values.grid
 const subs = f.values.grid.items.map((t) => t.sub);
 ['Downloading 42 %', 'Update 1.2.0', 'Waiting', 'Restart pending', 'Failed', 'Installed', '2.1.0 · 402 KB']
     .forEach((s) => ok(subs.indexOf(s) >= 0, `a tile says ${s}`));
-eq(f.values.nav.items.map((i) => i.badge), ['', '3', '', '1'], 'badges: updates; new on the stick on Settings, where USB is (not one for another head unit)');
-eq(f.values.nav.items[2].act, { do: 'open', page: { name: 'wifi' }, root: true }, 'Wi-Fi in the menu opens the Wi-Fi page');
+eq(f.values.nav.items.map((i) => i.badge), ['', '3', '1', ''], 'badges: updates; new on the stick on Sources (not one for another head unit)');
+eq(f.values.nav.items[2].act, { do: 'tab', tab: 'sources' }, 'Sources a tab');
 eq(f.values.online.items[0].text, 'Online');
 eq(text(f, 'subtitle'), 'Downloading 42 % · DOOM');
 ok(screen('store-apps').values.grid.items.every((t) => t.kind === 'app'), 'Apps leaves the tools out');
@@ -111,7 +111,7 @@ eq(text(empty, 'subtitle'), 'Downloading 42 % · DOOM');
 Object.keys(UNITS).forEach((unit) => {
     const p = UNITS[unit];
     const g = frame(fixture.model({}), { textScale: p.scale, layout: p.layout });
-    const selector = g.items.find((i) => i.label === 'Sources');
+    const selector = g.items.find((i) => i.label === 'Sources' && !(i.act && i.act.do === 'tab'));
     const filters = g.items.find((i) => /^Tools\b/.test(i.label));      // (the cards' filters say their counts)
     const grid = g.regions[0];
     ok(filters.x + filters.w <= selector.x && selector.y + selector.h <= grid.y, unit + ': the funnel right of the filters, over the tiles');
@@ -480,7 +480,7 @@ eq(text(screen('store-low', {}, { capacity: { uids: { size: 248, free: 0 } } }),
 eq(text(screen('store-low', {}, { safeMode: {} }), 'subtitle'), 'Safe mode');
 ok(text(screen('store-restart', {}, { capacity: { lowSpace: true } }), 'subtitle').includes('build failed'),
     'the install error takes priority');
-const storageRow = screen('settings-low').values.access.items.find((i) => i.id === 'storage');
+const storageRow = screen('settings-low').values.storage;
 eq([storageRow.sub, storageRow.subColor, storageRow.act], ['Low storage', '#ffb020', { do: 'open', page: { name: 'storage' } }]);
 const diagnostics = screen('storage');
 eq(diagnostics.values.list.items.map((r) => [r.title, r.right]), [['Available', 'chip:700 MiB'], ['Used', 'chip:9.0 GiB'],
@@ -493,30 +493,31 @@ eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[0].ri
 eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[4].right, 'chip:–', 'missing ID counts are unknown');
 ok(!screen('settings').labels.includes('Storage'), 'older updater without capacity information');
 
-// Settings: sources, Add source, Internet, Accounts, Network options, Phone access, USB, the unit; no restart while busy
+// Settings: the look and Check now in the header; Wi-Fi, Accounts, Phone access, Network options; USB, System information; no
+// restart while busy
 f = screen('settings');
-eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'TheoneLT83/mgu-store', 'TheoneLT83/idrive7-apps', 'IterioDev/car-apps', 'USB STICK',
-    'Add source', 'Internet', 'Accounts', 'Network options', 'Phone access', 'USB', 'System information', 'Check now']);
-eq([f.values.access.scrollbar, f.values.access.items.find((r) => r.id === 'usb').act], [true, { do: 'open', page: { name: 'usb' } }],
-    'Access: USB opens its page; a bar shows where the rows shown are');
+eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'Check now', 'Wi-Fi', 'Accounts', 'Phone access', 'Network options', 'USB',
+    'System information']);
+eq([f.values.usb.act, f.values.usb.right], [{ do: 'open', page: { name: 'usb' } }, 'chip:1'], 'USB opens its page, with what the stick newly offers');
 // the look: the head unit's own until one is picked; each pick is a press
 eq(f.items.filter((i) => /^iDrive/.test(i.label)).map((i) => i.act), [{ do: 'look', look: 'id7' }, { do: 'look', look: 'id8' }]);
 eq(view(fixture.model({ tab: 'settings' })).look, 'id7', 'an iDrive 7 unit: the iDrive 7 look');
 eq(view(fixture.model({ tab: 'settings' }, { unit: { hmi: 'ID8' } })).look, 'id8', 'an iDrive 8 unit: the iDrive 8 look');
 eq(view(fixture.model({ tab: 'settings', look: 'id8' })).values.look.sel, 1, 'the picked look is selected');
-// the head unit's line on the System information row; its page lists the head unit and every version
-const infoRow = f.values.access.items.find((i) => i.id === 'info');
-eq([infoRow.title, infoRow.sub, infoRow.act], ['System information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high', { do: 'open', page: { name: 'information' } }]);
-// the unit's storage and load, rows of Access while Settings is shown (src/unit_load.js), not pressed
+// System information: the head unit and the Store on its card; its page lists the head unit and every version
+eq([f.values.system.text, f.values.system.sub, f.values.system.act], ['System information', 'iDrive 7 · Store 0.7.0',
+    { do: 'open', page: { name: 'information' } }]);
+// the unit's storage (a card, not pressed) and load (on System information's line), read while Settings is shown
+// (src/unit_load.js)
 const GB = 1073741824;
-const loadRows = (unit) => view(fixture.model({ tab: 'settings', unit })).values.access.items.filter((i) => i.id === 'storage' || i.id === 'load')
-    .map((i) => [i.title, i.sub, i.subColor === '#ffb020', !i.act]);
+const loadRows = (unit) => { const v = view(fixture.model({ tab: 'settings', unit })).values;
+    return [v.storage.hidden ? null : [v.storage.text, v.storage.sub, v.storage.subColor === '#ffb020', !v.storage.act],
+        [v.system.sub.split(' · ').slice(2).join(' · '), v.system.subColor === '#ffb020']]; };
 eq(loadRows({ disk: { size: 8 * GB, free: 2.5 * GB }, cpu: 37, mem: { total: 4 * GB, avail: 1.25 * GB } }),
-    [['Storage', '2.5 GB free of 8.0 GB', false, true], ['Head unit load', 'Processor 37 % · Memory 1.3 GB free', false, true]]);
+    [['Storage', '2.5 GB free of 8.0 GB', false, true], ['Processor 37 %', false]]);
 eq(loadRows({ disk: { size: 8 * GB, free: 0.1 * GB }, cpu: 95, mem: null }),
-    [['Storage', '0.1 GB free of 8.0 GB', true, true], ['Head unit load', 'Processor 95 %', true, true]], 'little space or a busy processor: amber');
-eq([loadRows(undefined), loadRows({ disk: null, cpu: null, mem: null })], [[], []], 'nothing read yet: no rows');
-eq(f.values.access.items.map((i) => i.id).indexOf('info') - 1, f.values.access.items.map((i) => i.id).lastIndexOf('usb'), 'without a reading: Information after USB');
+    [['Storage', '0.1 GB free of 8.0 GB', true, true], ['Processor 95 %', true]], 'little space or a busy processor: amber');
+eq([loadRows(undefined), loadRows({ disk: null, cpu: null, mem: null })], [[null, ['', false]], [null, ['', false]]], 'nothing read yet: nothing');
 const UL = require(path.join(__dirname, '..', 'src', 'unit_load.js'));
 eq(UL.parseDf('Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/mmcblk0p9 8000000 5000000 3000000 63% /var/opt\n'),
     { size: 8000000 * 1024, free: 3000000 * 1024 });
@@ -643,7 +644,7 @@ Object.keys(UNITS).forEach((unit) => {
 // Leave safe mode on Store: in the deploy tool's safe mode while nothing installs, after the side menu, in Restart now's place
 const SAFE = { safeMode: { at: '2026-11-09T10:00:00Z', reason: '4 starts' } };
 f = screen('store-safe-mode');
-eq([f.labels.slice(0, 5), f.items[4].act, text(f, 'subtitle')], [['Store', 'Installed', 'Wi-Fi', 'Settings', 'Leave safe mode'],
+eq([f.labels.slice(0, 5), f.items[4].act, text(f, 'subtitle')], [['Store', 'Installed', 'Sources', 'Settings', 'Leave safe mode'],
     { do: 'safe-mode-off' }, 'Safe mode'], 'Store in safe mode: the side menu, then Leave safe mode; the status line says so');
 eq(f.labels.indexOf('Restart now'), -1, 'Restart now gives it its place');
 eq(screen('store-safe-mode', {}, { busy: { id: 'doom', op: 'install', phase: 'download' } }).labels.indexOf('Leave safe mode'), -1,
@@ -758,10 +759,12 @@ const near = { name: 'type', text: '', max: 10 };
 typeOn('iDrive 8', near, ['a', 'github.com/', '.com', 'b']);
 eq(near.text, 'a.comb', 'a key that would go past max types nothing');
 
-// Wi-Fi (the uplink's, state.uplink.wifi): the menu's Wi-Fi opens its page, which says its state
+// Wi-Fi (the uplink's, state.uplink.wifi): Settings' first card opens its page (what it is joined to, its state), which says
+// its state
 f = screen('settings');
-eq([f.items.find((i) => i.label === 'Wi-Fi').act, f.values.access.items.some((r) => r.id === 'wifi')],
-    [{ do: 'open', page: { name: 'wifi' }, root: true }, false], 'Wi-Fi in the menu, not in Access');
+eq([f.items.find((i) => i.label === 'Wi-Fi').act, f.values.wifi.ssid, f.values.wifi.status], [{ do: 'open', page: { name: 'wifi' } },
+    'Mario iPhone', 'Online'], 'Wi-Fi as Settings\' first card');
+eq(screen('settings', {}, { uplink: null }).values.wifi.text, 'Internet', 'without the uplink\'s Wi-Fi: Internet');
 const wifiPage = (w) => screen('wifi', {}, { uplink: Object.assign({}, fixture.state().uplink, { wifi: Object.assign({}, fixture.state().uplink.wifi, w) }) });
 eq([{ link: 'connected' }, { link: 'connecting', ssid: 'Cafe' }, { enabled: false, link: 'off', ssid: '' },
     { link: 'unavailable', ssid: '', error: 'wlan1 is in access point mode' },
@@ -775,8 +778,8 @@ eq(screen('wifi-band').values.networks.items.map((n) => n.sub).slice(0, 2), ['On
     'the page: on the joined network\'s row');
 eq(screen('wifi').values.networks.items[0].sub, 'Online · Strong', 'the page without a frequency: as before');
 f = screen('wifi');
-eq([f.labels.slice(0, 4), f.labels[f.labels.length - 1]], [['Store', 'Installed', 'Wi-Fi', 'Settings'], 'Back'],
-    'the menu\'s Wi-Fi page: in focus order as a tab, the menu first, Back last');
+eq([f.labels.slice(-5), f.values.nav.sel], [['Back', 'Store', 'Installed', 'Sources', 'Settings'], 3],
+    'the Wi-Fi page: Settings\', its own items, Back, then the menu');
 f = screen('wifi-paused');
 eq([text(f, 'subtitle'), text(f, 'state'), own(f).indexOf('Scan') >= 0], ['Paused for wireless Android Auto', 'Not connected', true],
     'paused: the page says so; Scan stays');

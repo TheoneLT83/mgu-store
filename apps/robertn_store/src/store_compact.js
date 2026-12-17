@@ -30,7 +30,7 @@ const HEAD_H = 80;            // full: the HMI's title strip (idrive7-apps kit d
 const NAV_X = 200;            // full: the header tabs, after the Store's name
 const NAV_CELL = 196;
 const STATUS_X = NAV_X + 4 * NAV_CELL + 12;   // full: where the HMI's strip takes over, in the box
-const NAV_ITEMS = 'Store, grid\nInstalled, check\nWi-Fi, wifi\nSettings, gear';
+const NAV_ITEMS = 'Store, grid\nInstalled, check\nSources, sources\nSettings, gear';
 const TEXT = 'text';
 const DIM = 'dim';
 const AMBER = '#ffb020';
@@ -195,28 +195,46 @@ function compact(W, H0, look, opts) {
         list('services', X + colW + 24, LIST_Y, colW, B - LIST_Y)
     ]);
 
-    const leftW = Math.round(CW * 0.56);
-    const rx = X + leftW + 24;
+    // Settings: the hero (Wi-Fi or Internet) over Accounts and Phone access side by side and Network options on the left;
+    // USB, Storage, Automatic updates, System information and Restart head unit down the right (store_frame.js spreads
+    // those shown over the column); the look and Check now in the header
+    const SET_H = 66;
+    const LOOK_W = 300;
+    const CHECK_W = 300;
+    const GAP = 16;
+    const TOP_Y = HEAD + 12;
+    const body = B - TOP_Y;
+    const leftW = Math.round(CW * 0.54);
+    const rx = X + leftW + GAP;
     const rw = R - rx;
-    const SET_H = 72;
-    const LOOK_W = 360;
-    // rows of a list's height that fill it whole: as many of LIST's as fit, at least n
-    const fitRows = (h, n) => Math.floor(h / Math.max(n, Math.floor(h / LIST.rowH)));
+    const heroH = Math.round((body - 2 * GAP) * 0.43);
+    const shortH = Math.round((body - 2 * GAP) * 0.3);
+    const halfW = (leftW - GAP) / 2;
+    const rowH = Math.floor((body - 4 * GAP) / 5);
+    const setCard = (name, x, y, w, h, size) => button(name, x, y, w, h, '', 'setting', size || 27, { subSize: 21 });
     const settings = screen('settings', 3, [
         title('Settings'),
-        status('note', X + 230, CW - 230 - LOOK_W - 20, AMBER),
-        el('look', 'tabs', R - LOOK_W, M + 2, LOOK_W, 60, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 24 }),
-        ...head('reposLabel', X, HEAD + 8, 'SOURCES'),
-        list('repos', X, LIST_Y, leftW, B - SET_H - 12 - LIST_Y, { boxed: true, rowH: fitRows(B - SET_H - 12 - LIST_Y, 3) }),
-        button('addRepo', X, B - SET_H, leftW, SET_H, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE }),
-        el('connPanel', 'rect', rx, HEAD + 4, rw, B - HEAD - 4, PANEL),
-        ...head('connLabel', rx + 18, HEAD + 18, 'ACCESS'),
-        // Internet, Accounts, Proxy, Phone access, USB and Information; a bar at its edge while it holds more than shows
-        list('access', rx + 12, HEAD + 52, rw - 24, B - SET_H - 26 - HEAD - 52, { rowH: fitRows(B - SET_H - 26 - HEAD - 52, 4),
-            scrollbar: true, boxed: true }),
-        button('checkNow', rx + 16, B - SET_H - 14, (rw - 44) / 2, SET_H, 'Check now', 'outline', 25, { vicon: 'refresh' }),
-        button('restart', rx + 28 + (rw - 44) / 2, B - SET_H - 14, (rw - 44) / 2, SET_H, 'Restart head unit', 'outline', 25,
-            { vicon: 'refresh' })
+        status('note', X + 230, CW - 230 - LOOK_W - CHECK_W - 40, AMBER),
+        el('look', 'tabs', R - CHECK_W - GAP - LOOK_W, M + 2, LOOK_W, SET_H - 4, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 22 }),
+        button('checkNow', R - CHECK_W, M, CHECK_W, SET_H, 'Check now', 'tinted', 25, { vicon: 'refresh', color: BLUE }),
+        setCard('wifi', X, TOP_Y, leftW, heroH, 28),
+        setCard('accounts', X, TOP_Y + heroH + GAP, halfW, shortH),
+        setCard('phone', X + halfW + GAP, TOP_Y + heroH + GAP, halfW, shortH),
+        setCard('network', X, TOP_Y + heroH + shortH + 2 * GAP, leftW, body - heroH - shortH - 2 * GAP),
+        setCard('usb', rx, TOP_Y, rw, rowH),
+        setCard('storage', rx, TOP_Y + (rowH + GAP), rw, rowH),
+        setCard('auto', rx, TOP_Y + 2 * (rowH + GAP), rw, rowH),
+        setCard('system', rx, TOP_Y + 3 * (rowH + GAP), rw, rowH),
+        button('restart', rx, TOP_Y + 4 * (rowH + GAP), rw, rowH, 'Restart head unit', 'outline', 26, { vicon: 'power' })
+    ]);
+    // Sources: the sources as rows that fill the page, Add source in the header
+    const ADD_W = 360;
+    const srcH = B - TOP_Y;
+    const sourcesTab = screen('sources', 2, [
+        title('Sources'),
+        status('note', X + 230, CW - 230 - ADD_W - 20, AMBER),
+        button('addRepo', R - ADD_W, M, ADD_W, SET_H, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE }),
+        list('repos', X, TOP_Y, CW, srcH, { boxed: true, scrollbar: true, rowH: Math.floor(srcH / Math.max(3, Math.floor(srcH / LIST.rowH))) })
     ]);
 
     // a component's page: what it is on the left, the versions and the buttons in the panel on the right
@@ -435,7 +453,7 @@ function compact(W, H0, look, opts) {
         title('Network options', titleX),
         list('list', X, HEAD + 14, proxyW, B - HEAD - 14, { empty: '' })
     ]);
-    const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, source, offer, accounts, changelog, pick,
+    const screens = [headTabs ? storeCards : store, app, confirm, headTabs ? installedCards : installed, usb, settings, sourcesTab, source, offer, accounts, changelog, pick,
         branches, login, phone, type, wifi, prefer, dns, proxy, network, internet, information, storage];
     if (TOP) screens.forEach((st) => st.components.forEach((c) => { c.y += TOP; }));
     return { design: { w: W, h: H0 }, screens, full, // full: touch claimed under the strip and in it up to the status icons, in either look (store_drawn.js claims the

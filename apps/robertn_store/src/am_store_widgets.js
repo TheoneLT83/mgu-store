@@ -534,7 +534,56 @@ function funnel(cv, t, b, size, count) {
 }
 
 // ---- button with a vector icon -------------------------------------------------------------------------------
+/* A Settings card (o.style 'setting'): its symbol (o.vicon) on the left, its name (o.text) and state line (o.sub, in
+ * o.subColor) beside it, on the right a toggle (o.right 'toggle:on|off'), a count (o.right 'chip:n') and a chevron; the
+ * first one (o.hero) larger, lit in the look's colour, its symbol big on the right, its name small over what it is joined
+ * to (o.ssid) and its state (o.status). In the iDrive 7 look in the selection colour, else in blue. */
+function setting(cv, t, b, o) {
+    const id7 = W.id7(t), S = t.sel || t.accent, unit = o.size || 28, cy = b.y + b.h / 2, hero = !!o.hero, off = o.disabled;
+    const r = id7 ? 10 : 19, inset = Math.round(unit * 0.95), symbol = Math.round(unit * 1.5);
+    if (hero) cv.card(b.x, b.y, b.w, b.h, r, id7 ? [[0, withAlpha(S, 0.34)], [1, withAlpha(S, 0.12)]] : [[0, '#1b4069'], [1, '#102945']]);
+    else cv.card(b.x, b.y, b.w, b.h, r, id7 ? [[0, '#1a1e25'], [1, '#12151a']] : [[0, t.panelTop], [1, t.panelBottom]]);
+    cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, hero ? 2 : 1, hero ? (id7 ? withAlpha(S, 0.7) : '#335f8a') : id7 ? withAlpha('#ffffff', 0.09) : t.panelEdge);
+    const [kind, arg] = String(o.right || '').split(':');
+    let re = b.x + b.w - inset;
+    if (kind === 'toggle') {
+        const tw = Math.round(unit * 2.6), th = Math.round(unit * 1.35), on = arg === 'on';
+        cv.roundRect(re - tw, cy - th / 2, tw, th, th / 2, on ? GREEN : '#3a4352');
+        cv.circle(on ? re - th / 2 : re - tw + th / 2, cy, th / 2 - 5, '#ffffff');
+        re -= tw + 16;
+    } else if (!off) {
+        W.chevron(cv, re - unit * 0.3, cy, unit * 0.7, 'right', 4, t.dim);
+        re -= unit * 1.2;
+        if (kind === 'chip' && arg) re -= cardButton(cv, t, { text: arg, kind: 'update' }, re, cy, Math.round(unit * 1.6), unit * 4) + 14;
+    }
+    const color = off ? withAlpha(t.dim, 0.6) : C(t, o.subColor, t.dim);
+    let tx = b.x + inset;
+    if (hero) {
+        const g = Math.min(b.h * 0.7, b.w * 0.3);
+        vicon(cv, o.vicon, re - g, cy - g / 2, g, id7 ? withAlpha('#ffffff', 0.85) : '#80c6ff');
+        re -= g + unit;
+    } else if (o.vicon) {
+        vicon(cv, o.vicon, tx, cy - symbol / 2, symbol, off ? t.dim : C(t, o.iconColor, o.vicon === 'warning' ? AMBER : id7 ? t.text : '#b5cbe4'));
+        tx += symbol + Math.round(unit * 0.7);
+    }
+    const room = re - tx;
+    const line = (str, y, size, c, font) => {
+        const sz = W.shrink(cv, str, room, size, font, 0.68);
+        mid(cv, W.fit(cv, str, room, sz, font), tx, y, sz, c, font ? { font } : undefined);
+    };
+    if (hero) {
+        const big = o.ssid || o.sub;
+        line(String(o.text || ''), cy - b.h * 0.29, unit, id7 ? withAlpha('#ffffff', 0.75) : '#c2dfff', 'bold');
+        line(String(big || ''), cy + (o.ssid ? 0 : b.h * 0.08), Math.round(unit * 1.38), t.text, 'bold');
+        if (o.ssid) line(String(o.status || ''), cy + b.h * 0.29, unit, color);
+    } else {
+        line(String(o.text || ''), cy - (o.sub ? unit * 0.55 : 0), unit, off ? t.dim : t.text, 'bold');
+        if (o.sub) line(String(o.sub), cy + unit * 0.6, o.subSize || Math.round(unit * 0.8), color);
+    }
+}
+
 function vbutton(cv, t, b, o) {
+    if (o.style === 'setting') return setting(cv, t, b, o);
     const c = C(t, o.color, BLUE), s = o.size || Math.round(b.h * 0.34), is = Math.round(b.h * 0.4), r = Math.min(18, b.h / 2);
     if (o.style === 'funnel') return funnel(cv, t, b, s, o.count);
     const off = o.disabled;

@@ -73,12 +73,8 @@ function placement(w, h, full) {
         oy: Math.round((h - VIEWPORT.h * scale) / 2 - VIEWPORT.y * scale), viewport: VIEWPORT, layout: null };
 }
 
-/* The pages the side menu opens (Wi-Fi): in focus order as a tab is. */
-const MENU_PAGES = ['wifi'];
-
 /* The components in focus order: on a tab its side menu first; on a page
- * its own items, then Back, then the side menu, and on a page of the side
- * menu the menu first, then its own items and Back; a confirm step only its
+ * its own items, then Back, then the side menu; a confirm step only its
  * buttons, Cancel first. */
 function ordered(st, page) {
     const cs = st.components;
@@ -95,7 +91,7 @@ function ordered(st, page) {
     // a page's own buttons first, then its chips (the version: its changelog), Back and the side menu
     const rest = cs.filter((c) => c.name !== 'nav' && c.name !== 'back');
     const own = rest.filter((c) => c.gpu !== 'chips').concat(rest.filter((c) => c.gpu === 'chips'), by('back'));
-    return MENU_PAGES.indexOf(st.name) >= 0 ? by('nav').concat(own) : own.concat(by('nav'));
+    return own.concat(by('nav'));
 }
 
 function itemsOf(st, page, look) {
@@ -202,6 +198,30 @@ function chipsEnd(c) {
     return boxes.length ? boxes[boxes.length - 1].x + boxes[boxes.length - 1].w : c.x;
 }
 
+/* Settings' cards with some hidden: on the left Network options (or Accounts and Phone access) take the hero's place, one
+ * of the pair the row; on the right those shown share the column. */
+function spreadSettings(components) {
+    const get = (name) => components.find((c) => c.name === name);
+    const wifi = get('wifi'), network = get('network'), usb = get('usb');
+    if (!wifi || !usb) return;
+    const pair = [get('accounts'), get('phone')].filter((c) => !c.opts.hidden);
+    const bottom = network.y + network.h;
+    if (wifi.opts.hidden) {
+        network.y = wifi.y;
+        network.h = wifi.h;
+        pair.forEach((c) => {
+            if (network.opts.hidden) c.y = wifi.y;
+            c.h = bottom - c.y;
+        });
+    } else if (network.opts.hidden) pair.forEach((c) => { c.h = bottom - c.y; });
+    if (pair.length === 1) Object.assign(pair[0], { x: wifi.x, w: wifi.w });
+    const column = ['usb', 'storage', 'auto', 'system', 'restart'].map(get);
+    const gap = column[1].y - usb.y - usb.h, top = usb.y, end = column[4].y + column[4].h;
+    const rows = column.filter((c) => !c.opts.hidden);
+    const step = (end - top + gap) / rows.length;
+    rows.forEach((c, i) => { c.y = Math.round(top + i * step); c.h = Math.round(step - gap); });
+}
+
 function screenOf(v, scroll, layout) {
     const def = (layout || SCREENS).screens.find((s) => s.name === v.screen);
     const components = def.components.map((c) => {
@@ -214,6 +234,7 @@ function screenOf(v, scroll, layout) {
         }
         return Object.assign({}, c, { opts });
     });
+    if (def.name === 'settings') spreadSettings(components);
     if (v.values.sourceList) {
         const items = v.values.sourceList;
         const rowH = layout ? 82 : 108;

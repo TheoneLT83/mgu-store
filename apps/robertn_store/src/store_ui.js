@@ -72,7 +72,7 @@ const TEAL = '#36e0c0';
 const DIM = 'dim';
 const PALETTE = [['#2d7fd6', '#16588e'], ['#ff4b55', '#a8101c'], ['#ffc24d', '#c77700'], ['#5fb4ff', '#1f5fd0'],
     ['#b48cff', '#6a3fd0'], ['#36e0c0', '#118c78'], ['#5be38e', '#1f9a52'], ['#ff8a4c', '#c4501a']];
-const TABS = ['store', 'installed', 'wifi', 'settings'];
+const TABS = ['store', 'installed', 'sources', 'settings'];
 const FILTERS = ['all', 'app', 'tool'];
 
 const size = (b) => (!b ? '' : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -248,12 +248,12 @@ function usbNew(m) {
         !notForUnit(c) && !c.blocked && !startPending(c)).length;
 }
 
-/* The menu: Store, Installed, Wi-Fi (opens the Wi-Fi page over the tab shown), Settings (where USB is, under Access). */
+/* The menu: Store, Installed, Sources (with what a USB stick newly offers), Settings. */
 function nav(m, sel) {
     const updates = comps(m).filter((c) => c.status === 'update' && !notForUnit(c) && !c.blocked && !startPending(c)).length;
-    return { sel, items: [[tr("Store"), 'grid', ''], [tr("Installed"), 'check', updates || ''], ['Wi-Fi', 'wifi', ''], [tr("Settings"), 'gear', usbNew(m) || '']]
-        .map(([label, vicon, badge], i) => ({ id: TABS[i], label, vicon, badge: String(badge),
-            act: TABS[i] === 'wifi' ? { do: 'open', page: { name: 'wifi' }, root: true } : { do: 'tab', tab: TABS[i] } })) };
+    return { sel, items: [[tr("Store"), 'grid', ''], [tr("Installed"), 'check', updates || ''], [tr("Sources"), 'sources', usbNew(m) || ''],
+        [tr("Settings"), 'gear', '']]
+        .map(([label, vicon, badge], i) => ({ id: TABS[i], label, vicon, badge: String(badge), act: { do: 'tab', tab: TABS[i] } })) };
 }
 
 const hidden = { hidden: true };
@@ -628,71 +628,60 @@ function settingsView(m) {
     const srcs = sources(m);
     const toks = tokens(m);
     const web = m.connected && st && st.web && typeof st.web === 'object' ? st.web : null;
-    const access = [];
-    if (m.connected && st) {
-        access.push({ id: 'internet', title: 'Internet', sub: st.online ? 'Online' : 'Offline', subColor: st.online ? GREEN : AMBER,
-            plain: true, vicon: 'tether', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'internet' } } });
-    }
-    // automatic updates (an updater that has them): online, one at a time, in the background at a low priority
-    if (m.connected && st && typeof st.autoUpdate === 'boolean') {
-        access.push({ id: 'auto', title: tr("Automatic updates"), sub: st.autoUpdate ? tr("In the background, one at a time") : tr("Off"), plain: true,
-            vicon: 'refresh', iconColor: 'text', right: `toggle:${st.autoUpdate ? 'on' : 'off'}`, act: { do: 'auto-update' } });
-    }
-    if (toks) {
-        access.push({ id: 'accounts', title: tr("Accounts"), sub: accountsState(toks), plain: true, vicon: 'lock', iconColor: 'text',
-            right: 'chevron', act: { do: 'open', page: { name: 'accounts' } } });
-    }
+    const open = (name) => ({ do: 'open', page: { name } });
+    const setting = (title, act, vicon, sub, extra) => button(title, act, Object.assign({ style: 'setting', vicon, sub: sub || '', subColor: DIM }, extra));
+    // the hero: Wi-Fi with an uplink that has it (what it is joined to), else Internet (the ways to get online)
+    const w = wifiOf(m), line = w && wifiLine(w), online = !!(st && st.online);
+    const hero = !m.connected || !st ? hidden : w
+        ? setting('Wi-Fi', open('wifi'), 'wifi', line.text, { hero: true, subColor: line.color,
+            ssid: !pausedLine(w) && ['online', 'connected', 'connecting'].includes(w.link) ? w.ssid || '' : '',
+            status: wifiLine(Object.assign({}, w, { ssid: '' })).text })
+        : setting('Internet', open('internet'), 'tether', online ? tr("Online") : tr("Offline"), { hero: true, subColor: online ? GREEN : AMBER });
     // Preferred connection, DNS and Proxy, on one page
-    const net = networkRows(m);
-    if (net.length) {
-        const bad = net.find((r) => r.subColor === AMBER);
-        access.push({ id: 'network', title: tr("Network options"), sub: bad ? `${bad.title}: ${bad.sub}` : net.map((r) => r.title).join(' · '),
-            subColor: bad ? AMBER : DIM, plain: true, vicon: 'route', iconColor: bad ? AMBER : 'text',
-            right: 'chevron', act: { do: 'open', page: { name: 'network' } } });
-    }
-    if (web) {
-        access.push({ id: 'phone', title: tr("Phone access"), sub: phoneState(web), plain: true, vicon: 'phone', iconColor: 'text',
-            right: 'chevron', act: { do: 'open', page: { name: 'phone' } } });
-    }
+    const net = networkRows(m), bad = net.find((r) => r.subColor === AMBER);
     // USB: its sticks and what they offer
     const sticks = (srcs || []).filter((s) => s.usb), fresh = usbNew(m);
-    access.push({ id: 'usb', title: 'USB', sub: sticks.length ? sticks.map(sourceLabel).join(', ') : tr("No USB stick"), plain: true, vicon: 'usb',
-        iconColor: 'text', right: fresh ? `chip:${fresh}+chevron` : 'chevron', chipColor: BLUE, act: { do: 'open', page: { name: 'usb' } } });
-    // the head unit's storage (/var/opt) and load, read while Settings is shown (unit_load.js)
-    // with an updater that reports capacity (st.capacity): its page; else the free space unit_load.js reads
+    // the head unit's storage (/var/opt): with an updater that reports capacity (st.capacity) its page, else the free space
+    // unit_load.js reads; its load, read while Settings is shown, on System information's line
     const u = m.unit, gb = (b) => (b / 1073741824).toFixed(1) + ' GB';
-    const cap = m.connected && st && st.capacity;
-    if (cap) {
-        const warning = capacityWarning(cap);
-        const sub = Number.isFinite(cap.available) ? `${tr("Available")} · ${storageSize(cap.available)}` : tr("Unavailable");
-        access.push({ id: 'storage', title: tr("Storage"), sub: warning || sub, subColor: warning ? AMBER : DIM, plain: true,
-            vicon: warning ? 'warning' : 'box', iconColor: warning ? AMBER : 'text',
-            right: 'chevron', act: { do: 'open', page: { name: 'storage' } } });
-    }
-    if (u) {
-        if (u.disk && !cap) {
-            access.push({ id: 'storage', title: tr("Storage"), sub: tr("{0} free of {1}", gb(u.disk.free), gb(u.disk.size)),
-                subColor: u.disk.free < 200 * 1048576 ? AMBER : DIM, plain: true, vicon: 'box', iconColor: 'text' });
-        }
-        if (u.cpu !== null || u.mem) {
-            const load = [u.cpu !== null ? tr("Processor {0} %", u.cpu) : '', u.mem ? tr("Memory {0} free", gb(u.mem.avail)) : ''].filter(Boolean).join(' · ');
-            access.push({ id: 'load', title: tr("Head unit load"), sub: load, subColor: u.cpu !== null && u.cpu >= 90 ? AMBER : DIM, plain: true, vicon: 'gauge', iconColor: 'text' });
-        }
-    }
+    const cap = m.connected && st && st.capacity, warning = cap && capacityWarning(cap);
+    const storage = cap ? setting(tr("Storage"), open('storage'), warning ? 'warning' : 'gauge',
+        warning || (Number.isFinite(cap.available) ? `${tr("Available")} · ${storageSize(cap.available)}` : tr("Unavailable")),
+        { subColor: warning ? AMBER : DIM, iconColor: warning ? AMBER : '' })
+        : u && u.disk ? setting(tr("Storage"), null, 'gauge', tr("{0} free of {1}", gb(u.disk.free), gb(u.disk.size)),
+            { subColor: u.disk.free < 200 * 1048576 ? AMBER : DIM, right: 'none' }) : hidden;
     const unit = st && st.unit;
-    access.push({ id: 'info', title: tr("System information"), sub: unit && unit.hmi ? [hmiNames([unit.hmi]), unit.firmware].filter(Boolean).join(' · ') : 'Versions',
-        plain: true, vicon: 'display', iconColor: 'text', right: 'chevron', act: { do: 'open', page: { name: 'information' } } });
+    const load = u && u.cpu !== null && u.cpu !== undefined ? tr("Processor {0} %", u.cpu) : '';
     return {
         note: { text: m.note || (restartFailed(m) || '') },
         look: { sel: LOOKS.indexOf(lookOf(m)), acts: LOOKS.map((l) => ({ do: 'look', look: l })) },
-        repos: srcs ? { items: srcs.map(sourceRow), empty: tr("None") } : { items: [], empty: '' },
-        addRepo: srcs ? button(tr("Add source"), { do: 'add-source' }, { vicon: 'plus', style: 'tinted', color: BLUE }) : hidden,
-        access: { items: access, scrollbar: true },
-        connLabel: { text: tr("ACCESS") },
+        wifi: hero,
+        accounts: toks ? setting(tr("Accounts"), open('accounts'), 'accounts', accountsState(toks)) : hidden,
+        phone: web ? setting(tr("Phone access"), open('phone'), 'phone', phoneState(web)) : hidden,
+        network: net.length ? setting(tr("Network options"), open('network'), 'network', bad ? `${bad.title}: ${bad.sub}` : net.map((r) => r.title).join(' · '),
+            { subColor: bad ? AMBER : DIM, iconColor: bad ? AMBER : '' }) : hidden,
+        usb: setting('USB', open('usb'), 'usb', sticks.length ? sticks.map(sourceLabel).join(', ') : tr("No USB stick"), { right: fresh ? `chip:${fresh}` : '' }),
+        storage,
+        // automatic updates (an updater that has them): online, one at a time, in the background at a low priority
+        auto: m.connected && st && typeof st.autoUpdate === 'boolean' ? setting(tr("Automatic updates"), { do: 'auto-update' }, 'refresh',
+            st.autoUpdate ? tr("In the background, one at a time") : tr("Off"), { right: `toggle:${st.autoUpdate ? 'on' : 'off'}` }) : hidden,
+        system: setting(tr("System information"), open('information'), 'info',
+            [unit && unit.hmi && hmiNames([unit.hmi]), m.version && `Store ${m.version}`, load].filter(Boolean).join(' · '),
+            { subColor: u && u.cpu >= 90 ? AMBER : DIM }),
         checkNow: m.connected ? button(checking ? tr("Checking") : tr("Check now"), { do: 'check' },
-            { vicon: 'refresh', style: 'outline', size: 26, disabled: checking, keepPlace: true }) : hidden,
+            { vicon: 'refresh', style: 'tinted', color: BLUE, size: 26, disabled: checking, keepPlace: true }) : hidden,
         restart: restartShown(m) ? button(tr("Restart head unit"), { do: 'open', page: { name: 'confirm', kind: 'restart' } },
-            { vicon: 'refresh', style: 'outline', size: 26, disabled: !canRestart(m) }) : hidden
+            { vicon: 'power', style: 'outline', size: 28, disabled: !canRestart(m) }) : hidden
+    };
+}
+
+/* Sources: each source (its channel, its sign-in or error), Add source. */
+function sourcesView(m) {
+    const srcs = sources(m);
+    return {
+        note: { text: m.note || '' },
+        addRepo: srcs ? button(tr("Add source"), { do: 'add-source' }, { vicon: 'plus', style: 'tinted', color: BLUE, size: 26 }) : hidden,
+        repos: srcs ? { items: srcs.map(sourceRow), empty: tr("None") } : { items: [], empty: '' }
     };
 }
 
@@ -1319,6 +1308,7 @@ function view(m) {
     case 'installed': values = installedView(m); break;
     case 'usb': values = usbView(m); break;
     case 'settings': values = settingsView(m); break;
+    case 'sources': values = sourcesView(m); break;
     case 'app':
         values = appView(m, page);
         if (m.cards && lookOf(m) === 'id7') {
@@ -1366,8 +1356,8 @@ function view(m) {
     case 'storage': values = storageView(m); break;
     default: screen = 'store'; values = storeView(m, page);
     }
-    // the Wi-Fi page lights its menu item; USB is Settings' (Access)
-    values.nav = nav(m, screen === 'wifi' ? TABS.indexOf('wifi') : screen === 'usb' ? TABS.indexOf('settings') : tabSel);
+    // the Wi-Fi and USB pages are Settings'
+    values.nav = nav(m, screen === 'wifi' || screen === 'usb' ? TABS.indexOf('settings') : tabSel);
     if (values.back === undefined) {
         values.back = { act: { do: 'back' } };
     }

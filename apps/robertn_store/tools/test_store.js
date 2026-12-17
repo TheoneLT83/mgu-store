@@ -1293,7 +1293,8 @@ function runDrawn() {
     const lastText = (name) => (last(new RegExp(`^${name}\\.0\\.Text=`)) || '').split('=').slice(1).join('=');
     // a tap (down and up) on the drawn key showing label
     const tap = (label) => {
-        const k = drawn.items.find((i) => i.label === label);
+        // a page's own item before the menu's one of the same name (the source filter, the Sources tab)
+        const k = drawn.items.find((i) => i.label === label && !(i.act && i.act.do === 'tab')) || drawn.items.find((i) => i.label === label);
         eq(!!k, true, `a key ${label}: ${drawn.items.map((i) => i.label)}`);
         gpu.emit('touch', 'down', k.x + 5, k.y + 5);
         gpu.emit('touch', 'up', k.x + 5, k.y + 5);
@@ -1362,10 +1363,12 @@ function runDrawn() {
         app._client.emit('state', catalog);
         app._act({ do: 'filter', filter: 'app' });
         reset();
-        focus(1, at('Sources'));
+        // the source filter (after the menu's Sources tab)
+        const filter = () => drawn.items.map((i) => i.label).lastIndexOf('Sources');
+        focus(1, filter());
         eq(label(), 'Sources');
         const tile = drawn.items.find((i) => i.label === 'DOOM');
-        press(1, at('Sources'));
+        press(1, filter());
         eq(drawn.items.map((i) => i.label), ['All sources', 'robertnisipeanu/mgu-store', 'someone/idrive7-apps', 'Third']);
         focus(2, 26);
         press(2, 26);
@@ -1420,7 +1423,7 @@ function runDrawn() {
         app._client.emit('state', Object.assign({}, catalog, { sources: sources.slice(3) }));
         eq([drawn.sourceFilter, drawn.stack.length, tiles()], [[], 1, ['DOOM', 'Quake', 'Radar']], 'one source hides the filter and restores all tiles');
         app._client.emit('state', Object.assign({}, catalog, { sources: [] }));
-        eq(drawn.items.some((i) => i.label === 'Sources'), false);
+        eq(drawn.items.some((i) => i.label === 'Sources' && !(i.act && i.act.do === 'tab')), false, 'no source filter');
         focus(1, at('DOOM'));
         eq(label(), 'DOOM');
         app._client.emit('state', catalog);
