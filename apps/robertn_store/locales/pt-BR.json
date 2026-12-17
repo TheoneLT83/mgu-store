@@ -214,6 +214,8 @@
     "Storage": "Armazenamento",
     "{0} free of {1}": "{0} livres de {1}",
     "Processor {0} %": "Processador {0} %",
+    "Memory {0} free": "Memória {0} livre",
+    "Head unit load": "Carga da unidade",
     "Not owned": "Não adquirido",
     "Accepted": "Aceito",
     "Not accepted": "Não aceito",

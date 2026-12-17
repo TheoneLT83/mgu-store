@@ -138,7 +138,10 @@ function screens() {
         ['usb', { tab: 'settings', stack: main.concat([{ name: 'usb' }]) }],
         ['settings', { tab: 'settings', stack: main }],
         ['sources', { tab: 'sources', stack: main }],
+        ['sources-page', { tab: 'settings', stack: main.concat([{ name: 'sources' }]) }],
         ['settings-unit', { tab: 'settings', stack: main, focus: 17,
+            unit: { disk: { size: 7.8 * 1073741824, free: 2.4 * 1073741824 }, cpu: 23, mem: { total: 3.8 * 1073741824, avail: 1.6 * 1073741824 } } }],
+        ['information-unit', { tab: 'settings', stack: main.concat([{ name: 'information' }]),
             unit: { disk: { size: 7.8 * 1073741824, free: 2.4 * 1073741824 }, cpu: 23, mem: { total: 3.8 * 1073741824, avail: 1.6 * 1073741824 } } }],
         // the updater's capacity, low: the status line, Settings' Storage row and its page
         ['store-low', { tab: 'store', stack: main }, low],

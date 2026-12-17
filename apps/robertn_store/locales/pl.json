@@ -214,6 +214,8 @@
     "Storage": "Pamięć",
     "{0} free of {1}": "{0} wolne z {1}",
     "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Pamięć {0} wolna",
+    "Head unit load": "Obciążenie jednostki",
     "Not owned": "Nieposiadana",
     "Accepted": "Zaakceptowany",
     "Not accepted": "Niezaakceptowany",

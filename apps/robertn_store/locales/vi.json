@@ -214,6 +214,8 @@
     "Storage": "Bộ nhớ",
     "{0} free of {1}": "Còn trống {0} / {1}",
     "Processor {0} %": "Bộ xử lý {0} %",
+    "Memory {0} free": "Bộ nhớ trống {0}",
+    "Head unit load": "Tải của thiết bị",
     "Not owned": "Chưa sở hữu",
     "Accepted": "Đã chấp nhận",
     "Not accepted": "Bị từ chối",

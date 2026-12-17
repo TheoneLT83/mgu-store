@@ -91,7 +91,9 @@ function ordered(st, page) {
     // a page's own buttons first, then its chips (the version: its changelog), Back and the side menu
     const rest = cs.filter((c) => c.name !== 'nav' && c.name !== 'back');
     const own = rest.filter((c) => c.gpu !== 'chips').concat(rest.filter((c) => c.gpu === 'chips'), by('back'));
-    return own.concat(by('nav'));
+    // a page of the menu's (the iDrive 7 look's Wi-Fi): the menu first
+    const menuPage = by('nav').some((c) => (c.opts.items || []).some((i) => i.act && i.act.root && i.act.page.name === st.name));
+    return menuPage ? by('nav').concat(own) : own.concat(by('nav'));
 }
 
 function itemsOf(st, page, look) {
@@ -198,11 +200,12 @@ function chipsEnd(c) {
     return boxes.length ? boxes[boxes.length - 1].x + boxes[boxes.length - 1].w : c.x;
 }
 
-/* Settings' cards with some hidden: on the left Network options (or Accounts and Phone access) take the hero's place, one
+/* Settings' cards with some hidden: the hero is Wi-Fi or Sources, whichever shows; on the left Network options (or Accounts and Phone access) take the hero's place, one
  * of the pair the row; on the right those shown share the column. */
 function spreadSettings(components) {
     const get = (name) => components.find((c) => c.name === name);
-    const wifi = get('wifi'), network = get('network'), usb = get('usb');
+    const network = get('network'), usb = get('usb');
+    const wifi = [get('wifi'), get('sources')].find((c) => c && !c.opts.hidden) || get('wifi');
     if (!wifi || !usb) return;
     const pair = [get('accounts'), get('phone')].filter((c) => !c.opts.hidden);
     const bottom = network.y + network.h;

@@ -35,7 +35,7 @@ function screen(name, over, stOver) {
 // a component page's version chip (it opens the changelog) is checked on its own
 const notVersion = (l) => !/^Version /.test(l);
 // a page's items without its side menu (after them; before them on the menu's own page, Wi-Fi)
-const own = (f) => f.labels.slice(0, -4).filter(notVersion);
+const own = (f) => (f.screen === 'wifi' ? f.labels.slice(4) : f.labels.slice(0, -4)).filter(notVersion);
 const text = (f, el) => (f.values[el] || {}).text;
 
 const I8 = UNITS['iDrive 8'];
@@ -81,7 +81,7 @@ Object.keys(UNITS).forEach((unit) => ['id7', 'id8'].forEach((look) => fixture.sc
 
 // the Store tab: side menu, filters, a tile per component with its state
 let f = screen('store');
-eq(f.labels.slice(0, 9), ['Store', 'Installed', 'Sources', 'Settings', 'Restart now', 'All', 'Apps', 'Tools', 'Sources']);
+eq(f.labels.slice(0, 9), ['Store', 'Installed', 'Wi-Fi', 'Settings', 'Restart now', 'All', 'Apps', 'Tools', 'Sources']);
 eq(f.labels.length, 9 + fixture.state().components.length - 1, 'a tile per component but the one for another head unit only');
 ok(f.labels.indexOf('Car Data') < 0, 'Car Data (iDrive 8 only, not installed) is not listed');
 // what is not on the car first
@@ -90,8 +90,11 @@ ok(f.values.grid.items.findIndex((t) => t.badge === 'installed') > f.values.grid
 const subs = f.values.grid.items.map((t) => t.sub);
 ['Downloading 42 %', 'Update 1.2.0', 'Waiting', 'Restart pending', 'Failed', 'Installed', '2.1.0 · 402 KB']
     .forEach((s) => ok(subs.indexOf(s) >= 0, `a tile says ${s}`));
-eq(f.values.nav.items.map((i) => i.badge), ['', '3', '1', ''], 'badges: updates; new on the stick on Sources (not one for another head unit)');
-eq(f.values.nav.items[2].act, { do: 'tab', tab: 'sources' }, 'Sources a tab');
+eq(f.values.nav.items.map((i) => i.badge), ['', '3', '', '1'], 'badges: updates; new on the stick on Settings, where USB is (not one for another head unit)');
+eq(f.values.nav.items[2].act, { do: 'open', page: { name: 'wifi' }, root: true }, 'Wi-Fi in the menu opens the Wi-Fi page');
+const nav8 = screen('store', { look: 'id8' }).values.nav.items;
+eq([nav8.map((i) => i.badge), nav8[2].act], [['', '3', '1', ''], { do: 'tab', tab: 'sources' }],
+    'the iDrive 8 look: Sources a tab, with what the stick newly offers');
 eq(f.values.online.items[0].text, 'Online');
 eq(text(f, 'subtitle'), 'Downloading 42 % · DOOM');
 ok(screen('store-apps').values.grid.items.every((t) => t.kind === 'app'), 'Apps leaves the tools out');
@@ -480,8 +483,12 @@ eq(text(screen('store-low', {}, { capacity: { uids: { size: 248, free: 0 } } }),
 eq(text(screen('store-low', {}, { safeMode: {} }), 'subtitle'), 'Safe mode');
 ok(text(screen('store-restart', {}, { capacity: { lowSpace: true } }), 'subtitle').includes('build failed'),
     'the install error takes priority');
-const storageRow = screen('settings-low').values.storage;
+// Storage: a Settings card in the iDrive 8 look, a row of System information in the iDrive 7 look
+const storageRow = screen('settings-low', { look: 'id8' }).values.storage;
 eq([storageRow.sub, storageRow.subColor, storageRow.act], ['Low storage', '#ffb020', { do: 'open', page: { name: 'storage' } }]);
+const lowRow = screen('settings-low', { stack: [{ name: 'main' }, { name: 'information' }] }).values.list.items.find((i) => i.id === 'storage');
+eq([lowRow.sub, lowRow.subColor, lowRow.act], ['Low storage', '#ffb020', { do: 'open', page: { name: 'storage' } }]);
+ok(screen('settings-low').values.storage.hidden, 'the iDrive 7 look: no Storage card');
 const diagnostics = screen('storage');
 eq(diagnostics.values.list.items.map((r) => [r.title, r.right]), [['Available', 'chip:700 MiB'], ['Used', 'chip:9.0 GiB'],
     ['Reserved', 'chip:256 MiB'], ['Free file slots', 'chip:91302'], ['Free app IDs', 'chip:0 / 248'], ['Unregistered IDs', 'chip:220']]);
@@ -493,10 +500,10 @@ eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[0].ri
 eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[4].right, 'chip:–', 'missing ID counts are unknown');
 ok(!screen('settings').labels.includes('Storage'), 'older updater without capacity information');
 
-// Settings: the look and Check now in the header; Wi-Fi, Accounts, Phone access, Network options; USB, System information; no
+// Settings: the look and Check now in the header; Sources (Wi-Fi in the iDrive 8 look), Accounts, Phone access, Network options; USB, System information; no
 // restart while busy
 f = screen('settings');
-eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'Check now', 'Wi-Fi', 'Accounts', 'Phone access', 'Network options', 'USB',
+eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'Check now', 'Sources', 'Accounts', 'Phone access', 'Network options', 'USB',
     'System information']);
 eq([f.values.usb.act, f.values.usb.right], [{ do: 'open', page: { name: 'usb' } }, 'chip:1'], 'USB opens its page, with what the stick newly offers');
 // the look: the head unit's own until one is picked; each pick is a press
@@ -510,14 +517,16 @@ eq([f.values.system.text, f.values.system.sub, f.values.system.act], ['System in
 // the unit's storage (a card, not pressed) and load (on System information's line), read while Settings is shown
 // (src/unit_load.js)
 const GB = 1073741824;
-const loadRows = (unit) => { const v = view(fixture.model({ tab: 'settings', unit })).values;
-    return [v.storage.hidden ? null : [v.storage.text, v.storage.sub, v.storage.subColor === '#ffb020', !v.storage.act],
-        [v.system.sub.split(' · ').slice(2).join(' · '), v.system.subColor === '#ffb020']]; };
+// System information's page: the head unit's load and storage rows (not pressed); Settings' System information card: the load
+const loadRows = (unit) => view(fixture.model({ tab: 'settings', stack: [{ name: 'main' }, { name: 'information' }], unit })).values.list.items
+    .filter((i) => i.id === 'storage' || i.id === 'load').map((i) => [i.title, i.sub, i.subColor === '#ffb020', !i.act]);
 eq(loadRows({ disk: { size: 8 * GB, free: 2.5 * GB }, cpu: 37, mem: { total: 4 * GB, avail: 1.25 * GB } }),
-    [['Storage', '2.5 GB free of 8.0 GB', false, true], ['Processor 37 %', false]]);
+    [['Head unit load', 'Processor 37 % · Memory 1.3 GB free', false, true], ['Storage', '2.5 GB free of 8.0 GB', false, true]]);
 eq(loadRows({ disk: { size: 8 * GB, free: 0.1 * GB }, cpu: 95, mem: null }),
-    [['Storage', '0.1 GB free of 8.0 GB', true, true], ['Processor 95 %', true]], 'little space or a busy processor: amber');
-eq([loadRows(undefined), loadRows({ disk: null, cpu: null, mem: null })], [[null, ['', false]], [null, ['', false]]], 'nothing read yet: nothing');
+    [['Head unit load', 'Processor 95 %', true, true], ['Storage', '0.1 GB free of 8.0 GB', true, true]], 'little space or a busy processor: amber');
+eq([loadRows(undefined), loadRows({ disk: null, cpu: null, mem: null })], [[], []], 'nothing read yet: no rows');
+const sys = view(fixture.model({ tab: 'settings', unit: { cpu: 95 } })).values.system;
+eq([sys.sub, sys.subColor], ['iDrive 7 · Store 0.7.0 · Processor 95 %', '#ffb020'], 'a busy processor on the card');
 const UL = require(path.join(__dirname, '..', 'src', 'unit_load.js'));
 eq(UL.parseDf('Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/mmcblk0p9 8000000 5000000 3000000 63% /var/opt\n'),
     { size: 8000000 * 1024, free: 3000000 * 1024 });
@@ -644,7 +653,7 @@ Object.keys(UNITS).forEach((unit) => {
 // Leave safe mode on Store: in the deploy tool's safe mode while nothing installs, after the side menu, in Restart now's place
 const SAFE = { safeMode: { at: '2026-11-09T10:00:00Z', reason: '4 starts' } };
 f = screen('store-safe-mode');
-eq([f.labels.slice(0, 5), f.items[4].act, text(f, 'subtitle')], [['Store', 'Installed', 'Sources', 'Settings', 'Leave safe mode'],
+eq([f.labels.slice(0, 5), f.items[4].act, text(f, 'subtitle')], [['Store', 'Installed', 'Wi-Fi', 'Settings', 'Leave safe mode'],
     { do: 'safe-mode-off' }, 'Safe mode'], 'Store in safe mode: the side menu, then Leave safe mode; the status line says so');
 eq(f.labels.indexOf('Restart now'), -1, 'Restart now gives it its place');
 eq(screen('store-safe-mode', {}, { busy: { id: 'doom', op: 'install', phase: 'download' } }).labels.indexOf('Leave safe mode'), -1,
@@ -762,9 +771,12 @@ eq(near.text, 'a.comb', 'a key that would go past max types nothing');
 // Wi-Fi (the uplink's, state.uplink.wifi): Settings' first card opens its page (what it is joined to, its state), which says
 // its state
 f = screen('settings');
-eq([f.items.find((i) => i.label === 'Wi-Fi').act, f.values.wifi.ssid, f.values.wifi.status], [{ do: 'open', page: { name: 'wifi' } },
-    'Mario iPhone', 'Online'], 'Wi-Fi as Settings\' first card');
-eq(screen('settings', {}, { uplink: null }).values.wifi.text, 'Internet', 'without the uplink\'s Wi-Fi: Internet');
+eq([f.items.find((i) => i.label === 'Wi-Fi').act, f.values.wifi.hidden], [{ do: 'open', page: { name: 'wifi' }, root: true }, true],
+    'the iDrive 7 look: Wi-Fi in the menu, not in Settings');
+f = screen('settings', { look: 'id8' });
+eq([f.values.wifi.act, f.values.wifi.ssid, f.values.wifi.status, f.values.sources.hidden], [{ do: 'open', page: { name: 'wifi' } },
+    'Mario iPhone', 'Online', true], 'the iDrive 8 look: Wi-Fi as Settings\' first card, Sources a tab');
+eq(screen('settings', { look: 'id8' }, { uplink: null }).values.wifi.text, 'Internet', 'without the uplink\'s Wi-Fi: Internet');
 const wifiPage = (w) => screen('wifi', {}, { uplink: Object.assign({}, fixture.state().uplink, { wifi: Object.assign({}, fixture.state().uplink.wifi, w) }) });
 eq([{ link: 'connected' }, { link: 'connecting', ssid: 'Cafe' }, { enabled: false, link: 'off', ssid: '' },
     { link: 'unavailable', ssid: '', error: 'wlan1 is in access point mode' },
@@ -778,8 +790,8 @@ eq(screen('wifi-band').values.networks.items.map((n) => n.sub).slice(0, 2), ['On
     'the page: on the joined network\'s row');
 eq(screen('wifi').values.networks.items[0].sub, 'Online · Strong', 'the page without a frequency: as before');
 f = screen('wifi');
-eq([f.labels.slice(-5), f.values.nav.sel], [['Back', 'Store', 'Installed', 'Sources', 'Settings'], 3],
-    'the Wi-Fi page: Settings\', its own items, Back, then the menu');
+eq([f.labels.slice(0, 4), f.labels[f.labels.length - 1]], [['Store', 'Installed', 'Wi-Fi', 'Settings'], 'Back'],
+    'the menu\'s Wi-Fi page: in focus order as a tab, the menu first, Back last');
 f = screen('wifi-paused');
 eq([text(f, 'subtitle'), text(f, 'state'), own(f).indexOf('Scan') >= 0], ['Paused for wireless Android Auto', 'Not connected', true],
     'paused: the page says so; Scan stays');
@@ -868,9 +880,9 @@ eq(text(screen('dns-error'), 'status'), 'Cannot connect to GitHub');
 // the proxy (an updater from 0.8.28): a row of Network options (a row in Settings' access card, with Preferred connection and
 // DNS); its page turns it on or off and sets its address
 f = screen('settings');
-eq(f.values.access.items.map((i) => [i.title, i.sub]), [['Internet', 'Online'], ['Accounts', '2 accounts'],
-    ['Network options', 'Preferred connection · Proxy'], ['Phone access', 'Off'], ['USB', 'USB STICK'],
-    ['System information', 'iDrive 7 · BMW MGU P18_23w44.2-1-3 mgu-high']]);
+eq(['sources', 'accounts', 'phone', 'network', 'usb', 'system'].map((n) => [f.values[n].text, f.values[n].sub]), [['Sources', '4 sources'],
+    ['Accounts', '2 accounts'], ['Phone access', 'Off'], ['Network options', 'Preferred connection · Proxy'], ['USB', 'USB STICK'],
+    ['System information', 'iDrive 7 · Store 0.7.0']]);
 eq(f.items.find((i) => i.label === 'Network options').act, { do: 'open', page: { name: 'network' } });
 f = screen('network');
 eq([text(f, 'title'), f.values.list.items.map((i) => [i.title, i.sub])], ['Network options', [['Preferred connection', 'Wi-Fi'], ['Proxy', 'Off']]]);
@@ -878,8 +890,8 @@ eq(f.items.find((i) => i.label === 'Proxy').act, { do: 'open', page: { name: 'pr
 ok(screen('network', {}, { proxy: undefined }).labels.indexOf('Proxy') < 0, 'no Proxy row with an updater before 0.8.27');
 eq(screen('network', {}, { proxy: { on: true, kind: 'socks5', address: '192.168.8.1:7891', error: null } }).values.list.items[1].sub, '192.168.8.1:7891');
 const proxyBad = { proxy: { on: true, kind: 'http', address: '10.0.0.1:3128', error: 'x' } };
-eq([screen('proxy-error').values.access, screen('network', {}, proxyBad).values.list.items[1].sub,
-    screen('settings', {}, proxyBad).values.access.items[2].sub], [undefined, 'Error', 'Proxy: Error'], 'a proxy error shows on Settings\' row');
+eq([screen('proxy-error').values.network, screen('network', {}, proxyBad).values.list.items[1].sub,
+    screen('settings', {}, proxyBad).values.network.sub], [undefined, 'Error', 'Proxy: Error'], 'a proxy error shows on Settings\' card');
 ok(!screen('settings', {}, { proxy: undefined, uplink: null }).labels.includes('Network options'), 'nothing to set: no Network options');
 f = screen('proxy');
 eq([own(f), f.values.rows.items.map((i) => [i.title, i.sub, i.right]), text(f, 'error')],
@@ -916,8 +928,9 @@ const BAKED = new Set(Array.from({ length: 95 }, (_, i) => String.fromCharCode(3
     const missing = Array.from(t).filter((c) => !BAKED.has(c));
     eq(`${name} ${k}: ${missing.join('')}`, `${name} ${k}: `);
 }));
-f = screen('settings');
-eq(f.items[f.labels.indexOf('Internet')].act, { do: 'open', page: { name: 'internet' } });
+f = screen('settings', {}, { uplink: null });
+eq(f.items[f.labels.indexOf('Internet')].act, { do: 'open', page: { name: 'internet' }, root: true }, 'without the uplink\'s Wi-Fi: Internet in the menu');
+eq(screen('internet', {}, { uplink: null }).labels.slice(0, 4), ['Store', 'Installed', 'Internet', 'Settings'], 'a page of the menu\'s: the menu first');
 
 // package pictures: components[].icon is drawn from that file
 f = screen('store', {}, { components: [Object.assign(fixture.state().components[1], { icon: '/run/mgu-updater/icons/doom.png' })] });

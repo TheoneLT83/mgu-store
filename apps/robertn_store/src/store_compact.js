@@ -195,7 +195,7 @@ function compact(W, H0, look, opts) {
         list('services', X + colW + 24, LIST_Y, colW, B - LIST_Y)
     ]);
 
-    // Settings: the hero (Wi-Fi or Internet) over Accounts and Phone access side by side and Network options on the left;
+    // Settings: the hero (iDrive 7 look: Sources; else Wi-Fi or Internet) over Accounts and Phone access side by side and Network options on the left;
     // USB, Storage, Automatic updates, System information and Restart head unit down the right (store_frame.js spreads
     // those shown over the column); the look and Check now in the header
     const SET_H = 66;
@@ -218,6 +218,7 @@ function compact(W, H0, look, opts) {
         el('look', 'tabs', R - CHECK_W - GAP - LOOK_W, M + 2, LOOK_W, SET_H - 4, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 22 }),
         button('checkNow', R - CHECK_W, M, CHECK_W, SET_H, 'Check now', 'tinted', 25, { vicon: 'refresh', color: BLUE }),
         setCard('wifi', X, TOP_Y, leftW, heroH, 28),
+        setCard('sources', X, TOP_Y, leftW, heroH, 28),
         setCard('accounts', X, TOP_Y + heroH + GAP, halfW, shortH),
         setCard('phone', X + halfW + GAP, TOP_Y + heroH + GAP, halfW, shortH),
         setCard('network', X, TOP_Y + heroH + shortH + 2 * GAP, leftW, body - heroH - shortH - 2 * GAP),
@@ -227,11 +228,13 @@ function compact(W, H0, look, opts) {
         setCard('system', rx, TOP_Y + 3 * (rowH + GAP), rw, rowH),
         button('restart', rx, TOP_Y + 4 * (rowH + GAP), rw, rowH, 'Restart head unit', 'outline', 26, { vicon: 'power' })
     ]);
-    // Sources: the sources as rows that fill the page, Add source in the header
+    // Sources (iDrive 7 look: a page of Settings, Back before its title; else a tab): the sources as rows that fill the page,
+    // Add source in the header
     const ADD_W = 360;
     const srcH = B - TOP_Y;
-    const sourcesTab = screen('sources', 2, [
-        title('Sources'),
+    const sourcesTab = screen('sources', low ? 3 : 2, [
+        back(),
+        title('Sources', low ? X + 84 : X),
         status('note', X + 230, CW - 230 - ADD_W - 20, AMBER),
         button('addRepo', R - ADD_W, M, ADD_W, SET_H, 'Add source', 'tinted', 25, { vicon: 'plus', color: BLUE }),
         list('repos', X, TOP_Y, CW, srcH, { boxed: true, scrollbar: true, rowH: Math.floor(srcH / Math.max(3, Math.floor(srcH / LIST.rowH))) })
@@ -391,7 +394,7 @@ function compact(W, H0, look, opts) {
     const information = screen('information', 3, [
         back(),
         title('System information', titleX),
-        status('status', titleX + 300, CW - 384),
+        status('status', titleX + 440, CW - 524),
         list('list', X, HEAD + 14, CW, B - HEAD - 14, { empty: '', rowH: 64, titleSize: 26, subSize: 22 })
     ]);
     // text typed on the drawn keyboard: the text box under the title, the keyboard below

@@ -214,6 +214,8 @@
     "Storage": "Stocare",
     "{0} free of {1}": "{0} liberi din {1}",
     "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Memorie {0} liberă",
+    "Head unit load": "Încărcarea unității",
     "Not owned": "Nedeținută",
     "Accepted": "Acceptat",
     "Not accepted": "Neacceptat",

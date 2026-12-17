@@ -214,6 +214,8 @@
     "Storage": "التخزين",
     "{0} free of {1}": "{0} متاح من {1}",
     "Processor {0} %": "المعالج {0} %",
+    "Memory {0} free": "الذاكرة {0} متاحة",
+    "Head unit load": "حمل وحدة الرأس",
     "Not owned": "غير مملوك",
     "Accepted": "مقبول",
     "Not accepted": "غير مقبول",

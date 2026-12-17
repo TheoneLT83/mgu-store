@@ -214,6 +214,8 @@
     "Storage": "Shramba",
     "{0} free of {1}": "{0} prosto od {1}",
     "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Pomnilnik {0} prosto",
+    "Head unit load": "Obremenitev enote",
     "Not owned": "Ni v lasti",
     "Accepted": "Sprejeto",
     "Not accepted": "Ni sprejeto",

@@ -216,6 +216,8 @@
         "Storage": "儲存空間",
         "{0} free of {1}": "可用 {0}，共 {1}",
         "Processor {0} %": "CPU {0} %",
+        "Memory {0} free": "記憶體可用 {0}",
+        "Head unit load": "主機負載",
         "Not owned": "未擁有",
         "Accepted": "已接受",
         "Not accepted": "未接受",

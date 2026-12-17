@@ -2759,7 +2759,7 @@ const SCREENS = {
     SCREENS.screens.push(branches);
 }());
 
-/* Settings as cards: the hero (Wi-Fi or Internet) over Accounts and Phone access side by side and Network options on the
+/* Settings as cards: the hero (Wi-Fi or Internet; the iDrive 7 look: Sources) over Accounts and Phone access side by side and Network options on the
  * left; USB, Storage, Automatic updates, System information and Restart head unit down the right (store_frame.js spreads
  * those shown over the column); the look and Check now in the header. Sources: its own tab, the sources as rows, Add
  * source in the header. */
@@ -2780,6 +2780,7 @@ const SCREENS = {
         gpu('checkNow', 'vbutton', 2280, 140, 560, 92, { text: 'Check now', vicon: 'refresh', style: 'tinted', color: '#3d9bff', size: 34 },
             'event:checkNow'),
         card('wifi', X, TOP, leftW, heroH, 44),
+        card('sources', X, TOP, leftW, heroH, 44),
         card('accounts', X, TOP + heroH + GAP, halfW, shortH),
         card('phone', X + halfW + GAP, TOP + heroH + GAP, halfW, shortH),
         card('network', X, TOP + heroH + shortH + 2 * GAP, leftW, body - heroH - shortH - 2 * GAP),
@@ -2789,7 +2790,9 @@ const SCREENS = {
         card('system', rx, TOP + 3 * (rowH + GAP), rw, rowH),
         gpu('restart', 'vbutton', rx, TOP + 4 * (rowH + GAP), rw, rowH, { text: 'Restart head unit', vicon: 'power', style: 'outline', size: 38 },
             'event:restart')];
-    const src = JSON.parse(JSON.stringify({ kind: set.kind, name: 'sources', theme: set.theme, bg: set.bg, components: [nav, title, note] }));
+    // Back (the iDrive 7 look's page; the tab has none) as other pages have it
+    const backEl = by('accounts').components.find((c) => c.name === 'back');
+    const src = JSON.parse(JSON.stringify({ kind: set.kind, name: 'sources', theme: set.theme, bg: set.bg, components: [nav, title, note, backEl] }));
     Object.keys(set).forEach((k) => { if (!(k in src)) src[k] = JSON.parse(JSON.stringify(set[k])); });
     src.components[0].opts.sel = 2;
     src.components[1].opts.text = 'Sources';

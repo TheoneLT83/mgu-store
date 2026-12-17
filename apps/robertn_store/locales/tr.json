@@ -214,6 +214,8 @@
     "Storage": "Depolama",
     "{0} free of {1}": "{1} alanın {0} boş",
     "Processor {0} %": "İşlemci %{0}",
+    "Memory {0} free": "Bellek {0} boş",
+    "Head unit load": "Ünite yükü",
     "Not owned": "Sahip olunmuyor",
     "Accepted": "Kabul edildi",
     "Not accepted": "Kabul edilmedi",

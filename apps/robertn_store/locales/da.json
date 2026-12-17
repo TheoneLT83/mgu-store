@@ -214,6 +214,8 @@
     "Storage": "Lagerplads",
     "{0} free of {1}": "{0} ledig af {1}",
     "Processor {0} %": "Processor {0} %",
+    "Memory {0} free": "Hukommelse {0} ledig",
+    "Head unit load": "Enhedens belastning",
     "Not owned": "Ikke ejet",
     "Accepted": "Accepteret",
     "Not accepted": "Ikke accepteret",

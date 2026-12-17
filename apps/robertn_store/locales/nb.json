@@ -214,6 +214,8 @@
     "Storage": "Lagring",
     "{0} free of {1}": "{0} ledig av {1}",
     "Processor {0} %": "Prosessor {0} %",
+    "Memory {0} free": "Minne {0} ledig",
+    "Head unit load": "Enhetens belastning",
     "Not owned": "Ikke eid",
     "Accepted": "Godtatt",
     "Not accepted": "Ikke godtatt",

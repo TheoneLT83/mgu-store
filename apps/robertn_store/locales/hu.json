@@ -214,6 +214,8 @@
     "Storage": "Tárhely",
     "{0} free of {1}": "{0} szabad / {1}",
     "Processor {0} %": "Processzor {0} %",
+    "Memory {0} free": "Memória {0} szabad",
+    "Head unit load": "Egység terhelése",
     "Not owned": "Nincs megvásárolva",
     "Accepted": "Elfogadva",
     "Not accepted": "Nincs elfogadva",

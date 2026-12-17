@@ -214,6 +214,8 @@
     "Storage": "Úložisko",
     "{0} free of {1}": "{0} voľných z {1}",
     "Processor {0} %": "Procesor {0} %",
+    "Memory {0} free": "Pamäť {0} voľná",
+    "Head unit load": "Zaťaženie jednotky",
     "Not owned": "Nevlastníte",
     "Accepted": "Prijatý",
     "Not accepted": "Neprijatý",

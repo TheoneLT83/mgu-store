@@ -214,6 +214,8 @@
     "Storage": "저장 공간",
     "{0} free of {1}": "{1} 중 {0} 사용 가능",
     "Processor {0} %": "프로세서 {0} %",
+    "Memory {0} free": "메모리 {0} 사용 가능",
+    "Head unit load": "헤드 유닛 부하",
     "Not owned": "미보유",
     "Accepted": "승인됨",
     "Not accepted": "승인되지 않음",

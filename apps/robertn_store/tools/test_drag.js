@@ -56,10 +56,11 @@ async function main() {
     }
     const jobs = [];
     const sources = many.sources.concat(Array.from({ length: 15 }, (_, i) => ({ id: 'extra' + i })));
-    for (const [tab, key, units] of [['store', 'store.grid'], ['installed', 'installed.apps'], ['settings', 'settings.access'],
+    for (const [tab, key, units] of [['store', 'store.grid'], ['installed', 'installed.apps'], ['sources', 'sources.repos'],
         ['installed', 'installed.grid', [FULL]], ['repositories', 'store.sourceList']]) {
         // (cards: as the Store's model has them in the full-screen layout, store_drawn.js)
         const m = tab === 'repositories' ? fixture.model({ stack: [{ name: 'main' }, { name: 'repositories' }] }, { sources })
+            : tab === 'sources' ? fixture.model({ tab: 'settings', stack: [{ name: 'main' }, { name: 'sources' }] }, Object.assign(fixture.state(), { sources }))
             : fixture.model(units ? { tab, cards: true } : { tab }, many);
         for (const unit of units || UNITS) {
             const p = placement(unit.w, unit.h, unit.full);

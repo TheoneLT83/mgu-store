@@ -62,7 +62,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
 const { PHASE, percent, rowAction, capacityWarning, statusLine, repositories, sourceLabel, sourceState, sourceActions, sourceChannel, sourceAccount,
     tokenLabel, tokenState, tokenSources, accountsState, loginStatus, loginCode, phoneState, phoneAddress, hmiNames,
     notForUnit, removable, requiredAlone, undoable, setupable, pickOptions, probeStatus, removeRefusal, sourceNames, listed, startPending,
-    offersOf, offerFor, componentFor, codeLabel, codeState } = require('./store_view.js');
+    offersOf, offerFor, componentFor, codeLabel, codeState, sourcesState } = require('./store_view.js');
 
 const GREEN = '#35d07f';
 const BLUE = '#3d9bff';
@@ -248,12 +248,16 @@ function usbNew(m) {
         !notForUnit(c) && !c.blocked && !startPending(c)).length;
 }
 
-/* The menu: Store, Installed, Sources (with what a USB stick newly offers), Settings. */
+/* The menu: Store, Installed, then in the iDrive 7 look Wi-Fi (opens the Wi-Fi page over the tab shown; Internet without the
+ * uplink's Wi-Fi) and Settings (with
+ * what a USB stick newly offers: its Sources and USB are there), in the iDrive 8 look the Sources tab (with it) and Settings. */
 function nav(m, sel) {
     const updates = comps(m).filter((c) => c.status === 'update' && !notForUnit(c) && !c.blocked && !startPending(c)).length;
-    return { sel, items: [[tr("Store"), 'grid', ''], [tr("Installed"), 'check', updates || ''], [tr("Sources"), 'sources', usbNew(m) || ''],
-        [tr("Settings"), 'gear', '']]
-        .map(([label, vicon, badge], i) => ({ id: TABS[i], label, vicon, badge: String(badge), act: { do: 'tab', tab: TABS[i] } })) };
+    const id7 = lookOf(m) === 'id7', fresh = usbNew(m) || '';
+    return { sel, items: [[tr("Store"), 'grid', ''], [tr("Installed"), 'check', updates || ''],
+        id7 ? (wifiOf(m) || (m.stack[m.stack.length - 1] || {}).name === 'wifi' ? ['Wi-Fi', 'wifi', ''] : ['Internet', 'tether', '']) : [tr("Sources"), 'sources', fresh], [tr("Settings"), 'gear', id7 ? fresh : '']]
+        .map(([label, vicon, badge], i) => (id7 && i === 2 ? { id: 'wifi', label, vicon, badge: '', act: { do: 'open', page: { name: vicon === 'wifi' ? 'wifi' : 'internet' }, root: true } }
+            : { id: TABS[i], label, vicon, badge: String(badge), act: { do: 'tab', tab: TABS[i] } })) };
 }
 
 const hidden = { hidden: true };
@@ -652,16 +656,22 @@ function settingsView(m) {
             { subColor: u.disk.free < 200 * 1048576 ? AMBER : DIM, right: 'none' }) : hidden;
     const unit = st && st.unit;
     const load = u && u.cpu !== null && u.cpu !== undefined ? tr("Processor {0} %", u.cpu) : '';
+    // the iDrive 7 look: Sources in the hero's place (the Wi-Fi page is its menu's), the storage on System information's page
+    const id7 = lookOf(m) === 'id7';
+    const srcState = srcs ? sourcesState(srcs) : '';
     return {
         note: { text: m.note || (restartFailed(m) || '') },
         look: { sel: LOOKS.indexOf(lookOf(m)), acts: LOOKS.map((l) => ({ do: 'look', look: l })) },
-        wifi: hero,
+        wifi: id7 ? hidden : hero,
+        sources: id7 && srcs ? setting(tr("Sources"), open('sources'), 'sources', plural(srcs.length, 'source'), { hero: true,
+            ssid: plural(srcs.length, 'source'), status: srcState,
+            subColor: srcState ? AMBER : DIM, right: fresh ? `chip:${fresh}` : '' }) : hidden,
         accounts: toks ? setting(tr("Accounts"), open('accounts'), 'accounts', accountsState(toks)) : hidden,
         phone: web ? setting(tr("Phone access"), open('phone'), 'phone', phoneState(web)) : hidden,
         network: net.length ? setting(tr("Network options"), open('network'), 'network', bad ? `${bad.title}: ${bad.sub}` : net.map((r) => r.title).join(' · '),
             { subColor: bad ? AMBER : DIM, iconColor: bad ? AMBER : '' }) : hidden,
         usb: setting('USB', open('usb'), 'usb', sticks.length ? sticks.map(sourceLabel).join(', ') : tr("No USB stick"), { right: fresh ? `chip:${fresh}` : '' }),
-        storage,
+        storage: id7 ? hidden : storage,
         // automatic updates (an updater that has them): online, one at a time, in the background at a low priority
         auto: m.connected && st && typeof st.autoUpdate === 'boolean' ? setting(tr("Automatic updates"), { do: 'auto-update' }, 'refresh',
             st.autoUpdate ? tr("In the background, one at a time") : tr("Off"), { right: `toggle:${st.autoUpdate ? 'on' : 'off'}` }) : hidden,
@@ -679,6 +689,8 @@ function settingsView(m) {
 function sourcesView(m) {
     const srcs = sources(m);
     return {
+        // the iDrive 7 look's page of Settings; the iDrive 8 look's tab
+        back: lookOf(m) === 'id7' ? { act: { do: 'back' } } : hidden,
         note: { text: m.note || '' },
         addRepo: srcs ? button(tr("Add source"), { do: 'add-source' }, { vicon: 'plus', style: 'tinted', color: BLUE, size: 26 }) : hidden,
         repos: srcs ? { items: srcs.map(sourceRow), empty: tr("None") } : { items: [], empty: '' }
@@ -1070,6 +1082,23 @@ function informationView(m) {
     const items = [];
     const row = (id, title, sub, right) => items.push({ id, title, sub, subColor: DIM, plain: true, right: right ? `chip:${right}` : '', chipColor: DIM });
     if (unit) row('unit', unit.hmi ? hmiNames([unit.hmi]) : 'Head unit', unit.firmware || '', '');
+    // the head unit's load and storage (/var/opt), read while the page is shown (unit_load.js); with an updater that reports
+    // capacity (st.capacity) its Storage page
+    const u = m.unit, gb = (b) => (b / 1073741824).toFixed(1) + ' GB';
+    if (u && (u.cpu !== null && u.cpu !== undefined || u.mem)) {
+        items.push({ id: 'load', title: tr("Head unit load"), plain: true,
+            sub: [u.cpu !== null && u.cpu !== undefined ? tr("Processor {0} %", u.cpu) : '', u.mem ? tr("Memory {0} free", gb(u.mem.avail)) : '']
+                .filter(Boolean).join(' · '), subColor: u.cpu >= 90 ? AMBER : DIM });
+    }
+    const cap = st && st.capacity, warning = cap && capacityWarning(cap);
+    if (cap) {
+        items.push({ id: 'storage', title: tr("Storage"), plain: true, right: 'chevron', act: { do: 'open', page: { name: 'storage' } },
+            sub: warning || (Number.isFinite(cap.available) ? `${tr("Available")} · ${storageSize(cap.available)}` : tr("Unavailable")),
+            subColor: warning ? AMBER : DIM });
+    } else if (u && u.disk) {
+        items.push({ id: 'storage', title: tr("Storage"), plain: true, sub: tr("{0} free of {1}", gb(u.disk.free), gb(u.disk.size)),
+            subColor: u.disk.free < 200 * 1048576 ? AMBER : DIM });
+    }
     if (m.version) row('store', 'Store', 'robertn_store', m.version);
     if (st && st.updater) row('updater', 'Updater', 'mgu-updater', st.updater.version);
     const on = comps(m).filter((c) => c.installed && c.id !== 'robertn_store' && c.id !== 'mgu-updater');
@@ -1296,8 +1325,10 @@ function preferView(m) {
 /* The screen and its values for the page on top. */
 function view(m) {
     const page = m.stack[m.stack.length - 1] || { name: 'main' };
-    const tabSel = Math.max(0, TABS.indexOf(m.tab));
-    let screen = page.name === 'main' ? m.tab : page.name;
+    // the iDrive 7 look has no Sources tab: its sources are a page of Settings
+    const tab = lookOf(m) === 'id7' && m.tab === 'sources' ? 'settings' : m.tab;
+    const tabSel = Math.max(0, TABS.indexOf(tab));
+    let screen = page.name === 'main' ? tab : page.name;
     let values;
     switch (screen) {
     case 'repositories':
@@ -1356,8 +1387,9 @@ function view(m) {
     case 'storage': values = storageView(m); break;
     default: screen = 'store'; values = storeView(m, page);
     }
-    // the Wi-Fi and USB pages are Settings'
-    values.nav = nav(m, screen === 'wifi' || screen === 'usb' ? TABS.indexOf('settings') : tabSel);
+    // the Wi-Fi page lights the iDrive 7 look's Wi-Fi, else Settings, whose USB and Sources (iDrive 7) are
+    const id7 = lookOf(m) === 'id7';
+    values.nav = nav(m, (screen === 'wifi' || screen === 'internet') && id7 ? 2 : screen === 'wifi' || screen === 'usb' || (screen === 'sources' && id7) ? TABS.indexOf('settings') : tabSel);
     if (values.back === undefined) {
         values.back = { act: { do: 'back' } };
     }

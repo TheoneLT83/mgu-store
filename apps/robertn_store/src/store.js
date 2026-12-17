@@ -2440,14 +2440,14 @@ class Store extends OnlineApp {
         }
     }
 
-    /* Settings on the drawn screens shows the head unit's storage and load:
-     * while the Store is shown they are read every UNIT_LOAD_MS that the
-     * Settings tab is up, and drawn again. */
+    /* Settings and its System information page on the drawn screens show
+     * the head unit's storage and load: while the Store is shown they are
+     * read every UNIT_LOAD_MS that one of them is up, and drawn again. */
     _pollUnit(on) {
         if (on && !this._unitTimer) {
             this._unitTimer = setInterval(() => {
                 const d = this._drawn;
-                if (!this._drawnUi() || d.mode === null || d.stack.length > 1 || d.tab !== 'settings') {
+                if (!this._drawnUi() || d.mode === null || !(d.stack.length === 1 ? d.tab === 'settings' : d.top().name === 'information')) {
                     this._unitLoad.last = null;
                     return;
                 }

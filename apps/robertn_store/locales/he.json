@@ -214,6 +214,8 @@
     "Storage": "אחסון",
     "{0} free of {1}": "{0} פנוי מתוך {1}",
     "Processor {0} %": "מעבד {0} %",
+    "Memory {0} free": "זיכרון {0} פנוי",
+    "Head unit load": "עומס היחידה",
     "Not owned": "לא בבעלותך",
     "Accepted": "התקבל",
     "Not accepted": "לא התקבל",
