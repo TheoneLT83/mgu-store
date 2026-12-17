@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.93
+
+- Settings is a page of cards. In the iDrive 7 look, the big card is Sources, which opens the sources on their own page
+  with Add source. Next to it are Accounts, Phone access, Network options, USB, System information and Restart head unit.
+  Wi-Fi stays in the menu along the bottom.
+- The iDrive 8 look follows robertnisipeanu/mgu-store's design: Store, Installed, Sources and Settings down the side, and
+  Wi-Fi as Settings' big card.
+- System information shows the head unit's processor use, free memory and storage, read while the page is open.
+
 ## 0.9.92
 
 robertnisipeanu/mgu-store's 0.9.59 (their numbering), in this Store's look:
