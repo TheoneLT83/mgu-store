@@ -1,5 +1,12 @@
 # Updater changelog
 
+## 0.8.89
+
+robertnisipeanu/mgu-store's 0.8.87 and 0.8.88 (their numbering):
+- Save logs in the Store keeps a file on the head unit with everything Download all logs holds, the newest 5. The phone page's Logs lists them for download.
+- The system log shows what turned the car's own Wi-Fi on and off since the head unit started: connman powering Wi-Fi and P2P, Wi-Fi driver failures, and the Internet uplink taking and giving back the car's Wi-Fi.
+- Usage statistics (off in this updater) carry the eMMC's trims (`trim_mb`).
+
 ## 0.8.87
 
 robertnisipeanu/mgu-store's 0.8.86 (their numbering):

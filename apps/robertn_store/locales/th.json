@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้",
     "Network options": "ตัวเลือกเครือข่าย",
     "System information": "ข้อมูลระบบ",
-    "Find branch": "ค้นหาสาขา"
+    "Find branch": "ค้นหาสาขา",
+    "Save logs": "บันทึกล็อก",
+    "Saving": "กำลังบันทึก",
+    "Logs saved": "บันทึกล็อกแล้ว"
   }
 }

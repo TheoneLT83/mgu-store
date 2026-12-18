@@ -18,7 +18,8 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * updater's answer, null while it looks), tokenNote (Add token's status
  * belongs on its page) }, or null), uplinkNote (the uplink's refusal of the
  * last Wi-Fi or preferred-connection request), removeNote (the updater's
- * refusal of the last Remove: { id, error, by }, on that component's page), held (the Installed lists'
+ * refusal of the last Remove: { id, error, by }, on that component's page), logsNote (the refusal of
+ * the last Save logs), held (the Installed lists'
  * rows to keep in this order: { apps, services } ids, and restart: whether
  * its Restart now shows; or null) }.
  *
@@ -33,7 +34,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * { do: 'pick', channel }, { do: 'pick-retry' }, { do: 'pick-add-token' }, { do: 'key', key } (typeKey),
  * { do: 'wifi-power' }, { do: 'wifi-5ghz' }, { do: 'wifi-scan' }, { do: 'wifi-join', ssid }, { do: 'wifi-password', ssid },
  * { do: 'wifi-forget', ssid }, { do: 'uplink-prefer', kind }, { do: 'usb-phone' }, { do: 'proxy-toggle' }, { do: 'proxy-edit' },
- * { do: 'code-add', source }, { do: 'code-remove', source, id }.
+ * { do: 'logs-save' }, { do: 'code-add', source }, { do: 'code-remove', source, id }.
  *
  * Offers (state.offers: apps a source lists without a download) are tiles
  * on Store tagged Not owned (Pending while it has a status), each opening its page (offer: { source, id }):
@@ -657,6 +658,7 @@ function settingsView(m) {
     const unit = st && st.unit;
     const load = u && u.cpu !== null && u.cpu !== undefined ? tr("Processor {0} %", u.cpu) : '';
     // the iDrive 7 look: Sources in the hero's place (the Wi-Fi page is its menu's), the storage on System information's page
+    const logs = logsSaveOf(m);
     const id7 = lookOf(m) === 'id7';
     const srcState = srcs ? sourcesState(srcs) : '';
     return {
@@ -678,11 +680,28 @@ function settingsView(m) {
         system: setting(tr("System information"), open('information'), 'info',
             [unit && unit.hmi && hmiNames([unit.hmi]), m.version && `Store ${m.version}`, load].filter(Boolean).join(' · '),
             { subColor: u && u.cpu >= 90 ? AMBER : DIM }),
+        // Save logs (an updater that saves them): kept on the head unit, downloaded from the phone page's Logs
+        logs: logs ? setting(tr("Save logs"), { do: 'logs-save' }, 'arrowDown', logs.text, { subColor: logs.color, right: 'none' }) : hidden,
         checkNow: m.connected ? button(checking ? tr("Checking") : tr("Check now"), { do: 'check' },
             { vicon: 'refresh', style: 'tinted', color: BLUE, size: 26, disabled: checking, keepPlace: true }) : hidden,
         restart: restartShown(m) ? button(tr("Restart head unit"), { do: 'open', page: { name: 'confirm', kind: 'restart' } },
             { vicon: 'power', style: 'outline', size: 28, disabled: !canRestart(m) }) : hidden
     };
+}
+
+/* Settings' Save logs (state.savedLogs: an updater that saves them), with
+ * how the last save went (state.logsSave), or model.logsNote, the refusal
+ * of the last press; null with an updater that does not save logs. */
+function logsSaveOf(m) {
+    const st = m.connected && m.st;
+    if (!st || !Array.isArray(st.savedLogs)) {
+        return null;
+    }
+    const s = st.logsSave || {};
+    return m.logsNote ? { text: tr("Failed: {0}", m.logsNote), color: AMBER }
+        : s.status === 'saving' ? { text: tr("Saving"), color: DIM }
+            : s.status === 'saved' ? { text: tr("Logs saved"), color: GREEN }
+                : s.status === 'error' ? { text: tr("Failed: {0}", s.error || ''), color: AMBER } : { text: '', color: DIM };
 }
 
 /* Sources: each source (its channel, its sign-in or error), Add source. */
@@ -1432,5 +1451,5 @@ function icons(v, st) {
     return out.filter((f, i) => out.indexOf(f) === i);
 }
 
-module.exports = { view, icons, typeKey, offerTag, wifiOf, dnsOf, dnsLabel, dnsView, proxyOf, TABS, FILTERS, restartShown, canRestart,
+module.exports = { view, icons, typeKey, offerTag, wifiOf, dnsOf, dnsLabel, dnsView, proxyOf, logsSaveOf, TABS, FILTERS, restartShown, canRestart,
     wifiLine, wifiNets, netLine, bandNote, scanningOf, GROUPS, groupLabel, groupInUse, preferStatus };

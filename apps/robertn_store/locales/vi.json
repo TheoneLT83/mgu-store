@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Không thể kết nối với GitHub",
     "Network options": "Tùy chọn mạng",
     "System information": "Thông tin hệ thống",
-    "Find branch": "Tìm nhánh"
+    "Find branch": "Tìm nhánh",
+    "Save logs": "Lưu nhật ký",
+    "Saving": "Đang lưu",
+    "Logs saved": "Đã lưu nhật ký"
   }
 }

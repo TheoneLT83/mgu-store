@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Не удалось подключиться к GitHub",
     "Network options": "Параметры сети",
     "System information": "О системе",
-    "Find branch": "Найти ветку"
+    "Find branch": "Найти ветку",
+    "Save logs": "Сохранить журналы",
+    "Saving": "Сохранение",
+    "Logs saved": "Журналы сохранены"
   }
 }

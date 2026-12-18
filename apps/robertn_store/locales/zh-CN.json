@@ -247,6 +247,9 @@
         "Cannot connect to GitHub": "无法连接到GitHub",
         "Network options": "网络选项",
         "System information": "主机信息",
-        "Find branch": "查找分支"
+        "Find branch": "查找分支",
+        "Save logs": "保存记录",
+        "Saving": "正在保存",
+        "Logs saved": "记录已保存"
     }
 }

@@ -504,7 +504,16 @@ ok(!screen('settings').labels.includes('Storage'), 'older updater without capaci
 // restart while busy
 f = screen('settings');
 eq(f.labels.slice(4), ['iDrive 7', 'iDrive 8', 'Check now', 'Sources', 'Accounts', 'Phone access', 'Network options', 'USB',
-    'System information']);
+    'System information', 'Save logs']);
+// Save logs: with an updater that saves them (state.savedLogs), how the last save went, no line under it before one
+eq([f.values.logs.act, f.values.logs.sub], [{ do: 'logs-save' }, ''], 'Save logs asks the updater, nothing under it');
+ok(!screen('settings', {}, { savedLogs: undefined }).labels.includes('Save logs'), 'an updater that does not save logs: no card');
+eq(['saving', 'saved'].map((status) => screen('settings', {}, { logsSave: { status } }).values.logs.sub), ['Saving', 'Logs saved']);
+eq(screen('settings-logs-failed').values.logs.sub, 'Failed: no space left on device');
+eq(screen('settings', { logsNote: 'unknown op logs-save' }, { logsSave: { status: 'saved' } }).values.logs.sub, 'Failed: unknown op logs-save',
+    'the refusal of the last press over the last save');
+eq(screen('settings-logs-saved', { look: 'id8' }).labels.slice(4), ['iDrive 7', 'iDrive 8', 'Check now', 'Wi-Fi', 'Accounts', 'Phone access',
+    'Network options', 'USB', 'Storage', 'System information', 'Save logs', 'Restart head unit'], 'every card of the right column');
 eq([f.values.usb.act, f.values.usb.right], [{ do: 'open', page: { name: 'usb' } }, 'chip:1'], 'USB opens its page, with what the stick newly offers');
 // the look: the head unit's own until one is picked; each pick is a press
 eq(f.items.filter((i) => /^iDrive/.test(i.label)).map((i) => i.act), [{ do: 'look', look: 'id7' }, { do: 'look', look: 'id8' }]);

@@ -338,7 +338,9 @@ goes back a page:
   with its password, Forget), the connection tried first and Phone over
   USB, the proxy, usage statistics, and Logs: the updater's log, the
   components' journals, `journal` and `system`, each shown, copied or
-  downloaded, and Download all logs (with the updater's state) as one file.
+  downloaded, Download all logs (with the updater's state) as one file, and
+  the archives the Store saved on the unit ("Saved logs"), newest first, each
+  downloaded.
 
 `journal` is the end of this boot's journal, the car's services included:
 its last 20000 lines, at most the newest 4 MB of them.
@@ -351,7 +353,22 @@ threads, state, uid, systemd unit and command line, busiest first; the
 same summed per unit; free space on `/`, `/var`, `/var/opt`, `/tmp` and
 `/run`; each network interface with its state, radio and IPv4 addresses,
 `/proc/net/wireless`, `iw dev` where the unit has `iw`, and the uplink's
-`status.json`; and the kernel's out-of-memory lines of the last 2 days.
+`status.json`; Wi-Fi power (below); and the kernel's out-of-memory lines of
+the last 2 days.
+
+**Wi-Fi power** is read from this boot's journal (`journalctl -b -o
+short-precise`) as the report is taken, line by line, within the report's
+25 s: the car's devicemanager switches the car's Wi-Fi off, and keeps it
+off, when connman's Wi-Fi or P2P is not powered just after it powers them
+on. It holds connman's lines that name a technology, power it on and off or
+follow its radio's block, and its P2P group failures (the last 300); the
+Wi-Fi driver's failures (Broadcom's and NXP's: a hung or crashed chip,
+firmware that did not load, commands that timed out) from the kernel's
+journal, else `dmesg`, the first 50 and the last 50 with how many were left
+out between, since once the chip is down the driver repeats a line for every
+command; and the uplink's lines about taking and giving back the car's Wi-Fi
+(the last 200). Each is matched from the start of the message and names no
+network. A part that cannot be read says why.
 
 The app UID section uses the last available deploy status, which may be
 older than the process samples. With a deploy tool that reports the sample
@@ -404,6 +421,19 @@ indices, states, radios and system load on changes, after sleep and every
 services and relevant kernel messages. Restarting the updater clears both
 histories. It can recover some recent events from this boot's journal.
 
+### Saved logs
+
+The Store's **Save logs** (`logs-save`) writes one archive of what Download
+all logs holds (the updater's state, its log, each component's journal,
+`journal` and `system`), built by the updater, to `saved_logs`
+(`/var/opt/mgu-updater/logs`, root only): `mgu-logs-<n>-<UTC time>.txt.gz`,
+gzip, 0600. It is written only then. `<n>` goes up by one with each archive,
+and orders them: the unit's clock can be wrong. Of the archives the newest 5
+are kept, the older removed as a new one is written. The state's
+`savedLogs` lists them, newest first, and `logsSave` says how the last save
+went. The phone page downloads one by its name (`logs-read`), only one that
+`savedLogs` lists.
+
 Safe mode, the running install and GitHub sign-in show above them.
 Restart head unit and Phone access itself are only in the Store. Off by
 default; the Store turns it on and off and shows its QR code.
@@ -444,7 +474,7 @@ is sent and what waited is dropped. An empty `stats_url` sends nothing.
   "sources": [ "robertnisipeanu/mgu-store", "cauliflowermossgrape/idrive7-apps" ],
   "events": { "installed": [ { "id": "doom", "src": "cauliflowermossgrape/idrive7-apps" } ],
     "failed": [ { "id": "gauges", "reason": "HTTP 404 for gauges-1.2.0.tgz" } ], "sources_added": [], "sources_removed": [] },
-  "storage": { "life_a": 1, "life_b": 2, "pre_eol": 1, "written_mb": 1030, "hdd_mb": 755, "usb_mb": 2100, "hours": 3.5,
+  "storage": { "life_a": 1, "life_b": 2, "pre_eol": 1, "written_mb": 1030, "trim_mb": 480, "hdd_mb": 755, "usb_mb": 2100, "hours": 3.5,
     "writes": [ { "id": "doom", "src": "cauliflowermossgrape/idrive7-apps", "mb": 12, "emmc": 12, "hdd": 0, "usb": 0 },
       { "id": "mgu-updater", "src": "robertnisipeanu/mgu-store", "mb": 9, "emmc": 8, "hdd": 0, "usb": 0 } ], "other_mb": 1188 },
   "first_this_month": true, "first_ever": false, "new_install": false,
@@ -531,13 +561,21 @@ is sent and what waited is dropped. An empty `stats_url` sends nothing.
     count for it; `usb_mb` to USB drives (`sd` disks on the USB bus) and
     `hdd_mb` to the HDD (any other `sd` disk), each left out
     when no such disk was there. A USB drive plugged in counts from
-    then. `hours`: the time awake that covers, to a tenth (not the time
+    then. `trim_mb`: the MB of `written_mb` that were trims, sent with
+    it unless a sample since could not tell them. The head unit's
+    kernel counts a trim (the blocks of a file deleted or cut short on
+    `/var/opt`, mounted with `discard`) as sectors written; what every
+    disk counted beyond the sectors of data written (`/proc/vmstat`'s
+    `pgpgout`) is trims, counted for the eMMC and sent between 0 and
+    `written_mb`. A disk on top of others (one with `slaves`) and one
+    in memory (`zram`, `ram`) are left out of that sum. `hours`: the time awake that covers, to a tenth (not the time
     the unit slept).
   - `writes`: the MB each component's processes wrote since then
     (`/proc/<pid>/io`'s `write_bytes`: what they caused to be written to
     any disk), the largest first, at most 50, each at least 1 MB, with
     `emmc`, `hdd` and `usb`: the MB of it that went to each kind of disk,
-    each rounded down; the rest went to a disk not known. A process that
+    each rounded, together at most `mb`; the rest went to a disk not
+    known. A process that
     ends counts once, what it wrote after the last sample for the
     process that waited for it. The kernel does not say which disk a
     process wrote to: a component's process that wrote since the last
@@ -703,6 +741,10 @@ whenever it changes (at most every
   else null.
 - `privacy`: app-privacy's state (`patched`, `restart-needed`, `unpatched`,
   `mismatch`, `unknown`, or `null` without the tool).
+- `savedLogs`: the saved log archives, newest first (`[{ "name", "size" }]`);
+  `logsSave`: the last Save logs since the updater started, `{ "status":
+  "saving" }`, `{ "status": "saved", "name" }` or `{ "status": "error",
+  "error" }`, else null ("Saved logs").
 - `rebooting`, `rebootError`: "Restarting the head unit". `safeMode`:
   `{ "at", "reason" }` while the deploy tool's safe mode keeps our tools off
   (deploy/README.md, "Safe mode"), else null.
@@ -738,6 +780,8 @@ sends it the state again.
 | `{"op":"web","enable":true\|false}` | the phone page on or off, kept across restarts |
 | `{"op":"stats","on":true\|false}` | usage statistics on or off (off drops what waits to be sent). The state's `stats`: `{ "on" }`, `null` without a `stats_url` |
 | `{"op":"logs","unit","lines"}` | `{"type":"logs","unit","text"}`: a journal (the updater's, the uplink's, the renderer's and the deploy tool's units; 1–1000 lines), or the phone page's `journal` or `system` ("Phone page") |
+| `{"op":"logs-save"}` | Save logs: an archive of the logs, written to `saved_logs`; the state's `logsSave` says how it went ("Saved logs") |
+| `{"op":"logs-read","name"}` | `{"type":"logs-file","name","data"}`: a saved archive (a `mgu-logs-<n>-<time>.txt.gz` file in `saved_logs`), base64 |
 | `{"op":"uplink-prefer","kind"}` | the uplink's preferred connection: `wifi`, `usb`, `phone` (`""` for none) ("The uplink") |
 | `{"op":"wifi-enable","on":true\|false}`, `{"op":"wifi-5ghz","on":true\|false}`, `{"op":"wifi-scan"}`, `{"op":"wifi-connect","ssid","psk"?}`, `{"op":"wifi-forget","ssid"}` | the uplink's Wi-Fi ("The uplink") |
 | `{"op":"usb-phone","on":true\|false}` | phones over USB used by the uplink or left alone ("The uplink") |
@@ -803,7 +847,8 @@ js/catalog.js, js/sources.js, js/tar.js
 js/py/sitecustomize.py   a Python build's TLS: certificates checked without their dates
 js/client.js             socket client (Store app)
 go/webserve.go, go/web/  the phone page: its server (mgu-updaterd web-serve), page and script
-go/sysreport.go          the phone page's system snapshot
+go/sysreport.go          the phone page's system snapshot (go/wifipower.go: its Wi-Fi power part)
+go/savedlogs.go          the Store's saved log archives
 updater.conf             defaults
 systemd/mgu-updater.service
 component.json           the tool component (deploy tool format); its unit runs in safe mode

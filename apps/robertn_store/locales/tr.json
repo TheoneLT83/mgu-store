@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı",
     "Network options": "Ağ seçenekleri",
     "System information": "Sistem bilgileri",
-    "Find branch": "Dal bul"
+    "Find branch": "Dal bul",
+    "Save logs": "Günlükleri kaydet",
+    "Saving": "Kaydediliyor",
+    "Logs saved": "Günlükler kaydedildi"
   }
 }

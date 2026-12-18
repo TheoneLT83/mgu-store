@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "GitHubに接続できません",
     "Network options": "ネットワーク設定",
     "System information": "システム情報",
-    "Find branch": "ブランチをさがす"
+    "Find branch": "ブランチをさがす",
+    "Save logs": "ログを保存",
+    "Saving": "保存中",
+    "Logs saved": "ログを保存しました"
   }
 }

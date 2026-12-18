@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Connexion à GitHub impossible",
     "Network options": "Options réseau",
     "System information": "Informations système",
-    "Find branch": "Chercher une branche"
+    "Find branch": "Chercher une branche",
+    "Save logs": "Enregistrer les journaux",
+    "Saving": "Enregistrement",
+    "Logs saved": "Journaux enregistrés"
   }
 }

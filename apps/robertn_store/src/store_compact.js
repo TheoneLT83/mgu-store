@@ -210,7 +210,7 @@ function compact(W, H0, look, opts) {
     const heroH = Math.round((body - 2 * GAP) * 0.43);
     const shortH = Math.round((body - 2 * GAP) * 0.3);
     const halfW = (leftW - GAP) / 2;
-    const rowH = Math.floor((body - 4 * GAP) / 5);
+    const rowH = Math.floor((body - 5 * GAP) / 6);
     const setCard = (name, x, y, w, h, size) => button(name, x, y, w, h, '', 'setting', size || 27, { subSize: 21 });
     const settings = screen('settings', 3, [
         title('Settings'),
@@ -226,7 +226,8 @@ function compact(W, H0, look, opts) {
         setCard('storage', rx, TOP_Y + (rowH + GAP), rw, rowH),
         setCard('auto', rx, TOP_Y + 2 * (rowH + GAP), rw, rowH),
         setCard('system', rx, TOP_Y + 3 * (rowH + GAP), rw, rowH),
-        button('restart', rx, TOP_Y + 4 * (rowH + GAP), rw, rowH, 'Restart head unit', 'outline', 26, { vicon: 'power' })
+        setCard('logs', rx, TOP_Y + 4 * (rowH + GAP), rw, rowH),
+        button('restart', rx, TOP_Y + 5 * (rowH + GAP), rw, rowH, 'Restart head unit', 'outline', 26, { vicon: 'power' })
     ]);
     // Sources (iDrive 7 look: a page of Settings, Back before its title; else a tab): the sources as rows that fill the page,
     // Add source in the header

@@ -249,7 +249,10 @@ module.exports = [
    "Cannot connect to GitHub": "تعذر الاتصال بـ GitHub",
    "Network options": "خيارات الشبكة",
    "System information": "معلومات النظام",
-   "Find branch": "البحث عن فرع"
+   "Find branch": "البحث عن فرع",
+   "Save logs": "حفظ السجلات",
+   "Saving": "جارٍ الحفظ",
+   "Logs saved": "تم حفظ السجلات"
   }
  },
  {
@@ -500,7 +503,10 @@ module.exports = [
    "Cannot connect to GitHub": "Nelze se připojit ke GitHubu",
    "Network options": "Možnosti sítě",
    "System information": "Informace o systému",
-   "Find branch": "Najít větev"
+   "Find branch": "Najít větev",
+   "Save logs": "Uložit protokoly",
+   "Saving": "Ukládání",
+   "Logs saved": "Protokoly uloženy"
   }
  },
  {
@@ -751,7 +757,10 @@ module.exports = [
    "Cannot connect to GitHub": "Kan ikke oprette forbindelse til GitHub",
    "Network options": "Netværksindstillinger",
    "System information": "Systemoplysninger",
-   "Find branch": "Find gren"
+   "Find branch": "Find gren",
+   "Save logs": "Gem logfiler",
+   "Saving": "Gemmer",
+   "Logs saved": "Logfiler gemt"
   }
  },
  {
@@ -1002,7 +1011,10 @@ module.exports = [
    "Cannot connect to GitHub": "Keine Verbindung zu GitHub",
    "Network options": "Netzwerkoptionen",
    "System information": "Systeminformationen",
-   "Find branch": "Branch suchen"
+   "Find branch": "Branch suchen",
+   "Save logs": "Protokolle speichern",
+   "Saving": "Wird gespeichert",
+   "Logs saved": "Protokolle gespeichert"
   }
  },
  {
@@ -1253,7 +1265,10 @@ module.exports = [
    "Cannot connect to GitHub": "Αδυναμία σύνδεσης στο GitHub",
    "Network options": "Επιλογές δικτύου",
    "System information": "Πληροφορίες συστήματος",
-   "Find branch": "Εύρεση κλάδου"
+   "Find branch": "Εύρεση κλάδου",
+   "Save logs": "Αποθήκευση καταγραφών",
+   "Saving": "Αποθηκεύεται",
+   "Logs saved": "Οι καταγραφές αποθηκεύτηκαν"
   }
  },
  {
@@ -1504,7 +1519,10 @@ module.exports = [
    "Cannot connect to GitHub": "No se puede conectar a GitHub",
    "Network options": "Opciones de red",
    "System information": "Información del sistema",
-   "Find branch": "Buscar rama"
+   "Find branch": "Buscar rama",
+   "Save logs": "Guardar registros",
+   "Saving": "Guardando",
+   "Logs saved": "Registros guardados"
   }
  },
  {
@@ -1755,7 +1773,10 @@ module.exports = [
    "Cannot connect to GitHub": "No se puede conectar a GitHub",
    "Network options": "Opciones de red",
    "System information": "Información del sistema",
-   "Find branch": "Buscar rama"
+   "Find branch": "Buscar rama",
+   "Save logs": "Guardar registros",
+   "Saving": "Guardando",
+   "Logs saved": "Registros guardados"
   }
  },
  {
@@ -2006,7 +2027,10 @@ module.exports = [
    "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu",
    "Network options": "Verkkoasetukset",
    "System information": "Järjestelmätiedot",
-   "Find branch": "Etsi haara"
+   "Find branch": "Etsi haara",
+   "Save logs": "Tallenna lokit",
+   "Saving": "Tallennetaan",
+   "Logs saved": "Lokit tallennettu"
   }
  },
  {
@@ -2257,7 +2281,10 @@ module.exports = [
    "Cannot connect to GitHub": "Connexion à GitHub impossible",
    "Network options": "Options réseau",
    "System information": "Informations système",
-   "Find branch": "Chercher une branche"
+   "Find branch": "Chercher une branche",
+   "Save logs": "Enregistrer les journaux",
+   "Saving": "Enregistrement",
+   "Logs saved": "Journaux enregistrés"
   }
  },
  {
@@ -2508,7 +2535,10 @@ module.exports = [
    "Cannot connect to GitHub": "Connexion à GitHub impossible",
    "Network options": "Options réseau",
    "System information": "Informations système",
-   "Find branch": "Chercher une branche"
+   "Find branch": "Chercher une branche",
+   "Save logs": "Enregistrer les journaux",
+   "Saving": "Enregistrement",
+   "Logs saved": "Journaux enregistrés"
   }
  },
  {
@@ -2759,7 +2789,10 @@ module.exports = [
    "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub",
    "Network options": "אפשרויות רשת",
    "System information": "מידע מערכת",
-   "Find branch": "חיפוש ענף"
+   "Find branch": "חיפוש ענף",
+   "Save logs": "שמירת יומנים",
+   "Saving": "שומר",
+   "Logs saved": "היומנים נשמרו"
   }
  },
  {
@@ -3010,7 +3043,10 @@ module.exports = [
    "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz",
    "Network options": "Hálózati beállítások",
    "System information": "Rendszerinformációk",
-   "Find branch": "Ág keresése"
+   "Find branch": "Ág keresése",
+   "Save logs": "Naplók mentése",
+   "Saving": "Mentés",
+   "Logs saved": "Naplók mentve"
   }
  },
  {
@@ -3261,7 +3297,10 @@ module.exports = [
    "Cannot connect to GitHub": "Tidak dapat terhubung ke GitHub",
    "Network options": "Opsi jaringan",
    "System information": "Informasi sistem",
-   "Find branch": "Cari cabang"
+   "Find branch": "Cari cabang",
+   "Save logs": "Simpan log",
+   "Saving": "Menyimpan",
+   "Logs saved": "Log tersimpan"
   }
  },
  {
@@ -3512,7 +3551,10 @@ module.exports = [
    "Cannot connect to GitHub": "Impossibile connettersi a GitHub",
    "Network options": "Opzioni di rete",
    "System information": "Informazioni di sistema",
-   "Find branch": "Cerca ramo"
+   "Find branch": "Cerca ramo",
+   "Save logs": "Salva log",
+   "Saving": "Salvataggio",
+   "Logs saved": "Log salvati"
   }
  },
  {
@@ -3763,7 +3805,10 @@ module.exports = [
    "Cannot connect to GitHub": "GitHubに接続できません",
    "Network options": "ネットワーク設定",
    "System information": "システム情報",
-   "Find branch": "ブランチをさがす"
+   "Find branch": "ブランチをさがす",
+   "Save logs": "ログを保存",
+   "Saving": "保存中",
+   "Logs saved": "ログを保存しました"
   }
  },
  {
@@ -4014,7 +4059,10 @@ module.exports = [
    "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다",
    "Network options": "네트워크 설정",
    "System information": "헤드 유닛 정보",
-   "Find branch": "브랜치 찾기"
+   "Find branch": "브랜치 찾기",
+   "Save logs": "로그 저장",
+   "Saving": "저장 중",
+   "Logs saved": "로그 저장됨"
   }
  },
  {
@@ -4265,7 +4313,10 @@ module.exports = [
    "Cannot connect to GitHub": "Kan ikke koble til GitHub",
    "Network options": "Nettverksvalg",
    "System information": "Systeminformasjon",
-   "Find branch": "Finn gren"
+   "Find branch": "Finn gren",
+   "Save logs": "Lagre logger",
+   "Saving": "Lagrer",
+   "Logs saved": "Logger lagret"
   }
  },
  {
@@ -4518,7 +4569,10 @@ module.exports = [
    "Cannot connect to GitHub": "Geen verbinding met GitHub",
    "Network options": "Netwerkopties",
    "System information": "Systeeminformatie",
-   "Find branch": "Branch zoeken"
+   "Find branch": "Branch zoeken",
+   "Save logs": "Logboeken opslaan",
+   "Saving": "Wordt opgeslagen",
+   "Logs saved": "Logboeken opgeslagen"
   }
  },
  {
@@ -4769,7 +4823,10 @@ module.exports = [
    "Cannot connect to GitHub": "Nie można połączyć się z GitHub",
    "Network options": "Opcje sieci",
    "System information": "Informacje o systemie",
-   "Find branch": "Znajdź gałąź"
+   "Find branch": "Znajdź gałąź",
+   "Save logs": "Zapisz dzienniki",
+   "Saving": "Zapisywanie",
+   "Logs saved": "Dzienniki zapisane"
   }
  },
  {
@@ -5020,7 +5077,10 @@ module.exports = [
    "Cannot connect to GitHub": "Não foi possível conectar ao GitHub",
    "Network options": "Opções de rede",
    "System information": "Informações do sistema",
-   "Find branch": "Buscar branch"
+   "Find branch": "Buscar branch",
+   "Save logs": "Salvar registros",
+   "Saving": "Salvando",
+   "Logs saved": "Registros salvos"
   }
  },
  {
@@ -5271,7 +5331,10 @@ module.exports = [
    "Cannot connect to GitHub": "Não é possível ligar ao GitHub",
    "Network options": "Opções de rede",
    "System information": "Informações do sistema",
-   "Find branch": "Procurar ramo"
+   "Find branch": "Procurar ramo",
+   "Save logs": "Guardar registos",
+   "Saving": "A guardar",
+   "Logs saved": "Registos guardados"
   }
  },
  {
@@ -5522,7 +5585,10 @@ module.exports = [
    "Cannot connect to GitHub": "Conectarea la GitHub a eșuat",
    "Network options": "Opțiuni de rețea",
    "System information": "Informații sistem",
-   "Find branch": "Caută ramură"
+   "Find branch": "Caută ramură",
+   "Save logs": "Salvează jurnalele",
+   "Saving": "Se salvează",
+   "Logs saved": "Jurnale salvate"
   }
  },
  {
@@ -5773,7 +5839,10 @@ module.exports = [
    "Cannot connect to GitHub": "Не удалось подключиться к GitHub",
    "Network options": "Параметры сети",
    "System information": "О системе",
-   "Find branch": "Найти ветку"
+   "Find branch": "Найти ветку",
+   "Save logs": "Сохранить журналы",
+   "Saving": "Сохранение",
+   "Logs saved": "Журналы сохранены"
   }
  },
  {
@@ -6024,7 +6093,10 @@ module.exports = [
    "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub",
    "Network options": "Možnosti siete",
    "System information": "Informácie o systéme",
-   "Find branch": "Nájsť vetvu"
+   "Find branch": "Nájsť vetvu",
+   "Save logs": "Uložiť záznamy",
+   "Saving": "Ukladá sa",
+   "Logs saved": "Záznamy uložené"
   }
  },
  {
@@ -6275,7 +6347,10 @@ module.exports = [
    "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča",
    "Network options": "Omrežne možnosti",
    "System information": "Podatki o sistemu",
-   "Find branch": "Poišči vejo"
+   "Find branch": "Poišči vejo",
+   "Save logs": "Shrani dnevnike",
+   "Saving": "Shranjevanje",
+   "Logs saved": "Dnevniki shranjeni"
   }
  },
  {
@@ -6526,7 +6601,10 @@ module.exports = [
    "Cannot connect to GitHub": "Kan inte ansluta till GitHub",
    "Network options": "Nätverksalternativ",
    "System information": "Systeminformation",
-   "Find branch": "Sök gren"
+   "Find branch": "Sök gren",
+   "Save logs": "Spara loggar",
+   "Saving": "Sparar",
+   "Logs saved": "Loggar sparade"
   }
  },
  {
@@ -6777,7 +6855,10 @@ module.exports = [
    "Cannot connect to GitHub": "ไม่สามารถเชื่อมต่อกับ GitHub ได้",
    "Network options": "ตัวเลือกเครือข่าย",
    "System information": "ข้อมูลระบบ",
-   "Find branch": "ค้นหาสาขา"
+   "Find branch": "ค้นหาสาขา",
+   "Save logs": "บันทึกล็อก",
+   "Saving": "กำลังบันทึก",
+   "Logs saved": "บันทึกล็อกแล้ว"
   }
  },
  {
@@ -7028,7 +7109,10 @@ module.exports = [
    "Cannot connect to GitHub": "GitHub bağlantısı kurulamadı",
    "Network options": "Ağ seçenekleri",
    "System information": "Sistem bilgileri",
-   "Find branch": "Dal bul"
+   "Find branch": "Dal bul",
+   "Save logs": "Günlükleri kaydet",
+   "Saving": "Kaydediliyor",
+   "Logs saved": "Günlükler kaydedildi"
   }
  },
  {
@@ -7279,7 +7363,10 @@ module.exports = [
    "Cannot connect to GitHub": "Не вдалося підключитися до GitHub",
    "Network options": "Параметри мережі",
    "System information": "Про систему",
-   "Find branch": "Знайти гілку"
+   "Find branch": "Знайти гілку",
+   "Save logs": "Зберегти журнали",
+   "Saving": "Збереження",
+   "Logs saved": "Журнали збережено"
   }
  },
  {
@@ -7530,7 +7617,10 @@ module.exports = [
    "Cannot connect to GitHub": "Không thể kết nối với GitHub",
    "Network options": "Tùy chọn mạng",
    "System information": "Thông tin hệ thống",
-   "Find branch": "Tìm nhánh"
+   "Find branch": "Tìm nhánh",
+   "Save logs": "Lưu nhật ký",
+   "Saving": "Đang lưu",
+   "Logs saved": "Đã lưu nhật ký"
   }
  },
  {
@@ -7783,7 +7873,10 @@ module.exports = [
    "Cannot connect to GitHub": "无法连接到GitHub",
    "Network options": "网络选项",
    "System information": "主机信息",
-   "Find branch": "查找分支"
+   "Find branch": "查找分支",
+   "Save logs": "保存记录",
+   "Saving": "正在保存",
+   "Logs saved": "记录已保存"
   }
  },
  {
@@ -8036,7 +8129,10 @@ module.exports = [
    "Cannot connect to GitHub": "無法連線至GitHub",
    "Network options": "網路選項",
    "System information": "主機資訊",
-   "Find branch": "查找分支"
+   "Find branch": "查找分支",
+   "Save logs": "儲存 Log",
+   "Saving": "正在儲存",
+   "Logs saved": "Log 已儲存"
   }
  }
 ];

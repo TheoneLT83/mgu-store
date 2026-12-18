@@ -2774,7 +2774,7 @@ const SCREENS = {
     const X = 480, R = 2840, TOP = 268, B = 830, GAP = 24, body = B - TOP;
     const leftW = Math.round((R - X) * 0.54), rx = X + leftW + GAP, rw = R - rx;
     const heroH = Math.round((body - 2 * GAP) * 0.43), shortH = Math.round((body - 2 * GAP) * 0.3), halfW = (leftW - GAP) / 2;
-    const rowH = Math.floor((body - 4 * GAP) / 5);
+    const rowH = Math.floor((body - 5 * GAP) / 6);
     set.components = [nav, title, Object.assign({}, note, { w: 1000 }),
         gpu('look', 'tabs', 1640, 140, 600, 92, { items: 'iDrive 7,iDrive 8', sel: 0, style: 'joined', size: 32 }),
         gpu('checkNow', 'vbutton', 2280, 140, 560, 92, { text: 'Check now', vicon: 'refresh', style: 'tinted', color: '#3d9bff', size: 34 },
@@ -2788,7 +2788,8 @@ const SCREENS = {
         card('storage', rx, TOP + (rowH + GAP), rw, rowH),
         card('auto', rx, TOP + 2 * (rowH + GAP), rw, rowH),
         card('system', rx, TOP + 3 * (rowH + GAP), rw, rowH),
-        gpu('restart', 'vbutton', rx, TOP + 4 * (rowH + GAP), rw, rowH, { text: 'Restart head unit', vicon: 'power', style: 'outline', size: 38 },
+        card('logs', rx, TOP + 4 * (rowH + GAP), rw, rowH),
+        gpu('restart', 'vbutton', rx, TOP + 5 * (rowH + GAP), rw, rowH, { text: 'Restart head unit', vicon: 'power', style: 'outline', size: 38 },
             'event:restart')];
     // Back (the iDrive 7 look's page; the tab has none) as other pages have it
     const backEl = by('accounts').components.find((c) => c.name === 'back');

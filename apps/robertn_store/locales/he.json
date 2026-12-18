@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "לא ניתן להתחבר אל GitHub",
     "Network options": "אפשרויות רשת",
     "System information": "מידע מערכת",
-    "Find branch": "חיפוש ענף"
+    "Find branch": "חיפוש ענף",
+    "Save logs": "שמירת יומנים",
+    "Saving": "שומר",
+    "Logs saved": "היומנים נשמרו"
   }
 }

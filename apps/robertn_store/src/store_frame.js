@@ -218,8 +218,8 @@ function spreadSettings(components) {
         });
     } else if (network.opts.hidden) pair.forEach((c) => { c.h = bottom - c.y; });
     if (pair.length === 1) Object.assign(pair[0], { x: wifi.x, w: wifi.w });
-    const column = ['usb', 'storage', 'auto', 'system', 'restart'].map(get);
-    const gap = column[1].y - usb.y - usb.h, top = usb.y, end = column[4].y + column[4].h;
+    const column = ['usb', 'storage', 'auto', 'system', 'logs', 'restart'].map(get);
+    const gap = column[1].y - usb.y - usb.h, top = usb.y, end = column[5].y + column[5].h;
     const rows = column.filter((c) => !c.opts.hidden);
     const step = (end - top + gap) / rows.length;
     rows.forEach((c, i) => { c.y = Math.round(top + i * step); c.h = Math.round(step - gap); });

@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Yhteys GitHubiin ei onnistu",
     "Network options": "Verkkoasetukset",
     "System information": "Järjestelmätiedot",
-    "Find branch": "Etsi haara"
+    "Find branch": "Etsi haara",
+    "Save logs": "Tallenna lokit",
+    "Saving": "Tallennetaan",
+    "Logs saved": "Lokit tallennettu"
   }
 }

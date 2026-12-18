@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Nedá sa pripojiť k službe GitHub",
     "Network options": "Možnosti siete",
     "System information": "Informácie o systéme",
-    "Find branch": "Nájsť vetvu"
+    "Find branch": "Nájsť vetvu",
+    "Save logs": "Uložiť záznamy",
+    "Saving": "Ukladá sa",
+    "Logs saved": "Záznamy uložené"
   }
 }

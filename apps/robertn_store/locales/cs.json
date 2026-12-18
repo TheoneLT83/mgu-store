@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Nelze se připojit ke GitHubu",
     "Network options": "Možnosti sítě",
     "System information": "Informace o systému",
-    "Find branch": "Najít větev"
+    "Find branch": "Najít větev",
+    "Save logs": "Uložit protokoly",
+    "Saving": "Ukládání",
+    "Logs saved": "Protokoly uloženy"
   }
 }

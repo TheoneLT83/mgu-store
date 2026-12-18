@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Kan ikke koble til GitHub",
     "Network options": "Nettverksvalg",
     "System information": "Systeminformasjon",
-    "Find branch": "Finn gren"
+    "Find branch": "Finn gren",
+    "Save logs": "Lagre logger",
+    "Saving": "Lagrer",
+    "Logs saved": "Logger lagret"
   }
 }

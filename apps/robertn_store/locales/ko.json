@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "GitHub에 연결할 수 없습니다",
     "Network options": "네트워크 설정",
     "System information": "헤드 유닛 정보",
-    "Find branch": "브랜치 찾기"
+    "Find branch": "브랜치 찾기",
+    "Save logs": "로그 저장",
+    "Saving": "저장 중",
+    "Logs saved": "로그 저장됨"
   }
 }

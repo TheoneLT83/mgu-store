@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Αδυναμία σύνδεσης στο GitHub",
     "Network options": "Επιλογές δικτύου",
     "System information": "Πληροφορίες συστήματος",
-    "Find branch": "Εύρεση κλάδου"
+    "Find branch": "Εύρεση κλάδου",
+    "Save logs": "Αποθήκευση καταγραφών",
+    "Saving": "Αποθηκεύεται",
+    "Logs saved": "Οι καταγραφές αποθηκεύτηκαν"
   }
 }

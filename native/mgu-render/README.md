@@ -21,11 +21,12 @@ either on the app's own layer over the HMI or inside the app's own HMI page.
 - **Two placements**, chosen by the app:
   - `layer`: the app's own Winston surface on its own ivi layer, over the HMI
     (the originals' placement; every legacy app).
-  - `embed`: inside the app's HMI page, on the page template
-    `LT_State_A4A_WelcomeApp`, through the HMI's own compositor (`wayland-1`):
-    the HMI's title bar, popups, camera, BACK and HOME behave as on any stock
-    page (display-bridge's placement). While the HMI changes the app's page,
-    the app's frames show on a layer over the page's box ("Page changes").
+  - `embed`: inside the app's HMI page, on a page template mgu-render adds to
+    the HMI, through the HMI's own compositor (`wayland-1`): the HMI's title
+    bar, popups, camera, BACK and HOME behave as on any stock page
+    (display-bridge's placement). The app's page picks the layout: the regular
+    page box, or the whole width under the title bar, on the full-screen page
+    from row 76 if it asks ("Embed layouts").
 - **Only the app in front shows**: a foreground gate reads the HMI's
   `RemoteHmiApplication` (iDrive 8: `RemoteHmiApplication2`) stack and the
   kernel's peer uid of each connection.
@@ -133,80 +134,22 @@ tool restarts a changed socket whose service is stopped), else at the next
 head-unit start; meanwhile apps reach it through the community socket, which
 the client tries next.
 
-## The HMI and the page template
+## The HMI and the page templates
 
-The template goes into HmiMain3D's widgets before the HMI starts, at every
-boot. An HMI build that failed with it would restart the head unit at every
-start (recmgr and crashhandler restart the head unit for any failure of
-`hmi.service` or HmiMain3D), so `mgu-render-hmi.sh` counts the boots that
-mount it and stops mounting it after two that ended in an HMI failure.
-
-**Which template.** The count is kept for one key: the template's stamp
-(HmiMain3D, the generator, `embed_surface_id`) and the MD5 of its `.pbw`
-files. Another key (a firmware update, another generator or
-`embed_surface_id`, a template that comes out different) starts the count
-again at 0 and mounts it, as does a new install after a removal, which takes
-`/var/opt/mgu-render` with it. An mgu-render update that leaves the template
-as it was keeps the count.
-
-**Healthy.** After mounting, `mgu-render-hmi.sh --confirm` waits in
-`mgu-render-hmi.service` (in the background; the unit is already started)
-for `hmi.service` to be active, notes its main PID and
-`ExecMainStartTimestampMonotonic`, and 120 s later checks that the same run
-is still active, that its main PID is HmiMain3D and that the template is
-still in place. The boot is then confirmed healthy and the count goes to 0.
-`hmi.service` has no `Restart=`, and a failure of it restarts the head unit,
-so the same main PID and start time 120 s apart is one unbroken HMI run
-with the template. It asks systemd every 5 s until the HMI is active, for
-up to 600 s, then once more 120 s later.
-
-**Failed.** A boot that mounted the template counts one failure only when
-it was not confirmed healthy, was not stopped by systemd, and a restart
-record names the HMI: recmgr's `/var/opt/public/sin/recmgr/restartInfo.xml`
-with `<ServiceName value="hmi.service"/>` (recmgr writes it before it asks
-for the restart, for any failure of `hmi.service`: a crash, a watchdog
-timeout, a start timeout) or crashhandler's
-`/var/opt/public/sin/crashhandler/restartInfo.xml` naming `HmiMain3D`. Only
-a record written in that boot after the mount counts: one that was not there
-at the mount or whose modification time, size or inode changed since
-(`seen` in `hmi-boot`), whatever the clock did. crashhandler names the
-process as dlt-cdh, the kernel's core handler, gives it: the file name of
-`/proc/<pid>/exe`. The boot's evidence is read:
-
-- at its end, by the drop-in of `var-opt-ro.service` (`--shutdown`), which
-  the NodeStateManager runs at every shutdown of the head unit (a
-  switch-off, a restart asked for, a restart recmgr or crashhandler asked
-  for) before `/var/opt` goes read-only: `hmi-shutdown` holds `<boot>
-  hmi|other|none`;
-- without such a line for that boot, at the next boot (before the HMI
-  starts, and before recmgr and crashhandler delete their records, some
-  10 s into the boot), from the records on disk.
-
-| How the boot ended | Counted |
-|---|---|
-| the HMI ran 120 s unbroken with the template (confirmed) | the count goes to 0 |
-| a switch-off or suspend, a restart from BMW's menu, the Store or an update (the NodeStateManager's restart: no restart record) | no |
-| `systemctl reboot` or `poweroff` (`--stop`, the unit's `ExecStop`, which `Conflicts=shutdown.target` runs at every systemd shutdown, marks the boot; `hmi.service`'s stop signal, SIGABRT, may leave a core) | no |
-| a power cut (no shutdown record, no new restart record) | no |
-| an HMI that starts slowly, then any of the above | no |
-| a restart for another program (the record names it) | no |
-| a record already there at the mount, left by an earlier boot | no |
-| a restart record naming the HMI, written after the mount | 1 |
-
-At two failures with no confirmed boot between them, the template is marked
-failed (`state=failed`) and not mounted: the HMI starts with its stock
-widgets, the marker is not written, and apps that ask for the embed
-placement get their layer, as with no template. `status.json` gets `"hmi":
-"failed"` and the `problem` `In-page drawing unavailable: the HMI failed
-with the page template`, which the Store shows on the Renderer's page, until
-the key changes. A template marked failed is never mounted, whatever else
-fails. A count that cannot be read (a missing or corrupt `hmi-boot`, no boot
-id) mounts the template, as does any other error in the count.
-
-`hmi-boot` is `template=<key>`, `fails=<n>`, `boot=<id>` (a random id kept
-in `/run/mgu-render/boot`, which every boot starts without), `at=<s>`,
-`seen=<recmgr's record's mtime.size.inode or -> <crashhandler's>` and
-`state=mounted|confirmed|clean|failed`.
+The templates are made at install from the unit's HmiMain3D, one for each
+embed layout: the page layout's always, each wide one only when HmiMain3D has
+what it needs and no stock widget file in the HMI's widget folders defines
+its name (the journal says why one is left out). They go into HmiMain3D's
+widgets before the HMI starts, at every boot, the wide ones only with the page
+layout's. After two boots in a row that mounted `wide-noback-tall`'s and ended
+in an HMI failure, it is left out from then on. After two such boots with the
+other wide ones, or at once when there are none, the page layout's is mounted
+alone. After two such boots with the page layout's alone, it is no longer
+mounted: the HMI starts with its stock widgets, apps that ask for the embed
+placement get their layer, and `status.json` gets `"hmi": "failed"` with the
+`problem` `In-page drawing unavailable: the HMI failed with the page template`.
+A firmware update, or a template that comes out different, starts the count
+again.
 
 ## Embed buffers
 
@@ -216,10 +159,14 @@ An embed app's frames reach the HMI's compositor one of two ways, decided when m
   dmabufs from GBM (`/dev/dri/renderD128`, else `card0`), each the texture of an FBO, given to the compositor with
   `wl_drm`'s `create_prime_buffer`. A frame's GL commands are flushed (`glFlush`) before it is committed; the GPU driver's implicit sync orders the compositor's reads after them (`embed_finish = 1`: it waits for the GPU, `glFinish`). Needs `wl_drm` v2 with
   PRIME and XRGB8888 on the compositor and dmabuf import (`EGL_EXT_image_dma_buf_import`) in mgu-render's own EGL.
-- **readback**: drawn into an offscreen FBO and read into the compositor's shared memory (`wl_shm`), through a pixel
-  buffer when the context is GLES 3. Used when anything zero-copy needs is missing, with `embed_zero_copy = 0`, and
-  once the compositor refused the GPU buffers (a protocol error on `wl_drm`) or they could not be made: from then on
-  until mgu-render restarts, reconnecting at once after a refusal.
+- **readback**: drawn into an offscreen FBO and read into the compositor's shared memory (`wl_shm`). Used when
+  anything zero-copy needs is missing, with `embed_zero_copy = 0`, and on a surface the compositor refused the GPU
+  buffers for (or at a size they could not be made at), until mgu-render restarts.
+
+mgu-render holds the buffers of one layout's size at a time. Switching to a layout of another size destroys the
+surface, and once the HMI's compositor has let go of it, frees that size's buffers (their `wl_buffer`s first, then
+the GPU memory or shared memory and the readback target) and makes a new surface over buffers of the new size.
+They stay while the layout's surface comes and goes with its page, and while no in-page app is shown.
 
 Both draw top-down and give the same bytes (`test/test_embed.c`). display-bridge's apps' pixels go into whichever
 kind is in use (with zero-copy, uploaded at the app's own size and scaled into the GPU buffer by GL): the HMI's compositor shows a GPU buffer
@@ -421,7 +368,7 @@ gpu.on('ready', (screen, info) => {
 });
 gpu.fps(30);                                        // optional: at most 30 frames a second
 gpu.on('tick', () => gpu.frame(recorder));          // kit Recorder, or gpu.frameWords(ops)
-gpu.on('state', (s) => { /* { mode, onScreen, front } */ });
+gpu.on('state', (s) => { /* { mode, onScreen, front, layout } */ });
 gpu.on('touch', (phase, x, y) => { /* in claimed areas: gpu.claim([...]) */ });
 // gpu.fingers(true): every finger instead, as gpu.on('finger', (phase, id, x, y) => ...) (info.fingers);
 //   phase 'cancel': the finger is gone without a lift seen, drop it (not a tap)
@@ -435,6 +382,52 @@ A page for embed mode names the template as its state's widget:
     <layoutGroup id="100" name="Titlebar"><component id="10" type="title"/></layoutGroup>
 </container>
 ```
+
+### Embed layouts
+
+On iDrive 7 an app's page can have the whole width under the HMI's title bar
+instead of the regular page box. The page's state names the layout's template
+as its widget, and the app asks for that layout (PROTOCOL.md, "Embed layouts"):
+
+| Layout | The state's `widget` | Box | The HMI's controls |
+|---|---|---|---|
+| `page` | `LT_State_A4A_WelcomeApp` | 104,88 1796×632 | its back column left of the box |
+| `wide` | `LT_State_A4A_StockExchange` | 0,88 1920×632 | its `<` arrow drawn over the app's left edge; touch there goes back while the app leaves it unclaimed |
+| `wide-noback` | `LT_State_A4A_NewsDetailsPlayer` | 0,88 1920×632 | none over the app, no touch back (BACK, HOME and the OPTION panel work) |
+| `wide-noback-tall` | `LT_State_A4A_WeatherOverviewPlayer` | 0,76 1920×644 | as `wide-noback`, with its tab under the Home icon over the app's top-left corner (x 0–95, y 76–85) |
+
+`LAYOUTS` in the client names each layout's widget. A page and its layout go
+together: in another layout's box the page stays black. A wide layout is
+offered only on an mgu-render that has it, on iDrive 7, once the head unit has
+restarted with its template; the app's page stays the one its RHMI names, so
+its fallback is layer mode, never another layout. The client never asks for a
+layout that is not offered, and shows nothing of the app until it picks a mode
+that is:
+
+```xml
+<container id="1" type="state" widget="LT_State_A4A_StockExchange">
+    <layoutGroup id="100" name="Titlebar"><component id="10" type="title"/></layoutGroup>
+</container>
+```
+
+```js
+const gpu = new RenderClient('my_app', log, { mode: 'embed', layout: 'wide' });
+gpu.on('ready', (screen, info) => {
+    if (!info) return;
+    const wide = info.layouts.indexOf('wide') >= 0;
+    gpu.mode(wide ? 'embed' : 'layer', 'wide');     // layer: the page stays the wide one
+    const box = wide ? info.boxes.wide : info.appArea;
+    gpu.place({ x: box.x, y: box.y, w: box.w, h: box.h, scale: 1, ox: 0, oy: 0 });
+    // touch: claim what the app takes; x < 104 of the wide box left unclaimed keeps the HMI's back
+    gpu.claim([wide ? { x: 104, y: 0, w: box.w - 104, h: box.h } : { x: 0, y: 0, w: box.w, h: box.h }]);
+    gpu.show(true);
+});
+gpu.on('state', (s) => { /* s.layout: 'wide' once granted */ });
+```
+
+What an app claims takes those touches from the HMI's controls under it. An
+app whose page names a wide layout declares the mgu-render version that has
+it in `requires`.
 
 Pixel apps: `gpu.pixmap(1, 320, 200, 'index8', 'nearest')`, `gpu.palette(1,
 rgb768)`, `gpu.pixels(1, rects, indices)` for what changed, and

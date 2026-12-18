@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.94
+
+robertnisipeanu/mgu-store's 0.9.61 (their numbering), in this Store's look:
+- Settings has a Save logs card. It keeps the Store's logs on the head unit, so they survive a restart; download them
+  later from the phone page's Logs. The card shows up with an updater that saves logs.
+
 ## 0.9.93
 
 - Settings is a page of cards. In the iDrive 7 look, the big card is Sources, which opens the sources on their own page

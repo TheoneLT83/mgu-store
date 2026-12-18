@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Povezava z GitHubom ni mogoča",
     "Network options": "Omrežne možnosti",
     "System information": "Podatki o sistemu",
-    "Find branch": "Poišči vejo"
+    "Find branch": "Poišči vejo",
+    "Save logs": "Shrani dnevnike",
+    "Saving": "Shranjevanje",
+    "Logs saved": "Dnevniki shranjeni"
   }
 }

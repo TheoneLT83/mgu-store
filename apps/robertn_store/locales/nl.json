@@ -247,6 +247,9 @@
     "Cannot connect to GitHub": "Geen verbinding met GitHub",
     "Network options": "Netwerkopties",
     "System information": "Systeeminformatie",
-    "Find branch": "Branch zoeken"
+    "Find branch": "Branch zoeken",
+    "Save logs": "Logboeken opslaan",
+    "Saving": "Wordt opgeslagen",
+    "Logs saved": "Logboeken opgeslagen"
   }
 }

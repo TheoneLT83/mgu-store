@@ -1,5 +1,11 @@
 # mgu-render changelog
 
+## 0.8.1
+
+robertnisipeanu/mgu-store's 0.7.0 and 0.8.0 (their numbering):
+- In-page apps can have the whole width of the screen under the title bar, with or without BMW's back arrow (`wide` and `wide-noback` layouts); every other app keeps its page as it is.
+- In-page apps can start 12 rows higher on the full-screen page, right under BMW's title bar (`wide-noback-tall` layout, 1920×644), with BMW's Home tab over the box's top-left corner.
+
 ## 0.6.42
 
 robertnisipeanu/mgu-store's 0.6.34 (their numbering):

@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Nem lehet csatlakozni a GitHubhoz",
     "Network options": "Hálózati beállítások",
     "System information": "Rendszerinformációk",
-    "Find branch": "Ág keresése"
+    "Find branch": "Ág keresése",
+    "Save logs": "Naplók mentése",
+    "Saving": "Mentés",
+    "Logs saved": "Naplók mentve"
   }
 }

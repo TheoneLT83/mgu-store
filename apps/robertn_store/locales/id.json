@@ -245,6 +245,9 @@
     "Cannot connect to GitHub": "Tidak dapat terhubung ke GitHub",
     "Network options": "Opsi jaringan",
     "System information": "Informasi sistem",
-    "Find branch": "Cari cabang"
+    "Find branch": "Cari cabang",
+    "Save logs": "Simpan log",
+    "Saving": "Menyimpan",
+    "Logs saved": "Log tersimpan"
   }
 }

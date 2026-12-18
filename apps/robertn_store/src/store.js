@@ -357,6 +357,7 @@ class Store extends OnlineApp {
         this._historyWant = null;       // the panel's card whose history is to be asked for (HISTORY_WAIT_MS)
         this._historyTimer = null;
         this._proxyNote = null;         // why the last proxy change was refused
+        this._logsNote = null;          // why the last Save logs was refused
         this._removeNote = null;        // the updater's refusal of the last Remove: { id, error, by }
         this._offer = null;             // the offer whose widget page is open: { source, id }
         this._codeId = null;            // the code the Remove licence code confirm step names (of _sourceId)
@@ -543,6 +544,9 @@ class Store extends OnlineApp {
                 this._render();
             } else if (forOp === 'proxy-set') {
                 this._proxyNote = String(msg);
+                this._render();
+            } else if (forOp === 'logs-save') {
+                this._logsNote = String(msg);
                 this._render();
             } else if (forOp === 'token-add' && this._tokenAdding) {
                 this._endTokenAdd({ kind: 'refused', error: String(msg) });
@@ -1052,7 +1056,7 @@ class Store extends OnlineApp {
             webText: web && web.enabled ? readFile(WEB_URL_FILE) : '', accountsNote: this._accountsNote,
             pick: this._pick && { repo: this._pick.repo, probe: this._pick.probe, tokenNote: !!this._pick.tokenNote, query: this._pick.query || '' },
             uplinkNote: this._uplinkNote && this._uplinkNote.text, dnsNote: this._dnsNote, proxyNote: this._proxyNote, removeNote: this._removeNote,
-            codeNote: this._codeNote, history: this._history, noNet: !!this._noNet, language: i18n.language(), unit: this._unit };
+            logsNote: this._logsNote, codeNote: this._codeNote, history: this._history, noNet: !!this._noNet, language: i18n.language(), unit: this._unit };
     }
 
     /* A press on the drawn screens (src/store_ui.js acts). */
@@ -1204,6 +1208,10 @@ class Store extends OnlineApp {
             break;
         }
         case 'proxy-edit': this._editProxy(); break;
+        case 'logs-save':
+            logger.info('save logs');
+            this._logsNote = this._privileged({ op: 'logs-save' }) ? null : readSecret() ? 'updater not running' : 'no updater secret';
+            break;
         default: break;
         }
         this._render();
