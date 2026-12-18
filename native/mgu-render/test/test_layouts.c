@@ -147,7 +147,7 @@ static int ready_is(uint32_t modes, uint32_t layouts, const int page[4], const i
     uint32_t l = 0;
     const uint32_t *x = got(X_READY, 0, &l);
     if (!x || l != 27 * 4 || x[0] != 1 || x[1] != modes || x[13] != (layouts & 7) || x[22] != layouts ||
-        (x[2] & ~0x3ffu) || x[11] != GFX_PIXMAP_SIDE)
+        (x[2] & ~0x7ffu) || x[11] != GFX_PIXMAP_SIDE)
         return 0;
     for (int k = 0; k < 4; k++)
         if ((int)x[3 + k] != page[k] || (int)x[14 + k] != wide[k] || (int)x[18 + k] != noback[k] ||

@@ -109,7 +109,7 @@ field() { sed -n "s/^\"$1\": //p" "$STATUS" 2>/dev/null | sed 's/,$//; s/^"//; s
 built() { [ "$(cat "$OUT/stamp" 2>/dev/null)" = "$stamp" ] && [ -s "$OUT/$PAGE_PBW" ]; }
 readable() { chmod 0755 "$OUT" && chmod 0644 "$OUT"/*.pbw "$OUT/stamp" && { [ ! -e "$OUT/layouts" ] || chmod 0644 "$OUT/layouts"; }; }
 # the HMI's widget directories (bmw/widget, bmw/<variant>/widget, common/widget), ':' between them
-widget_dirs() { find "$HMIDATA" -maxdepth 3 -type d -name widget 2>/dev/null | tr '\n' ':'; }
+widget_dirs() { find "$HMIDATA" -maxdepth 3 -type d -name widget 2>/dev/null | sort | tr '\n' ':'; }
 
 # ---- the boot count ----
 
