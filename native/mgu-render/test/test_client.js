@@ -49,7 +49,7 @@ ok('the layouts and the widget each one\'s page names', () => assert.deepStrictE
 
 ok('X_READY: the layouts offered and their boxes', () => {
     const c = client();
-    connect(c, ready(8 | 512, 7));
+    connect(c, ready(8 | 1024, 7));
     assert.deepStrictEqual(c.info.modes, ['layer', 'embed']);
     assert.deepStrictEqual(c.info.layouts, ['page', 'wide', 'wide-noback']);
     assert.deepStrictEqual(c.info.boxes, { page: { x: 104, y: 88, w: 1796, h: 632 },
@@ -251,11 +251,11 @@ ok('X_STATE: the mode and the layout; an older renderer\'s 3 words: embed is the
 
 if (process.env.MGU_PUBLISHED_CLIENT) {
     const Old = require(process.env.MGU_PUBLISHED_CLIENT).RenderClient;
-    ok('the published client against this renderer: modes, boxes and caps as before (packed is 512)', () => {
+    ok('the published client against this renderer: modes, boxes and caps as before (packed is 1024)', () => {
         const c = new Old('store', { warn() {}, info() {}, error() {} }, { mode: 'embed' });
         c.out = [];
         c._write = (b) => { c.out.push(b); return true; };
-        c._event(X_READY, ready(8 | 32 | 512, 15));
+        c._event(X_READY, ready(8 | 32 | 1024, 15));
         c._event(E_READY, E_READY_MSG);
         assert.deepStrictEqual(c.info.modes, ['layer', 'embed']);
         assert.deepStrictEqual(c.info.embedBox, { x: 104, y: 88, w: 1796, h: 632 });
