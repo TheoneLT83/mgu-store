@@ -1,5 +1,10 @@
 # mgu-render changelog
 
+## 0.8.2
+
+robertnisipeanu/mgu-store's 0.8.1 (their numbering):
+- On smaller iDrive 7 displays, the Store and other rendered apps fit BMW's page and touch follows the picture.
+
 ## 0.8.1
 
 robertnisipeanu/mgu-store's 0.7.0 and 0.8.0 (their numbering):

@@ -17,8 +17,9 @@ const { gridView, listView } = require('./am_store_widgets.js');
  * status line), pick (the GitHub repo being added: { repo, probe (the
  * updater's answer, null while it looks), tokenNote (Add token's status
  * belongs on its page) }, or null), uplinkNote (the uplink's refusal of the
- * last Wi-Fi or preferred-connection request), removeNote (the updater's
- * refusal of the last Remove: { id, error, by }, on that component's page), logsNote (the refusal of
+ * last Wi-Fi or preferred-connection request), actionNote (why the last Remove or Undo update failed:
+ * { id, op, error, by }, on that component's page), restartNote (why the last Restart head unit was not
+ * sent or was refused), logsNote (the refusal of
  * the last Save logs), held (the Installed lists'
  * rows to keep in this order: { apps, services } ids, and restart: whether
  * its Restart now shows; or null) }.
@@ -62,7 +63,7 @@ const { gridView, listView } = require('./am_store_widgets.js');
  */
 const { PHASE, percent, rowAction, capacityWarning, statusLine, repositories, sourceLabel, sourceState, sourceActions, sourceChannel, sourceAccount,
     tokenLabel, tokenState, tokenSources, accountsState, loginStatus, loginCode, phoneState, phoneAddress, hmiNames,
-    notForUnit, removable, requiredAlone, undoable, setupable, pickOptions, probeStatus, removeRefusal, sourceNames, listed, startPending,
+    notForUnit, removable, requiredAlone, undoable, setupable, pickOptions, probeStatus, actionRefusal, sourceNames, listed, startPending,
     offersOf, offerFor, componentFor, codeLabel, codeState, sourcesState } = require('./store_view.js');
 
 const GREEN = '#35d07f';
@@ -172,7 +173,8 @@ function safeModeOff(m) {
 /* Why the last restart failed or was refused, beside Restart head unit. */
 function restartFailed(m) {
     const st = m.connected ? m.st : null;
-    return st && st.rebootError && !st.busy ? tr("Restart failed: {0}", st.rebootError) : null;
+    const why = (st && st.rebootError) || m.restartNote;
+    return why && !(st && st.busy) ? tr("Restart failed: {0}", why) : null;
 }
 
 /* The icon fields of a component: its picture (components[].icon, a file
@@ -368,7 +370,7 @@ function storeView(m, page) {
     const sourceFilter = choices.length > 1 ? button(tr("Sources"), { do: 'open', page: { name: 'repositories' } }, { count: selected.length }) : hidden;
     const sourceList = page && page.name === 'repositories' ? repositoryRows(choices, selected, page.start || 0) : null;
     // the status line: a storage warning (capacityWarning) in amber
-    const status = m.connected ? statusLine(st, true) : statusLine(null, false, m.secret);
+    const status = m.connected ? statusLine(st, true, true, m.restartNote) : statusLine(null, false, m.secret, m.restartNote);
     const statusColor = status && status === capacityWarning(st && st.capacity) ? AMBER : DIM;
     const checking = !!(m.connected && m.st && m.st.catalog && m.st.catalog.checking);
     const online = m.connected && m.st && m.st.online;
@@ -819,8 +821,8 @@ function appView(m, page) {
             notes.push(failed);
         }
     }
-    if (m.removeNote && m.removeNote.id === c.id && c.installed) {
-        notes.push(removeRefusal(m.removeNote, rawComps(m)));
+    if (m.actionNote && m.actionNote.id === c.id && c.installed) {
+        notes.push(actionRefusal(m.actionNote, rawComps(m)));
     }
     // in full, each its own line, wrapped
     v.notes = { text: notes.map(String).join('\n') };

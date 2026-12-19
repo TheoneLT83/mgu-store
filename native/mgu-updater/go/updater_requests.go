@@ -811,7 +811,7 @@ func (u *updater) setWeb(enabled bool) any {
 	u.webEnabled = enabled
 	u.save(filepath.Join(u.conf["state_dir"], "web.json"), fmt.Sprintf(`{"enabled":%v}`, enabled), true)
 	u.web.apply(enabled)
-	u.syncWebURL(false)
+	u.syncWebURL()
 	u.changed()
 	return nil
 }

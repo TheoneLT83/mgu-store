@@ -275,8 +275,10 @@ eq([text(f, 'problem'), text(f, 'notes')], ['In-page drawing unavailable: no ide
 f = screen('app-remove-refused');
 eq([text(f, 'notes'), own(f)], ['Needed by Vehicle control', ['Undo update', 'Remove', 'Back']], 'a Remove refused for a dependent');
 eq(text(screen('app-remove-refused', { stack: [{ name: 'main' }, { name: 'app', id: 'gauges' }] }), 'notes'), '', 'another component\'s page');
-eq(text(screen('app-remove-refused', { removeNote: { id: 'mgu-uplink', error: 'the head unit is restarting', by: null } }), 'notes'),
-    'the head unit is restarting', 'another refusal as the updater says it');
+eq(text(screen('app-remove-refused', { actionNote: { id: 'mgu-uplink', op: 'uninstall', error: 'the head unit is restarting', by: null } }), 'notes'),
+    'Remove failed: the head unit is restarting', 'another refusal, with the updater\'s reason');
+eq(text(screen('app-remove-refused', { actionNote: { id: 'mgu-uplink', op: 'rollback', error: 'no updater secret', by: null } }), 'notes'),
+    'Undo update failed: no updater secret', 'an Undo update not sent, and why');
 f = screen('app-downloading');
 eq(own(f), ['Back'], 'nothing to press while it downloads');
 eq([f.values.progress.label, f.values.progress.right, f.values.icon.progress], ['Downloading', '42 %', 0.42]);
@@ -566,6 +568,7 @@ eq(screen('settings', {}, { components: idle.components }).labels.indexOf('Resta
 });
 const refused = Object.assign({}, idle, { rebootError: 'too soon after start-up, possible in 3 min' });
 eq(text(screen('settings', {}, refused), 'note'), 'Restart failed: too soon after start-up, possible in 3 min', 'a refused restart beside Restart head unit');
+eq(text(screen('settings', { restartNote: 'forbidden' }, idle), 'note'), 'Restart failed: forbidden', 'a restart not sent or refused, beside it too');
 
 // Installed: the online state as on Store, after the title and before the counts, in every box and look
 const main = [{ name: 'main' }];

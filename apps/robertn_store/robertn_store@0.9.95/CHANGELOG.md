@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.95
+
+robertnisipeanu/mgu-store's 0.9.62 (their numbering):
+- Restart head unit, Remove and Undo update say why when they fail, instead of closing with nothing done.
+
 ## 0.9.94
 
 robertnisipeanu/mgu-store's 0.9.61 (their numbering), in this Store's look:
