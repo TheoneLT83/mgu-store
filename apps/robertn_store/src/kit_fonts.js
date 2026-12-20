@@ -18,9 +18,10 @@
  *  - "chinese", "chinese-tc", "japanese", "korean": Noto Sans SC, TC, JP
  *    and KR (SIL OFL 1.1, src/LICENSE-NotoSans*.txt), every family alike
  *    (tools/bake_cjk.py).
- * They are the package's fonts/<name>.json, outside the app's bundle.
- * Each is loaded when first used, and let go when another language is in
- * use.
+ * They are the Store fonts tool's fonts/<name>.json (src/i18n.js
+ * languageFonts: mgu-store-fonts on the data partition), outside the app's
+ * bundle. Each is loaded when first used, and let go when another language
+ * is in use. Without that tool the drawn screens are in English (i18n.js).
  *
  * Text that neither the look's font nor the language's draws whole (a
  * Slovak network's name while the display is in English or Russian) is
@@ -43,7 +44,7 @@ const OWN = ['latin', 'greek', 'cyrillic', 'vietnamese', 'chinese', 'chinese-tc'
 const PLAIN = { 0x2018: 0x27, 0x2019: 0x27, 0x201c: 0x22, 0x201d: 0x22, 0xa0: 0x20 };
 const families = Object.create(null);   // look faces, by look-face key
 let owned = null;                       // the language font in use: its name and atlases ({ all } or by face)
-const OTHER = ['latin', 'cyrillic', 'greek', 'vietnamese'];
+const OTHER = i18n.languageFonts ? ['latin', 'cyrillic', 'greek', 'vietnamese'] : [];
 let others = Object.create(null);       // the OTHER fonts in use: name -> atlases ({ all } or by face)
 let othersLang = null;                  // the display language's font (i18n.font()) they are in use with
 const letters = Object.create(null);    // an OTHER font's name -> its characters (a Set)
@@ -75,14 +76,10 @@ function family(name) {
     return families[key];
 }
 
-/* The package's fonts folder: beside javascript/ in the installed app, in
- * the staged tree mgu-app.json names in this repository. */
+/* The language fonts' folder: the Store fonts tool's, resolved once per font so an update of the tool
+ * cannot mix one version's glyph metadata with another's (i18n.js languageFonts). */
 function fontDir() {
-    const up = path.join(__dirname, '..');
-    if (fs.existsSync(path.join(up, 'fonts'))) {
-        return path.join(up, 'fonts');
-    }
-    return path.join(up, JSON.parse(fs.readFileSync(path.join(up, 'mgu-app.json'), 'utf8')).tree, 'fonts');
+    return fs.realpathSync(i18n.languageFonts);
 }
 
 /* A language font's atlases (fonts/<name>.json): every face's, or "all"
@@ -116,7 +113,7 @@ function ownSizes(wanted, fam) {
         others = Object.create(null);
         othersLang = name;
     }
-    if (!wanted || OWN.indexOf(name) < 0) {
+    if (!wanted || !i18n.languageFonts || OWN.indexOf(name) < 0) {
         return null;
     }
     owned = owned || { name, faces: load(name) };

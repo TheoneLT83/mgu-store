@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 للتطبيقات التي تُبنى على الوحدة الرئيسية باستخدام Python"
+  },
+  "mgu-store-fonts": {
+    "title": "خطوط Store",
+    "description": "خطوط لكل لغات Store"
   }
 }

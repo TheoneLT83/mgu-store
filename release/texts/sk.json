@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 pre aplikácie, ktoré sa na hlavnej jednotke zostavujú pomocou Pythonu"
+  },
+  "mgu-store-fonts": {
+    "title": "Písma Store",
+    "description": "Písma pre všetky jazyky Store"
   }
 }

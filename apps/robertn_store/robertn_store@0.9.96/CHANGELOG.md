@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.96
+
+robertnisipeanu/mgu-store's 0.9.63 (their numbering), in this Store's look:
+- The language fonts install on their own, as Store fonts on the data partition, to save system space. Every language
+  still works offline; until they are installed the Store shows English.
+- Settings > Storage shows the Data and System partitions, each with its space left, used and reserved space and free
+  file slots. Low system space or file slots show a warning on the Store's status line.
+
 ## 0.9.95
 
 robertnisipeanu/mgu-store's 0.9.62 (their numbering):

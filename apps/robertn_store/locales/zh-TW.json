@@ -250,6 +250,8 @@
         "Find branch": "查找分支",
         "Save logs": "儲存 Log",
         "Saving": "正在儲存",
-        "Logs saved": "Log 已儲存"
+        "Logs saved": "Log 已儲存",
+        "System": "系統",
+        "Data": "資料"
     }
 }

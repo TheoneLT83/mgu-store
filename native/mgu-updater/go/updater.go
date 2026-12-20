@@ -482,6 +482,7 @@ func newUpdater(conf map[string]string) *updater {
 	if conf["sources"] != "" {
 		u.loadSources()
 		u.moveSources()
+		u.dropBlockedSources()
 		u.addDefaultSources()
 		was := u.tokens.convert(u.stored, u.log)
 		for id, tok := range was {

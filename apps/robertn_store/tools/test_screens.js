@@ -492,14 +492,19 @@ const lowRow = screen('settings-low', { stack: [{ name: 'main' }, { name: 'infor
 eq([lowRow.sub, lowRow.subColor, lowRow.act], ['Low storage', '#ffb020', { do: 'open', page: { name: 'storage' } }]);
 ok(screen('settings-low').values.storage.hidden, 'the iDrive 7 look: no Storage card');
 const diagnostics = screen('storage');
-eq(diagnostics.values.list.items.map((r) => [r.title, r.right]), [['Available', 'chip:700 MiB'], ['Used', 'chip:9.0 GiB'],
-    ['Reserved', 'chip:256 MiB'], ['Free file slots', 'chip:91302'], ['Free app IDs', 'chip:0 / 248'], ['Unregistered IDs', 'chip:220']]);
-eq(diagnostics.values.list.items.map((r) => r.chipColor), ['#ffb020', 'dim', 'dim', 'dim', '#ffb020', 'dim'], 'what is low in amber');
-eq(text(diagnostics, 'status'), 'Low storage');
-eq(screen('storage', { connected: false }).values.list.items[0].right, 'chip:–', 'no stale counts on disconnect');
+eq(diagnostics.values.list.items.map((r) => [r.title, r.right, r.sub]), [
+    ['Data  (/var/opt)', 'chip:5.0 GiB', 'Used 9.0 GiB · Reserved 256 MiB · Free file slots 91302'],
+    ['System  (/)', 'chip:9 MiB', 'Used 1.8 GiB · Reserved 64 MiB · Free file slots 124555'],
+    ['Free app IDs', 'chip:220 / 248', undefined], ['Unregistered IDs', 'chip:0', undefined]]);
+eq(diagnostics.values.list.items.map((r) => r.chipColor), ['dim', '#ffb020', 'dim', 'dim'], 'what is low in amber');
+eq(text(diagnostics, 'status'), 'System · Low storage');
+eq(screen('storage', {}, { capacity: { lowFiles: true } }).values.list.items[0].subColor, '#ffb020', 'few file slots: the line in amber');
+eq(screen('storage', { connected: false }).values.list.items.map((r) => r.right), ['chip:–', 'chip:–', 'chip:–', 'chip:–'],
+    'no stale counts on disconnect');
 eq(screen('storage', {}, { capacity: {} }).values.list.items[0].chipColor, 'dim', 'a failed reading carries no health signal');
 eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[0].right, 'chip:0 MiB');
-eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items[4].right, 'chip:–', 'missing ID counts are unknown');
+eq(screen('storage', {}, { capacity: { available: 0 } }).values.list.items.slice(1).map((r) => r.right), ['chip:–', 'chip:–', 'chip:–'],
+    'an updater without the system part, missing ID counts: unknown');
 ok(!screen('settings').labels.includes('Storage'), 'older updater without capacity information');
 
 // Settings: the look and Check now in the header; Sources (Wi-Fi in the iDrive 8 look), Accounts, Phone access, Network options; USB, System information; no

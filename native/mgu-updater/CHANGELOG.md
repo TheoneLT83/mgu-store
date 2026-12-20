@@ -1,5 +1,12 @@
 # Updater changelog
 
+## 0.8.92
+
+robertnisipeanu/mgu-store's 0.8.90 and 0.8.91 (their numbering):
+- Catalogs on `mgu-store.com` (and its subdomains) are blocked: adding one is refused, and one already added is removed when the updater starts. Apps installed from it stay installed.
+- The system log breaks down storage by app, tool, deployment snapshot, rollback copy and temporary package on the system and data partitions.
+- The Store can read system and data partition space and free file slots. The system log lists app package sizes, large files and directories, and recently changed files on the system partition.
+
 ## 0.8.90
 
 robertnisipeanu/mgu-store's 0.8.89 (their numbering):

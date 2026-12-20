@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 cho các ứng dụng được dựng trên hệ thống bằng Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Phông chữ Store",
+    "description": "Phông chữ cho mọi ngôn ngữ của Store"
   }
 }

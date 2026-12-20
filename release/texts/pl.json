@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 dla aplikacji budowanych na jednostce głównej w Pythonie"
+  },
+  "mgu-store-fonts": {
+    "title": "Czcionki Store",
+    "description": "Czcionki dla wszystkich języków Store"
   }
 }

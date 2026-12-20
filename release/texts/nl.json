@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 voor apps die op de headunit met Python worden gebouwd"
+  },
+  "mgu-store-fonts": {
+    "title": "Store-lettertypen",
+    "description": "Lettertypen voor alle talen van de Store"
   }
 }

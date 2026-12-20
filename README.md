@@ -219,6 +219,22 @@ downloads goes through it, and builds on the unit too. Turn it off to
 download directly again. The phone page has the same setting.
 
 
+### Low storage
+
+Open **Storage** (in the iDrive 7 look under **Settings → System
+information**, in the iDrive 8 look a card in **Settings**) to check both
+partitions. The running apps, their data and most tool files live on
+**Data** (`/var/opt`). **System** (`/`) holds the firmware and a compressed
+package for each app the Store installs. An update needs room for the
+incoming package while the existing one is still in place, plus 5 MiB free
+on System.
+
+If System is low, open **Logs → system** on the phone page. The `disks` and
+`system partition usage (/)` sections show the free space, app packages by
+size, large directories and large or recently changed files. If the second
+section is missing, update **mgu-updater** on **Installed** and open the
+log again. You can do this even with an older Store.
+
 ## Offline: USB stick
 
 A car without internet installs and updates from a USB stick. On the

@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 for apper som bygges på hovedenheten med Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Store-skrifttyper",
+    "description": "Skrifttyper for alle Stores språk"
   }
 }

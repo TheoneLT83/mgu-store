@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 untuk aplikasi yang dibangun di head unit dengan Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Font Store",
+    "description": "Font untuk setiap bahasa Store"
   }
 }

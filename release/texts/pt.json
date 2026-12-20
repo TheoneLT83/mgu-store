@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 para apps que são compiladas na unidade principal com Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Tipos de letra do Store",
+    "description": "Tipos de letra para todos os idiomas do Store"
   }
 }

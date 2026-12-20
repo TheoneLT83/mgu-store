@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 לאפליקציות שנבנות במערכת באמצעות Python"
+  },
+  "mgu-store-fonts": {
+    "title": "גופני Store",
+    "description": "גופנים לכל השפות של Store"
   }
 }

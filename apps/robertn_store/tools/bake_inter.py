@@ -12,7 +12,7 @@ and Vietnamese with while a locale with that "font" is in use
     cyrillic     Cyrillic, Ukrainian's Ґ
     vietnamese   Latin-1's letters and Vietnamese's
 
-into the staged tree's fonts/<font>.json, which the Store reads when the
+into mgu-store-fonts' fonts/<font>.json, which the Store reads when the
 language is in use.
 
 Each is the faces of tools/bake_fonts.py with its letters and the
@@ -30,8 +30,7 @@ import bake_fonts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(HERE, '..')
-# the staged tree's fonts folder: what the Store reads a language's font from
-FONT_DIR = os.path.join(APP, json.load(open(os.path.join(APP, 'mgu-app.json')))['tree'], 'fonts')
+FONT_DIR = os.path.join(APP, '..', '..', 'native', 'mgu-store-fonts', 'fonts')   # the Store fonts tool's
 FACES = {'regular': ('Inter-Regular.ttf', [23, 41]),
          'semibold': ('Inter-SemiBold.ttf', [25, 44, 58])}
 

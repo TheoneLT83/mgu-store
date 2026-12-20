@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 για εφαρμογές που μεταγλωττίζονται στην κεντρική μονάδα με Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Γραμματοσειρές Store",
+    "description": "Γραμματοσειρές για όλες τις γλώσσες του Store"
   }
 }

@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Ana ünitede Python ile derlenen uygulamalar için Python 3.12"
+  },
+  "mgu-store-fonts": {
+    "title": "Store yazı tipleri",
+    "description": "Store'un tüm dilleri için yazı tipleri"
   }
 }

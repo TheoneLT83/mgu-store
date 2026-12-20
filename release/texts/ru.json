@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 для приложений, которые собираются на головном устройстве с помощью Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Шрифты Store",
+    "description": "Шрифты для всех языков Store"
   }
 }

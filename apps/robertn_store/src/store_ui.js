@@ -591,16 +591,19 @@ function storageSize(bytes) {
     return bytes < 1073741824 ? `${Math.floor(bytes / 1048576)} MiB` : `${(bytes / 1073741824).toFixed(1)} GiB`;
 }
 
-/* Settings > Storage: the updater's capacity (st.capacity) as System information's rows, a low one in amber. */
+/* Settings > Storage: the updater's capacity (st.capacity) as System information's rows, one per partition (data
+   /var/opt, system /) with the space left in the chip, then the app IDs; a low one in amber. */
 function storageView(m) {
     const c = (m.connected && m.st && m.st.capacity) || {};
     const u = c.uids || {};
     const items = [];
-    const row = (id, title, value, low) => items.push({ id, title, plain: true, right: `chip:${value}`, chipColor: low ? AMBER : DIM });
-    row('available', tr("Available"), storageSize(c.available), c.lowSpace);
-    row('used', tr("Used"), storageSize(c.used));
-    row('reserved', tr("Reserved"), storageSize(c.reserved));
-    row('files', tr("Free file slots"), Number.isFinite(c.filesFree) ? String(c.filesFree) : '–', c.lowFiles);
+    const row = (id, title, value, low, sub, subLow) => items.push({ id, title, plain: true, right: `chip:${value}`, chipColor: low ? AMBER : DIM,
+        sub, subColor: subLow ? AMBER : DIM });
+    const volume = (id, title, v) => row(id, title, storageSize(v.available), v.lowSpace,
+        [`${tr("Used")} ${storageSize(v.used)}`, `${tr("Reserved")} ${storageSize(v.reserved)}`,
+            `${tr("Free file slots")} ${Number.isFinite(v.filesFree) ? v.filesFree : '–'}`].join(' · '), v.lowFiles);
+    volume('data', `${tr("Data")}  (/var/opt)`, c);
+    volume('system', `${tr("System")}  (/)`, c.system || {});
     row('ids', tr("Free app IDs"), u.size ? `${u.free} / ${u.size}` : '–', u.free === 0);
     row('held', tr("Unregistered IDs"), Number.isFinite(u.held) ? String(u.held) : '–');
     const warning = capacityWarning(c);

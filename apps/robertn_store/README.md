@@ -132,6 +132,12 @@ Both are baked by `tools/bake_fonts.py`; a look's atlases load on first
 use, are at most 1024 px wide and each look's use about a quarter of the
 renderer's glyph texture, which all apps share.
 
+A language's own glyph atlases come from the Store fonts tool
+(`mgu-store-fonts`, which the Store requires), in
+`/var/opt/mgu-store-fonts/current/fonts` on the data partition. Without it
+the drawn screens use English, so the owner can still install it; the
+HMI's own widgets keep the car's language.
+
 **The HMI's own widgets** (below) whenever the renderer is not there, not
 yet answering at start (1.5 s), or gone (the Store installs or updates it):
 the Store moves to them at once and back once the renderer answers again,
@@ -369,11 +375,13 @@ USB stick holding a catalog or a repo tree appears in the list by itself
 ## Storage
 
 On the drawn screens, **Settings → Storage** shows the updater's local
-readings for the head unit's data partition, as rows like Information's,
-what is low in amber; the Store's status line says it too. Available space excludes
+readings for Data (`/var/opt`) and System (`/`) side by side, as rows like
+Information's, what is low in amber; the Store's status line says it too. Available space excludes
 blocks reserved by the filesystem. File slots count free inodes. The Store
-warns below 1 GiB available or 4,096 free file slots, and when all app IDs
-are taken. An install can need more space than these warning thresholds.
+warns below 1 GiB or 4,096 free file slots on Data, below 10 MiB or 128 free
+file slots on System, and when all app IDs are taken. An install can need
+more space than these warning thresholds. An updater without System readings
+leaves that column showing dashes.
 
 App ID counts come from the deploy tool's last status report. Unregistered
 IDs own files but have no matching entry in the app registry. They can
@@ -491,7 +499,7 @@ src/kit_*.js               the kit: record, canvas, vicons, png, themes (MIT, sr
                            kit_fonts.js maps its families onto the look's faces, and a language's font onto its own atlases; kit_themes.js idrive7 is the iDrive 7 look
 src/font_regular.js, src/font_semibold.js   Inter glyph atlases, the iDrive 8 look (tools/bake_fonts.py)
 src/font_id7_regular.js, src/font_id7_semibold.js   Ubuntu condensed atlases, the iDrive 7 look (tools/bake_fonts.py --ubuntu)
-robertn_store@<version>/fonts/<font>.json   a language's glyph atlases (tools/bake_inter.py, tools/bake_cjk.py)
+../../native/mgu-store-fonts/fonts/<font>.json   a language's glyph atlases, shipped as the Store fonts tool (tools/bake_inter.py, tools/bake_cjk.py)
 lib/mgu_render_client.js   mgu-render's client, copied by tools/build.js
 tools/gen_locales.js       src/locales.js from locales/*.json
 tools/gen_rhmi.js          application.xml + uiDescription.json for iDrive 7 and 8 from one table, and the RHMI texts
@@ -512,15 +520,15 @@ tools/test_fit.js          every language's words on every drawn screen: nothing
 tools/shots.js             screenshots of the drawn screens through mgu-render --replay (STORE_LANGUAGE: in that language)
 tools/test_drag.js         a drag frame against the frame built whole, through mgu-render --replay
 tools/make_icon.py         the 140x140 tile icon from tools/store_icon.svg (headless Chromium)
-robertn_store@0.9.95/       staged package tree (no javascript/: the build writes it)
+robertn_store@0.9.96/       staged package tree (no javascript/: the build writes it)
 ```
 
 ## Build
 
 ```sh
 cd apps/robertn_store
-node tools/build.js                                # robertn_store@0.9.95.src.tgz
-node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.95.tgz (MGU_SDK_DONOR)
+node tools/build.js                                # robertn_store@0.9.96.src.tgz
+node tools/build.js --sdk <donor .tgz|.js>         # and robertn_store@0.9.96.tgz (MGU_SDK_DONOR)
 node tools/test_view.js && node tools/test_rhmi.js && node tools/test_qr.js && node tools/test_speller.js &&
     node tools/test_screens.js && node tools/test_store.js && STORE_HMI=ID8 node tools/test_store.js &&
     node tools/test_i18n.js

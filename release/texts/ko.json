@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "헤드 유닛에서 Python으로 빌드되는 앱을 위한 Python 3.12"
+  },
+  "mgu-store-fonts": {
+    "title": "Store 글꼴",
+    "description": "Store의 모든 언어용 글꼴"
   }
 }

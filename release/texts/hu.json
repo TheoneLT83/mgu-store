@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 azokhoz az alkalmazásokhoz, amelyek Pythonnal épülnek a fejegységen"
+  },
+  "mgu-store-fonts": {
+    "title": "Store betűtípusok",
+    "description": "Betűtípusok a Store minden nyelvéhez"
   }
 }

@@ -18,7 +18,16 @@
  * the language's, else that of its base language (pt for pt-BR), else c's
  * own, English.
  */
+const fs = require('fs');
+const path = require('path');
 const LOCALES = require('./locales.js');
+
+// A Store installed on its own can still draw the English controls
+// using the bundled base font until its language fonts are available.
+const fontPath = path.basename(__dirname) === 'src'
+    ? path.join(__dirname, '../../../native/mgu-store-fonts/fonts')
+    : '/var/opt/mgu-store-fonts/current/fonts';
+const languageFonts = fs.existsSync(path.join(fontPath, 'latin.json')) ? fontPath : null;
 
 let current = null;
 let drawn = false;
@@ -46,7 +55,7 @@ function useDrawn(on) {
 
 /* The locale whose words are shown: none for English. */
 function active() {
-    return current && !(drawn && current.drawn === false) ? current : null;
+    return current && !(drawn && (current.drawn === false || !languageFonts)) ? current : null;
 }
 
 function language() {
@@ -77,4 +86,4 @@ function t(key, ...args) {
     return text.replace(/\{(\d+)\}/g, (match, i) => (Number(i) < args.length ? String(args[i]) : match));
 }
 
-module.exports = { codes, setHmiLanguage, useDrawn, language, font, text, t };
+module.exports = { languageFonts, codes, setHmiLanguage, useDrawn, language, font, text, t };

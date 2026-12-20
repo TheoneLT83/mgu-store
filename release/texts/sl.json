@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 za aplikacije, ki se na glavni enoti gradijo s Pythonom"
+  },
+  "mgu-store-fonts": {
+    "title": "Pisave Store",
+    "description": "Pisave za vse jezike Store"
   }
 }

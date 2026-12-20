@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 para apps que se compilan en la unidad principal con Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Fuentes de Store",
+    "description": "Fuentes para todos los idiomas de Store"
   }
 }

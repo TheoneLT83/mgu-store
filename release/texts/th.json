@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 สำหรับแอปที่บิลด์บนเฮดยูนิตด้วย Python"
+  },
+  "mgu-store-fonts": {
+    "title": "ฟอนต์ Store",
+    "description": "ฟอนต์สำหรับทุกภาษาของ Store"
   }
 }

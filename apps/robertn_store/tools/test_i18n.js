@@ -24,6 +24,7 @@ const path = require('path');
 const HERE = path.join(__dirname, '..');
 const SRC = path.join(HERE, 'src');
 const TREE = path.join(HERE, fs.readdirSync(HERE).find((n) => /^robertn_store@/.test(n) && fs.statSync(path.join(HERE, n)).isDirectory()));
+const FONT_TOOL = path.resolve(HERE, '../../native/mgu-store-fonts');   // the Store fonts tool: the language fonts
 const i18n = require(path.join(SRC, 'i18n.js'));
 const { texts, sid } = require('./gen_rhmi.js');
 const locales = require('./gen_locales.js');
@@ -254,7 +255,7 @@ const shelves = (heights) => heights.reduce((cols, h) => {
     return cols;
 }, []);
 const interRows = rows(require(path.join(SRC, 'font_regular.js'))).concat(rows(require(path.join(SRC, 'font_semibold.js'))));
-const ownRows = (name) => rows(JSON.parse(fs.readFileSync(path.join(TREE, 'fonts', `${name}.json`), 'utf8')));
+const ownRows = (name) => rows(JSON.parse(fs.readFileSync(path.join(FONT_TOOL, 'fonts', `${name}.json`), 'utf8')));
 const langFonts = Array.from(new Set(all.map((l) => l.font).filter(Boolean)));
 const CJK = ['chinese', 'chinese-tc', 'japanese', 'korean'];
 langFonts.forEach((a) => langFonts.filter((b) => b === a || (CJK.indexOf(a) >= 0 && CJK.indexOf(b) >= 0)).forEach((b) => {
@@ -270,7 +271,7 @@ langFonts.forEach((a) => langFonts.filter((b) => b === a || (CJK.indexOf(a) >= 0
 }));
 // every character of a Chinese, Japanese or Korean language's words in its sharp 40 px set (tools/bake_cjk.py)
 all.filter((l) => CJK.indexOf(l.font) >= 0).forEach((l) => {
-    const sharp = JSON.parse(fs.readFileSync(path.join(TREE, 'fonts', `${l.font}.json`), 'utf8')).sizes.find((a) => / ui@40@/.test(a.key));
+    const sharp = JSON.parse(fs.readFileSync(path.join(FONT_TOOL, 'fonts', `${l.font}.json`), 'utf8')).sizes.find((a) => / ui@40@/.test(a.key));
     ok(sharp, `${l.font}: a ui@40 atlas`);
     Object.keys(l.words).forEach((k) => eq(Array.from(l.words[k]).filter((ch) => !sharp.glyphs[ch.codePointAt(0)]), [],
         `${l.code}.json: "${l.words[k]}" in ${sharp.key}`));

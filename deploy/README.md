@@ -533,11 +533,25 @@ native/mgu-updater/README.md, "Versions"), which installs it as `rollback`
 goes back: uninstalled, then installed from the artifact with its data
 carried over. `restore` needs `--yes`, or `YES` typed at a terminal.
 
+Snapshots: `stock` is the first ever taken; the three newest others are kept
+across all components. Snapshots used by a running batch or an interrupted
+update stay available for recovery. The current and previous versions kept
+for rollback have their own retention. Identical packages can share blocks
+between snapshots and the rollback copies.
+
 Install and update checks leave 512 MiB and 2,048 free inodes on
 `/var/opt` for other services. They use space available to ordinary
 users and account for unpacking, temporary copies and backups. The
 root filesystem has a separate 5 MiB and 64 inode margin. These checks
 are estimates. Other processes can still consume storage during a run.
+
+Before checking space for an app install, the deploy tool can unlink its
+abandoned package copies in `preinstalled_apps`. The file needs the
+`.tgz.mgu-deploy.tmp-<pid>` suffix or an exact app, version and PID match
+in the interrupted install record for `.tgz.tmp-<pid>`. The writer must
+be gone. The check skips linked files, mounted paths, uncertain root
+mount state and files another user can write. An install that lacks room
+names the system or data partition short of space or free inodes.
 
 The safe mode service sets aside 64 MiB after five minutes of uptime
 when at least 1,088 MiB and more than 4,096 inodes are available.

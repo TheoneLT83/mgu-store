@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 pentru aplicațiile care se compilează pe unitatea principală cu Python"
+  },
+  "mgu-store-fonts": {
+    "title": "Fonturi Store",
+    "description": "Fonturi pentru toate limbile Store"
   }
 }

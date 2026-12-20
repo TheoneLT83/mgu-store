@@ -26,5 +26,9 @@
   "mgu-python": {
     "title": "Python",
     "description": "Python 3.12 sovelluksille, jotka koostetaan pääyksikössä Pythonilla"
+  },
+  "mgu-store-fonts": {
+    "title": "Storen fontit",
+    "description": "Fontit Storen kaikille kielille"
   }
 }

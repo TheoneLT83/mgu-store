@@ -1,5 +1,10 @@
 # mgu-render changelog
 
+## 0.8.3
+
+robertnisipeanu/mgu-store's 0.8.2 (their numbering):
+- The renderer package includes its GPL-3.0-or-later license, the upstream MIT notice and directions to the matching source.
+
 ## 0.8.2
 
 robertnisipeanu/mgu-store's 0.8.1 (their numbering):

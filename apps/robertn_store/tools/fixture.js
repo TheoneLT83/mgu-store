@@ -90,6 +90,10 @@ function screens() {
     const main = [{ name: 'main' }];
     const low = Object.assign(idleSt(st), { capacity: { available: 734003200, used: 9663676416, reserved: 268435456,
         lowSpace: true, filesFree: 91302, uids: { size: 248, free: 0, held: 220 } } });
+    const storage = Object.assign({}, low, { capacity: {
+        available: 5368709120, used: 9663676416, reserved: 268435456, filesFree: 91302, uids: { size: 248, free: 220, held: 0 },
+        system: { available: 9437184, used: 1981808640, reserved: 67108864, filesFree: 124555, lowSpace: true }
+    } });
     low.components.forEach((c) => { c.error = null; });
     return [
         ['store', { tab: 'store', stack: main }],
@@ -147,13 +151,19 @@ function screens() {
             unit: { disk: { size: 7.8 * 1073741824, free: 2.4 * 1073741824 }, cpu: 23, mem: { total: 3.8 * 1073741824, avail: 1.6 * 1073741824 } } }],
         // the updater's capacity, low: the status line, Settings' Storage row and its page
         ['store-low', { tab: 'store', stack: main }, low],
+        ['store-system-low', { tab: 'store', stack: main }, storage],
+        ['settings-system-low', { tab: 'settings', stack: main }, storage],
+        ['app-system-low', { stack: main.concat([{ name: 'app', id: 'robertn_store' }]) },
+            failedSt(st, 'robertn_store', { status: 'update', installed: '0.9.56', version: '0.9.62', size: 4233860,
+                error: 'install failed: System partition (/): 9 MiB and 124555 inodes available, ' +
+                    '10 MiB and 65 inodes required including reserve; the previous version was kept' })],
         ['settings-low', { tab: 'settings', stack: main }, low],
         // Save logs saved, with storage and Restart head unit
         ['settings-logs-saved', { tab: 'settings', stack: main }, Object.assign({}, low, {
             savedLogs: [{ name: 'mgu-logs-0007-20261217T081500Z.txt.gz', size: 412345 }],
             logsSave: { status: 'saved', name: 'mgu-logs-0007-20261217T081500Z.txt.gz' } })],
         ['settings-logs-failed', { tab: 'settings', stack: main }, { logsSave: { status: 'error', error: 'no space left on device' } }],
-        ['storage', { tab: 'settings', stack: main.concat([{ name: 'storage' }]) }, low],
+        ['storage', { tab: 'settings', stack: main.concat([{ name: 'storage' }]) }, storage],
         ['confirm-restart', { tab: 'settings', stack: main.concat([{ name: 'confirm', kind: 'restart' }]), focus: 0 }, idleSt(st)],
         ['source', { tab: 'settings', stack: main.concat([{ name: 'source', id: 'idrive7-apps' }]) }],
         ['source-install-app', { tab: 'settings', stack: main.concat([{ name: 'source', id: 'car-apps' }]) }],
