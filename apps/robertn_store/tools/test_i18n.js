@@ -340,4 +340,11 @@ i18n.setHmiLanguage('ENGLISCH__UK');
 ok(fonts.get('label', 28, 'Kaviareň Ťažká') !== sk, 'the other fonts let go when the language changes');
 ok(fonts.get('label', 28, '应用商店') === inter, 'English: Chinese, which no other font has: Inter');
 
+// the language fonts are the Store fonts tool's (native/mgu-store-fonts), each in its package; the Store's package has
+// every file it names but the built javascript
+const fontFiles = JSON.parse(fs.readFileSync(path.join(FONT_TOOL, 'component.json'), 'utf8')).files.map((f) => f.path || f);
+fs.readdirSync(path.join(FONT_TOOL, 'fonts')).forEach((n) => ok(fontFiles.indexOf(`fonts/${n}`) >= 0, `mgu-store-fonts packs fonts/${n}`));
+JSON.parse(fs.readFileSync(path.join(TREE, 'package.json'), 'utf8')).files.filter((f) => f !== 'javascript')
+    .forEach((f) => ok(fs.existsSync(path.join(TREE, f)), `the Store's package.json files[]: ${f} is in ${path.basename(TREE)}`));
+
 console.log(`i18n: ${all.length} locale(s), ${used.size} words, ${checks} checks pass`);

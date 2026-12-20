@@ -19,7 +19,6 @@
   "files": [
     "config",
     "rhmiData",
-    "fonts",
     "package.json",
     "npm-shrinkwrap.json",
     "permissions.json",
