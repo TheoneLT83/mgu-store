@@ -1,5 +1,13 @@
 # mgu-uplink changelog
 
+## 0.7.34
+
+robertnisipeanu/mgu-store's 0.7.32 and 0.7.33 (their numbering):
+- On iDrive 7 with Broadcom Wi-Fi, the uplink waits for the car's Wi-Fi Direct to power up after sleep even when
+  `wlan0` stays up, so hotspot searches keep out of wireless Android Auto and CarPlay's start.
+- On NXP units where both Wi-Fi radios start blocked, the uplink gives the car up to 15 seconds to power its Wi-Fi
+  Direct radio first. Hotspot access stays available when the car's Wi-Fi stays off.
+
 ## 0.7.32
 
 robertnisipeanu/mgu-store's 0.7.31 (their numbering):

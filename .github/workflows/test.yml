@@ -28,6 +28,8 @@ jobs:
           go-version: 1.27.2
       - name: Updater
         run: sh native/mgu-updater/test/run.sh
+      - name: Store guard
+        run: sh native/mgu-store-guard/test/run.sh
       - name: Store switch
         run: node native/store-switch/test/switch_test.js
       - name: Crash wipe guard

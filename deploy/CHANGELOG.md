@@ -1,5 +1,17 @@
 # Deploy tool changelog
 
+## 0.8.53
+
+robertnisipeanu/mgu-store's 0.8.49 to 0.8.51 (their numbering):
+- Another Store's updater or deploy tool is refused while this Store is installed. This Store's own are the ones built
+  from TheoneLT83/mgu-store.
+- An app the head unit lost is installed again also when storage is low: the repair leaves 16 MiB free on the data
+  partition and 1 MiB on the system partition, an install 512 MiB and 5 MiB.
+- iDrive 7: `fallback relist` turns a lost provisioning fallback on again, so our apps' tiles show; `status --json`
+  reports the loss as `fallback.lost`.
+- `status` shows the free space of the system partition, and why a lost app found no room to be installed again.
+- On iDrive 8, removing IterioDev Drive Recorder unregisters it at the next start and keeps its data.
+
 ## 0.8.52
 
 robertnisipeanu/mgu-store's 0.8.48 (their numbering):

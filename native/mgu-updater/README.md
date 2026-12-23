@@ -36,7 +36,8 @@ Store and the phone page add and remove them:
   else its default branch. `https`: a `catalog.json` URL, or an App
   Manager index. `file`: a local folder.
 - `builtin`: the Store's own source (`builtin_repo`, id `mgu-store`),
-  always there.
+  always there. One stored as built-in that is another repository or address
+  is put back at start; a local folder stays, for tests.
 - **Default sources** (`default_sources`): idrive7-apps, idrive-apps,
   car-apps and idrive7-system-monitor, each added once, at the first
   start of an updater that names it, unless a source of that repo is there
@@ -198,8 +199,11 @@ and destination filesystems independently.
   restarts every running OAP app.
 - An app of ours the head unit's app manager lost (its registry wiped)
   while the deploy tool keeps its package is installed again from that
-  package, the Store first, once per start of the head unit. An app removed
-  on purpose stays removed.
+  package, the Store first, once per start of the head unit, leaving 16 MiB
+  and 128 inodes free. An app removed on purpose stays removed.
+- On iDrive 7, when the deploy tool reports the provisioning fallback lost
+  (`fallback.lost`: our apps are installed, without tiles), the updater has
+  it turned on again (`fallback relist`), once per start of the head unit.
 - Downloads use HTTPS only, through the internet uplink (native/mgu-uplink).
   A certificate's validity dates are not held against it, since the unit's
   clock may be days off; everything else about it is checked. A download
@@ -439,12 +443,19 @@ around the CPU measurement, only on request. A wait of zero can also mean
 that the kernel does not track it. Time blocked on I/O or locks is excluded.
 
 To keep the lead-up to a wireless reconnect when the journal rolls over,
-the updater keeps two histories in RAM, up to 512 entries each. It checks
+the updater keeps four histories in RAM, up to 512 entries each. It checks
 wireless interfaces every two seconds and records their names, interface
-indices, states, radios and system load on changes, after sleep and every
-30 seconds. A separate history follows selected connectivity and sleep
-services and relevant kernel messages. Restarting the updater clears both
-histories. It can recover some recent events from this boot's journal.
+indices, states, radios, radio software and hardware blocks and system load
+on changes, after sleep and every 30 seconds. A second history follows
+selected connectivity and sleep services and relevant kernel messages.
+A third keeps Wi-Fi power events separately so bursts of route changes
+cannot displace them. Restarting the updater clears the histories. It can
+recover some recent events from this boot's journal.
+
+The fourth history samples CPU usage every two seconds and, where available,
+the main display's `tHMI_App` thread. Run and runnable wait are totals over
+each interval. The sampler skips the interval spanning sleep and starts
+fresh counters when the thread restarts.
 
 ### Saved logs
 
@@ -827,9 +838,12 @@ the reader's own 0400 file, to the Store's data folder
 (`<oap_root>/oap_<uid>/data/updater-secret`) and to `web_secret` for the
 phone page. The Store's copies get it too: each `store_app` build a source
 installed beside the Store under another id (`robertn_store2`, … "Ids"),
-such as a fork's. Every OAP app can reach the socket; only these can change
+such as a fork's, and so does an app whose `package.json` says
+`"mguStore": true` (docs/PUBLISHING.md, "Another Store"). Every OAP app can reach the socket; only these can change
 sources or tokens, sign in, remove components, read journals or change the
-uplink. While the phone page is on, `web-url` beside `updater-secret` holds
+uplink. When the partition or the Store's quota is full, the secret goes
+over the file already there, so the Store can still remove apps to free
+space. While the phone page is on, `web-url` beside `updater-secret` holds
 its address with the access token, for the Store's QR code.
 
 `js/client.js` is the client (the Store bundles it; the privileged

@@ -8,6 +8,10 @@ robertnisipeanu/mgu-store's 0.9.63 (their numbering), in this Store's look:
 - Settings > Storage shows the Data and System partitions, each with its space left, used and reserved space and free
   file slots. Low system space or file slots show a warning on the Store's status line.
 
+robertnisipeanu/mgu-store's 0.9.64 (their numbering):
+- Other Stores can no longer take over the updater and leave this Store failing with `forbidden`: the Store guard puts
+  it back at the next start of the head unit.
+
 ## 0.9.95
 
 robertnisipeanu/mgu-store's 0.9.62 (their numbering):

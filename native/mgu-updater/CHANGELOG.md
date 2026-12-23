@@ -1,5 +1,21 @@
 # Updater changelog
 
+## 0.8.97
+
+robertnisipeanu/mgu-store's 0.8.92 to 0.8.96 (their numbering):
+- Updates of the Store and its tools always come from this Store's own repository (TheoneLT83/mgu-store), also after
+  another Store pointed them elsewhere.
+- Another Store can use this updater beside this one: its app says `"mguStore": true` in its `package.json`.
+- An app the head unit lost, the Store included, is installed again also when storage is low.
+- iDrive 7: when the apps are installed but their tiles are gone because the head unit does not list them, the updater
+  has them listed again, once per start.
+- With the car's storage full, connecting to Wi-Fi, removing apps and the Store's other protected actions keep working
+  after a restart, instead of failing with `forbidden`.
+- On iDrive 8, the Store offers IterioDev Drive Recorder as a separate install when BMW Drive Recorder is present.
+  Update all and automatic installs leave BMW's version alone.
+- Save logs includes each Wi-Fi radio's block state, recent Wi-Fi power events and two-second samples of CPU use and
+  the main HMI thread's scheduling delays.
+
 ## 0.8.92
 
 robertnisipeanu/mgu-store's 0.8.90 and 0.8.91 (their numbering):
