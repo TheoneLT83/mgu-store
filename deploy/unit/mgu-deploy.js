@@ -58,7 +58,7 @@ var os = require('os');
 process.umask(0o022);
 
 /* deploy/component.json's version; the release sets both. */
-var VERSION = '0.8.53';
+var VERSION = '0.8.54';
 var HERE = __dirname;
 var MGR_UID = Number(process.env.MGU_DEPLOY_MAINAPP_UID || 12201);
 
@@ -166,7 +166,7 @@ var SELF_TITLE = 'Deploy tool';
 var SELF_DESCRIPTION = 'Installs, updates, rolls back and removes our tools and apps on the head unit, ' +
     'with a snapshot before every change';
 var SELF_FILES = [{ path: 'mgu-deploy.js', mode: '0644' }, { path: 'mgu-deploy.sh', mode: '0755' },
-    { path: 'fallback_build.js', mode: '0644' }, { path: 'mgu-app-fallback.service', mode: '0644' },
+    { path: 'fallback_build.js', mode: '0644' }, { path: 'fallback_pair.js', mode: '0644' }, { path: 'mgu-app-fallback.service', mode: '0644' },
     { path: 'mgu-deploy-apply.service', mode: '0644' }, { path: 'mgu-deploy-verify.service', mode: '0644' },
     { path: 'mgu-deploy-cleanup.service', mode: '0644' },
     { path: 'mgu-app-fallback-id8.service', mode: '0644' },
@@ -375,14 +375,31 @@ function discardName() {
 function discardOrKeep(p) {
     try { discardTree(p); return true; } catch (e) { warn(p + ' stays: ' + e.message); return false; }
 }
-/* Best effort, within discardBudgetMs; never throws. What is left goes at a later sweep. */
+/* The folders processes work in, as {"<dev>:<ino>": true}. */
+function workingDirs() {
+    var out = {};
+    try {
+        fs.readdirSync(CFG.proc).forEach(function (n) {
+            var st = /^\d+$/.test(n) ? statOrNull(path.join(CFG.proc, n, 'cwd')) : null;
+            if (st) out[st.dev + ':' + st.ino] = true;
+        });
+    } catch (e) { /* no proc */ }
+    return out;
+}
+/* Best effort, within discardBudgetMs; never throws. What is left goes at a
+ * later sweep. So does a folder a process still works in (an app the manager
+ * started on the data folder its reinstall then replaced): deleted, it would
+ * keep /var/opt from going read-only at the shutdown, where the firmware ends
+ * the processes with open files there but looks at no working folder. */
 function sweepDiscarded() {
-    var dir = discardDirOk(), fd;
+    var dir = discardDirOk(), used, fd;
     if (!dir) return;
+    used = workingDirs();
     try { fd = openDir(dir); } catch (e) { return; }
     try {
         atWalk(fd, { dev: fs.fstatSync(fd).dev, deadline: monoMs() + CFG.discardBudgetMs,
             visit: function (p, st) {
+                if (used[st.dev + ':' + st.ino]) return false;
                 try { return removeEntry(p, st); } catch (e) { warn(p + ' stays: ' + e.message); return false; }
             },
             deep: function (p) { try { fs.renameSync(p, discardName()); } catch (e) { /* stays */ } } });
@@ -849,6 +866,7 @@ function bounceManager() {
         return true;
     }
     if (restartDeferred) return false;
+    pairQuiet();
     var old = bounceWait(), waited = 0, cur, left = unstartedInPlace, st, idleBy = null;
     if (!old) { warn('app manager node child not found; nothing to bounce'); return false; }
     unstartedInPlace = null;
@@ -877,7 +895,12 @@ function bounceManager() {
     }
     while (waited <= CFG.bounceTimeoutMs) {
         cur = managerPid();
-        if (cur && cur !== old) { say('app manager respawned (pid ' + cur + ')'); guardWatch(cur); return true; }
+        if (cur && cur !== old) {
+            say('app manager respawned (pid ' + cur + ')');
+            guardWatch(cur);
+            try { pairCommit(); } catch (e) { warn('the new files are not recorded as working: ' + e.message); }
+            return true;
+        }
         sleepMs(100); waited += 100;
     }
     throw fail('app manager node child did not respawn; check oapcontroller');
@@ -952,8 +975,12 @@ function guardWhy() {
     if (!w || w.done || typeof w.start !== 'number' || !g.bounce) return null;
     var m = managerStart(), endsMs = w.start + g.bounce.watchMs;
     /* no manager running: judged by the start of the one oapcontroller starts next */
-    if (!m || (m.pid === w.pid && (m.started === null || Math.abs(m.started * 1000 - w.start) < 2000))) return null;
-    if (m.started !== null && m.started * 1000 >= endsMs) return null;
+    var up = m && typeof w.up === 'number' ? startUp(m.pid) : null;
+    /* by the uptime where the watch has it: the clock may have been set since */
+    if (up !== null) {
+        if (up === w.up || up >= w.up + g.bounce.watchMs / 1000) return null;
+    } else if (!m || (m.pid === w.pid && (m.started === null || Math.abs(m.started * 1000 - w.start) < 2000))) return null;
+    else if (m.started !== null && m.started * 1000 >= endsMs) return null;
     return 'the app manager stopped within ' + Math.round(g.bounce.watchMs / 1000) + 's of its restart by mgu-deploy';
 }
 /* iDrive 8: why the copy's in-place hook is off for this boot, as its
@@ -966,7 +993,7 @@ function hookGuardId8() {
 }
 function guardBounce(pid) {
     if (!(CFG.guardWatchS > 0) || isId8()) return;
-    writeGuard({ boot: bootId(), bounce: { at: Date.now(), pid: pid, watchMs: CFG.guardWatchS * 1000 } });
+    writeGuard({ boot: bootId(), bounce: { at: Date.now(), up: uptimeOrNull(), pid: pid, watchMs: CFG.guardWatchS * 1000 } });
 }
 function procStatInfo(pid) {
     try {
@@ -975,11 +1002,17 @@ function procStatInfo(pid) {
         return rest.length > 19 ? { state: rest[0], ticks: rest[19] } : null;
     } catch (e) { return null; }
 }
+/* A process's start by the uptime, and the uptime now, in seconds; null when unreadable. */
+function startUp(pid) {
+    var st = uptimeOrNull() === null ? null : procStatInfo(pid);
+    return st ? Number(st.ticks) / 100 : null;
+}
+function uptimeOrNull() { var up = uptimeS(); return isFinite(up) ? up : null; }
 /* The manager a bounce started, watched until it has been up guardWatchS. */
 function guardWatch(pid) {
     if (!(CFG.guardWatchS > 0)) return;
     var started = processStart(pid), from = monoS(), g = readGuard();
-    g.watch = { pid: pid, start: Math.round((started === null ? nowS() : started) * 1000) };
+    g.watch = { pid: pid, start: Math.round((started === null ? nowS() : started) * 1000), up: startUp(pid) };
     writeGuard(g);
     say('watching the app manager (pid ' + pid + ') for ' + CFG.guardWatchS + 's');
     var fast = !FAKE && CFG.ps === 'ps' ? procStatInfo(pid) : null;
@@ -1010,6 +1043,7 @@ function guardTrip(why) {
         try { writeGuard(g); } catch (e) { warn('the guard file is not written: ' + e.message); }
         warn(why + ': no app changes and no restart of the app manager until the next start of the head unit');
     }
+    try { pairFail(why); } catch (e) { warn('the failed pair is not recorded: ' + e.message); }
     /* never throws: a caller's rollback must not follow */
     try {
         while (binds() && bindMounted(mainJs())) {
@@ -1577,6 +1611,8 @@ function limitsPath(unit) { return path.join(CFG.systemd, unit + '.d', LIMITS_NA
 /* The drop-in for unit u of tool c, or null for none. */
 function limitsText(c, u) {
     var service = /\.service$/.test(u.name), off = !runsInSafeMode(c, u);
+    /* its boot run would write its own version's edits over a pair kept (fallback_pair.js, held) */
+    var kept = c.id === 'app-privacy' && !isId8() ? ['ConditionPathExists=!/var/opt/mgu-deploy/pair/held', 'ConditionPathExists=!/run/mgu-deploy/pair-held'] : [];
     if (service && !off) return LIMITS_TEXT;
     if (!service) {
         return off && /\.(socket|timer|path)$/.test(u.name) ? ['# Written by mgu-deploy for every unit a tool installs: ' +
@@ -1585,7 +1621,7 @@ function limitsText(c, u) {
     return ['# Written by mgu-deploy for every service a tool installs: a crash leaves no core dump for the',
         '# crash handler, which would restart the head unit, a service that keeps failing stops, and',
         '# it does not start in safe mode.',
-        '[Unit]', 'StartLimitIntervalSec=' + LIMITS_INTERVAL_S, 'StartLimitBurst=' + LIMITS_BURST].concat(SAFE_MODE_CONDITIONS,
+        '[Unit]', 'StartLimitIntervalSec=' + LIMITS_INTERVAL_S, 'StartLimitBurst=' + LIMITS_BURST].concat(SAFE_MODE_CONDITIONS, kept,
         [SAFE_MODE_AFTER, '', '[Service]', 'LimitCORE=1', '']).join('\n');
 }
 function unitNames(c) { return (c.units || []).map(function (u) { return u.name; }); }
@@ -2549,6 +2585,10 @@ function pruneBackups(finished) {
             if (by) pending.push(by.dir);
         });
     }
+    Object.keys(state.tools || {}).forEach(function (id) {
+        var u = state.tools[id].unfinished;
+        if (u && typeof u.backup === 'string') pending.push(path.basename(u.backup));
+    });
     var older = fs.readdirSync(BACKUPS_DIR).filter(function (n) {
         return n !== 'stock' && snapshotsTaken.indexOf(n) < 0 && pending.indexOf(n) < 0 &&
             !(fl && fl.backup === path.join(BACKUPS_DIR, n));
@@ -2607,7 +2647,7 @@ function acquireLock() {
 /* Files a killed run left: its staging, rootfs-window and temp files (named
  * after its pid, gone now), its in-place request, and a deploy/hu kit
  * folder a day old. */
-var RUN_TEMP = /^(?:stage-|preflight-|window-|main\.fallback-|CertificateManager\.tmp-|app-home-|lock\.|\.mgu-deploy-probe-|\.crash-key\.)(\d+)(?:\.sh|\.js)?$|^write-(\d+)-\d+$|\.(?:(?:tmp|partial|old)-|tmp\.)(\d+)$|\.(\d+)\.tmp$/;
+var RUN_TEMP = /^(?:stage-|preflight-|window-|pair-|main\.fallback-|CertificateManager\.tmp-|app-home-|lock\.|\.mgu-deploy-probe-|\.crash-key\.)(\d+)(?:\.sh|\.js)?$|^write-(\d+)-\d+$|\.(?:(?:tmp|partial|old)-|tmp\.)(\d+)$|\.(\d+)\.tmp$/;
 function pidAlive(pid) {
     if (pid === process.pid) return true;
     try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
@@ -2948,6 +2988,7 @@ function validateArtifact(file, stage) {
     var inRam = path.dirname(stage) === CFG.run, size = inspectTgz(file);
     /* in RAM with room for it unpacked, prepared and unpacked again; else on disk */
     var need = 2 * (size.bytes + fs.statSync(file).size), ram = inRam && ramRoom(need);
+    if (!ram && batch && ramStaged) throw Object.assign(fail('no room in RAM beside the packages before it'), { later: true });
     if (!ram) requireStorage(CFG.varOpt, need, 2 * size.files);
     var name = 'a' + Math.floor(Math.random() * 1e9), dir = path.join(inRam && !ram ? diskStage() : stage, name);
     mkdirp(dir);
@@ -3729,6 +3770,11 @@ function kitArtifacts() {
 function orderArtifacts(list) {
     var tools = list.filter(function (a) { return a.kind === 'tool'; });
     var apps = list.filter(function (a) { return a.kind === 'app'; });
+    /* a batch comes with what others need before them; a stable sort by hand, as Node 8's is none */
+    if (batch) {
+        var first = function (a) { return a.id === 'app-privacy'; };
+        return tools.filter(first).concat(tools.filter(function (a) { return !first(a); }), apps);
+    }
     tools.sort(function (a, b) {
         if (a.id === 'app-privacy') return -1;
         if (b.id === 'app-privacy') return 1;
@@ -3901,10 +3947,20 @@ function unitShow(unit) {
  * are healthy, else what failed. */
 function healthCheck(units) {
     if (!units.length) return null;
-    var first = {}, i, now;
+    var first = {}, bad;
     units.forEach(function (u) { first[u] = unitShow(u); });
+    healthWait(units);
+    bad = unhealthyOf(units, first);
+    if (!bad) say('healthy: ' + units.join(', '));
+    return bad;
+}
+function healthWait(units) {
     say('health check: watching ' + units.join(', ') + ' for ' + Math.round(CFG.healthMs / 1000) + 's');
     sleepMs(CFG.healthMs);
+}
+/* What failed of units since first ({ <unit>: unitShow }), or null. */
+function unhealthyOf(units, first) {
+    var i, now;
     for (i = 0; i < units.length; i++) {
         now = unitShow(units[i]);
         if (now.active !== 'active' || now.nrestarts !== first[units[i]].nrestarts) {
@@ -3912,7 +3968,6 @@ function healthCheck(units) {
                 first[units[i]].nrestarts + ' -> ' + now.nrestarts + ')';
         }
     }
-    say('healthy: ' + units.join(', '));
     return null;
 }
 /* A unit its start limit stopped (LIMITS_BURST starts within
@@ -3981,11 +4036,18 @@ function privacyApplyAndBounce(state) {
         say('app-privacy: applied at the next start of the head unit (' + off + ')');
         return { ok: true };
     }
+    if (pairKept()) {
+        if (!pairIntact()) return { ok: false, why: 'is not in use (' + pairKept().why + ') and the pair before it is not in place: restart the head unit first' };
+        if (managerStale()) bounceManager();
+        return { ok: true };
+    }
+    pairBegin();
     var r = run(CFG.node, [tool, 'apply', '--json'], { allowFail: true, timeout: 120000 });
     var result = lastJsonLine(r.stdout);
     if (r.status !== 0 || !result) {
         return { ok: false, why: 'apply exited ' + r.status + (result ? privacyMismatch(result) : ' with no result') };
     }
+    pairNote();
     say('app-privacy: ' + (result.state || 'applied') + (result.changed ? ' (applied now)' : ''));
     var skipped = privacySkipped(result.edits);
     if (skipped && skipped !== privacySkippedSaid) say('app-privacy: ' + (privacySkippedSaid = skipped));
@@ -4061,7 +4123,7 @@ function privacyMismatch(result) {
  * this head unit's MainApp, else the install is refused and the car stays
  * as it is. */
 function preflightPrivacy(artifacts) {
-    artifacts.filter(function (a) { return a.kind === 'tool' && a.id === 'app-privacy'; }).forEach(function (a) {
+    artifacts.filter(function (a) { return a.kind === 'tool' && a.id === 'app-privacy' && !a.pair; }).forEach(function (a) {
         var tool = env('MGU_DEPLOY_PRIVACY', path.join(a.dir, 'files', 'patch_mainapp.js'));
         if (!fs.existsSync(tool)) return;
         var result = lastJsonLine(run(CFG.node, [tool, 'check', '--json'], { allowFail: true, timeout: 120000 }).stdout);
@@ -4306,14 +4368,30 @@ function cmdRemoveUnused() {
  * rollbackTool. A failed health check, app-privacy apply, activate or check
  * throws with e.health / e.privacy / e.activate / e.check set. Versions other
  * than the new one and the one current pointed to are pruned only once it is
- * up. */
+ * up. A batch takes several tools through the same steps together
+ * (installRun's together). */
 function installTool(a, state, tx) {
+    var t = placeTool(a, state, tx);
+    layTools([t], state);
+    startTool(t, state);
+    var bad = healthCheck(t.touched);
+    if (bad) throw unhealthy(t, bad);
+    finishTool(t, state);
+}
+function unhealthy(t, why) {
+    var e = fail(t.c.id + ' ' + t.c.version + ': ' + why);
+    e.health = t.touched;
+    return e;
+}
+/* The tool's version on disk and current, the units going stopped; / is
+ * not written yet. Returns what the steps after it work on. */
+function placeTool(a, state, tx) {
     var c = a.component, root = path.join(CFG.varOpt, c.id);
     var versions = path.join(root, 'versions');
     var dest = path.join(versions, c.version);
     var before = currentTarget(root);
     var prev = before ? readJsonOrNull(path.join(versions, before, 'component.json')) : null;
-    var i7 = i7Takeover(a);
+    var i7 = i7Takeover(a), pair = pairStage(c, path.join(a.dir, 'files'), a.pair);
     tx.root = root; tx.before = before; tx.rootExisted = fs.existsSync(root);
     tx.versionExisted = fs.existsSync(dest); tx.socketsActive = {};
     /* set up under another firmware, no hook of it run on this one (the
@@ -4332,6 +4410,7 @@ function installTool(a, state, tx) {
     if (replaces && moved && !older) noteHook(state, c.id, before, 'deactivate');
     if (replaces && (!moved || older)) {
         tx.deactivated = true;
+        markHook(state, c.id, 'deactivated');
         var dr = runHook(c.id, path.join(versions, before), prev, 'deactivate', state);
         if (!dr.ok) throw refuse(c.id + ' ' + before + ': deactivate ' + dr.why + '; ' + before + ' stays current');
         if (dr.reboot) addPending(state, c.id, dr.reboot);
@@ -4353,6 +4432,7 @@ function installTool(a, state, tx) {
         var vc = readJsonOrNull(path.join(versions, v, 'component.json'));
         if (!vc || vc.id !== c.id || !vc.deactivate) return;
         tx.deactivated = true;
+        markHook(state, c.id, 'deactivated');
         var hr = runHook(c.id, path.join(versions, v), vc, 'deactivate', state);
         if (!hr.ok) {
             noteHook(state, c.id, v, 'owed');
@@ -4409,54 +4489,55 @@ function installTool(a, state, tx) {
         copyFileFd(path.join(a.dir, 'component.json'), path.join(partial, 'component.json'), 0o644);
         placeVersion(partial, dest, aside);
     }
-    if (before !== c.version) switchCurrent(root, c.version);
+    /* the next start takes a new pair from whatever is current: cut from here on, its check knows what to go back to */
+    if (pair) {
+        var back = uncheckedPrevious(c, before, versions);
+        if (back) tx.keep.push(back);
+        tx.verifyWas = readVerify()[c.id] || null;
+        tx.checked = noteVerify(state, c, before, back);
+    }
+    if (before !== c.version) switchTool(c.id, root, c.version);
     /* what the versions it replaces installed and this one does not list
      * goes, its running units stopped first */
     var gone = prev && before !== c.version ? declaredOnly(toolDeclared(root, prev), c) : null;
     tx.stopped = gone ? stopUnits(gone, state) : [];
-    /* systemd units, enablement and the boot lists change in one window,
-     * and only when the desired bytes differ: the payload and the lists'
-     * entries on disk first, so no power cut leaves a unit enabled without
-     * them; the units going are out before their entries. */
-    var recText = recmgrText(), rec = recmgrOp(recmgrNamesOf(c), []);
-    var crash = crashListPlan(installedTools()), remounts = rootMountMode() === 'ro';
+    return { a: a, c: c, tx: tx, root: root, versions: versions, dest: dest, before: before, i7: i7, pair: pair,
+        samePayload: samePayload, gone: gone, unitChanged: false, changed: [], touched: [] };
+}
+/* The / of the tools placed (list): their systemd units, enablement and the
+ * boot lists change in one window, and only when the desired bytes differ:
+ * the payload and the lists' entries on disk first, so no power cut leaves a
+ * unit enabled without them; the units going are out before their entries. */
+function layTools(list, state) {
+    var tools = installedTools(), recText = recmgrText(), recs = [], dirs = {}, unitOps = [], delOps = [], limitOps = [];
+    var crash = crashListPlan(tools), remounts = rootMountMode() === 'ro';
     var crashAdd = crash && crash.op && crash.add.length ? crash.op : null, crashRemove = crash && crash.op && !crashAdd ? crash.op : null;
     if (crashAdd && crash.remove.length) {
         crashAdd = Object.assign({}, crash.op, { data: crashListWith(fs.readFileSync(CFG.crashList, 'utf8'), crash.add, []) });
         crashRemove = crash.op;
     }
-    var ops = [rec, crashAdd].filter(Boolean), unitChanged = !!rec, changed = [];
-    (c.units || []).forEach(function (u) {
-        var src = path.join(a.dir, 'units', u.name), destUnit = path.join(CFG.systemd, u.name);
-        if (!bytesEqualFile(fs.readFileSync(src), destUnit)) {
-            ops.push({ type: 'copy', src: src, path: destUnit, mode: 0o644 }); unitChanged = true; changed.push(u.name);
-        }
+    list.forEach(function (t) {
+        var rec = recmgrOp(recmgrNamesOf(t.c), []), own = unitOpsOf(t, state);
+        if (rec) recs.push(rec);
+        own = own.filter(function (op) {
+            var again = op.type === 'mkdir' && dirs[op.path];
+            if (op.type === 'mkdir') dirs[op.path] = true;
+            return !again;
+        });
+        var del = t.gone ? deleteOps(t.gone) : [];
+        var limits = limitsPlan(tools, unitNames(t.c).concat(t.gone ? unitNames(t.gone) : []));
+        t.unitChanged = !!rec || t.unitChanged || !!del.length || !!limits.ops.length;
+        t.pieces = del.length;
+        unitOps = unitOps.concat(own);
+        delOps = delOps.concat(del);
+        limitOps = limitOps.concat(limits.ops);
     });
-    (c.enable || []).forEach(function (en) {
-        var link = path.join(CFG.systemd, en.target + '.wants', en.unit), cur = null;
-        try { cur = fs.readlinkSync(link); } catch (e) { /* not enabled */ }
-        if (cur !== '../' + en.unit) {
-            if (!fs.existsSync(path.dirname(link))) noteCreatedDir(state, path.dirname(link));
-            ops.push({ type: 'mkdir', path: path.dirname(link) });
-            ops.push({ type: 'symlink', path: link, target: '../' + en.unit }); unitChanged = true;
-        }
-    });
-    (c.dropins || []).forEach(function (d) {
-        var src = path.join(a.dir, 'dropins', d.unit + '.d', d.name), dest = dropinPath(d);
-        if (!bytesEqualFile(fs.readFileSync(src), dest)) {
-            if (!fs.existsSync(path.dirname(dest))) noteCreatedDir(state, path.dirname(dest));
-            ops.push({ type: 'mkdir', path: path.dirname(dest) });
-            ops.push({ type: 'copy', src: src, path: dest, mode: 0o644 }); unitChanged = true;
-        }
-    });
-    i7.units.forEach(function (u) { ops.push({ type: 'delete', path: path.join(CFG.systemd, u) }); unitChanged = true; });
-    var del = gone ? deleteOps(gone) : [];
-    if (del.length) { ops = ops.concat(del); unitChanged = true; }
-    var limits = limitsPlan(installedTools(), unitNames(c).concat(gone ? unitNames(gone) : []));
-    if (limits.ops.length) { ops = ops.concat(limits.ops); unitChanged = true; }
-    var recGone = gone && recmgrPresent() ? recmgrNamesGone(gone, installedTools()) : [];
+    var ops = recs.concat(crashAdd ? [crashAdd] : [], unitOps, delOps, limitOps);
+    var recGone = [];
+    if (recmgrPresent()) list.forEach(function (t) { if (t.gone) recGone = recGone.concat(recmgrNamesGone(t.gone, tools)); });
     if (recGone.length) {
-        var recWas = rec ? rec.data : recText, recOut = recmgrRemovals(recGone, recWas), recNext = recmgrWith(recWas, [], recOut);
+        var recWas = recs.reduce(function (text, op) { return recmgrWith(text, op.add, op.remove); }, recText);
+        var recOut = recmgrRemovals(recGone, recWas), recNext = recmgrWith(recWas, [], recOut);
         if (recNext !== recWas) {
             checkListEdit(CFG.recmgr, RECMGR_LIST, recWas, recNext, [], recOut);
             ops.push({ type: 'copy', data: recNext, path: CFG.recmgr, mode: 0o644 });
@@ -4466,14 +4547,51 @@ function installTool(a, state, tx) {
     if (ops.length) rootfsWindow(ops);
     if (ops.some(function (op) { return op.path === CFG.recmgr; })) recmgrOwnedDone(recText);
     crashListDone(crash, remounts);
-    if (unitChanged) runOk(CFG.systemctl, ['daemon-reload']);
-    if (del.length) pruneCreatedDirs(state);
-    if (i7.paths.length) {
-        i7.files.forEach(function (f) { rmrf(path.join(I7_DIR, f)); });
+    if (list.some(function (t) { return t.unitChanged; })) runOk(CFG.systemctl, ['daemon-reload']);
+    if (list.some(function (t) { return t.pieces; })) pruneCreatedDirs(state);
+    list.forEach(function (t) {
+        if (!t.i7.paths.length) return;
+        t.i7.files.forEach(function (f) { rmrf(path.join(I7_DIR, f)); });
         try { fs.rmdirSync(I7_DIR); } catch (e) { /* not empty, or gone */ }
-        say(c.id + " takes over from idrive7-apps' installer: " + i7.paths.join(', ') +
-            (i7.units.indexOf(I7_RENDERER_UNIT) >= 0 ? ' (its renderer runs until the next boot)' : ''));
-    }
+        say(t.c.id + " takes over from idrive7-apps' installer: " + t.i7.paths.join(', ') +
+            (t.i7.units.indexOf(I7_RENDERER_UNIT) >= 0 ? ' (its renderer runs until the next boot)' : ''));
+    });
+}
+/* The ops for tool t's units, enablement links and drop-ins that are not on
+ * disk as its artifact has them, and the units of an installer it replaces. */
+function unitOpsOf(t, state) {
+    var a = t.a, c = t.c, ops = [];
+    (c.units || []).forEach(function (u) {
+        var src = path.join(a.dir, 'units', u.name), destUnit = path.join(CFG.systemd, u.name);
+        if (!bytesEqualFile(fs.readFileSync(src), destUnit)) {
+            ops.push({ type: 'copy', src: src, path: destUnit, mode: 0o644 }); t.changed.push(u.name);
+        }
+    });
+    (c.enable || []).forEach(function (en) {
+        var link = path.join(CFG.systemd, en.target + '.wants', en.unit), cur = null;
+        try { cur = fs.readlinkSync(link); } catch (e) { /* not enabled */ }
+        if (cur !== '../' + en.unit) {
+            if (!fs.existsSync(path.dirname(link))) noteCreatedDir(state, path.dirname(link));
+            ops.push({ type: 'mkdir', path: path.dirname(link) });
+            ops.push({ type: 'symlink', path: link, target: '../' + en.unit });
+        }
+    });
+    (c.dropins || []).forEach(function (d) {
+        var src = path.join(a.dir, 'dropins', d.unit + '.d', d.name), dest = dropinPath(d);
+        if (!bytesEqualFile(fs.readFileSync(src), dest)) {
+            if (!fs.existsSync(path.dirname(dest))) noteCreatedDir(state, path.dirname(dest));
+            ops.push({ type: 'mkdir', path: path.dirname(dest) });
+            ops.push({ type: 'copy', src: src, path: dest, mode: 0o644 });
+        }
+    });
+    t.i7.units.forEach(function (u) { ops.push({ type: 'delete', path: path.join(CFG.systemd, u) }); });
+    t.unitChanged = ops.length > 0;
+    return ops;
+}
+/* The tool's sockets and services started or restarted: t.touched, for the
+ * health check. */
+function startTool(t, state) {
+    var c = t.c;
     /* An enabled socket starts once recmgr has loaded its entry: the
      * service it activates can stop like any other. A running socket whose
      * unit changed listens as the new unit says only once it restarts,
@@ -4483,7 +4601,7 @@ function installTool(a, state, tx) {
         if (!/\.socket$/.test(en.unit)) return;
         var base = recmgrBase(en.unit);
         if (unitState(en.unit, 'is-active') === 'active') {
-            if (changed.indexOf(en.unit) < 0) return;
+            if (t.changed.indexOf(en.unit) < 0) return;
             if (unitState(base + '.service', 'is-active') === 'active' || !recmgrLoaded(base)) {
                 addPending(state, c.id, PENDING_NEXT_START); say(en.unit + ' changes with the next boot');
                 return;
@@ -4499,11 +4617,15 @@ function installTool(a, state, tx) {
         if (r.status === 0) say('started ' + en.unit);
         else warn('could not start ' + en.unit);
     });
-    var touched = samePayload && !unitChanged ? [] : applyRestarts(c, state, before === null);
-    var bad = healthCheck(touched), e;
-    if (bad) { e = fail(c.id + ' ' + c.version + ': ' + bad); e.health = touched; throw e; }
+    t.touched = t.samePayload && !t.unitChanged ? [] : applyRestarts(c, state, t.before === null);
+}
+/* The tool's own steps once its services are healthy, and its records. */
+function finishTool(t, state) {
+    var a = t.a, c = t.c, tx = t.tx, root = t.root, versions = t.versions, before = t.before, pair = t.pair, touched = t.touched, e;
     if (c.id === 'mgu-deploy') ensureShim();
-    if (c.id === 'app-privacy') {
+    /* the same version again, waiting or in effect: the pair in place is still the one the manager runs */
+    if (pair) { tx.pair = true; pairWaits(state, pair); }
+    else if (c.id === 'app-privacy' && !(before === c.version && pairReady())) {
         /* a trip in its bounce: the version in place recorded as installed */
         var pr = onGuardStop(function () { recordInstalledTool(a, state, versions, before, tx); saveState(state); },
             function () { return privacyApplyAndBounce(state); });
@@ -4511,7 +4633,8 @@ function installTool(a, state, tx) {
     }
     if (c.activate) {
         tx.activated = true;
-        var hr = runHook(c.id, dest, c, 'activate', state);
+        markHook(state, c.id, 'activated');
+        var hr = runHook(c.id, t.dest, c, 'activate', state);
         if (!hr.ok) { e = fail(c.id + ' ' + c.version + ': activate ' + hr.why); e.activate = touched; throw e; }
         if (hr.reboot) addPending(state, c.id, hr.reboot);
     }
@@ -4520,13 +4643,15 @@ function installTool(a, state, tx) {
      * the version it replaces is not checked yet, the one before that stays
      * the one to go back to, kept beside them */
     if (before !== c.version && pendingNow(state, c.id)) {
-        if (verifyWanted(c)) {
+        if (!pair && verifyWanted(c)) {
             var back = uncheckedPrevious(c, before, versions);
             if (back) tx.keep.push(back);
-            noteVerify(state, c, before, back);
+            tx.checked = noteVerify(state, c, before, back);
         }
-    } else if (before !== c.version && c.check) {
-        var why = runCheck(c, root);
+        if (tx.checked) say(tx.checked);
+    } else if (before !== c.version && (c.check || pair)) {
+        if (pair) putVerify(c.id, tx.verifyWas);
+        var why = c.check ? runCheck(c, root) : null;
         if (why) {
             e = fail(c.id + ' ' + c.version + ': ' + why);
             e.check = true;
@@ -4537,11 +4662,12 @@ function installTool(a, state, tx) {
     recordInstalledTool(a, state, versions, before, tx);
     say(c.id + ' ' + c.version + ' installed');
 }
-/* An installed tool's bookkeeping: older versions pruned, its copy kept, its record. */
+/* An installed tool's bookkeeping: older versions pruned (not the one its
+ * check at the next start goes back to), its copy kept, its record. */
 function recordInstalledTool(a, state, versions, before, tx) {
-    var c = a.component;
+    var c = a.component, due = readVerify()[c.id], back = due && due.version === c.version ? due.previous : null;
     fs.readdirSync(versions).forEach(function (v) {
-        if (v !== c.version && v !== before && tx.keep.indexOf(v) < 0) { rmrf(path.join(versions, v)); noteHook(state, c.id, v, 'gone'); }
+        if (v !== c.version && v !== before && v !== back && tx.keep.indexOf(v) < 0) { rmrf(path.join(versions, v)); noteHook(state, c.id, v, 'gone'); }
     });
     keepToolCopy(a);
     recordTool(state, c.id, c.version);
@@ -4625,6 +4751,16 @@ function recordTool(state, id, version) {
     state.tools[id] = { version: version };
     if (unitInfo().firmware) state.tools[id].firmware = unitInfo().firmware;
 }
+/* recordTool for files laid without the tool's install step: why it is owed.
+ * A mark stays. */
+function recordFiles(state, id, version, why, moved) {
+    var u = markOf(state, id);
+    recordTool(state, id, version);
+    state.tools[id].needsSetup = why;
+    /* its setup then leaves the versions kept as after a firmware update (installTool) */
+    if (moved) state.tools[id].afterFirmware = true;
+    if (u) state.tools[id].unfinished = u;
+}
 /* Whether tool t was installed under another firmware than the one running
  * (state.json tools[id].firmware, recordTool, against the unit's build
  * string). */
@@ -4680,11 +4816,7 @@ function relayFiles(t, state, why) {
     takeSnapshot('relay', toolTouched(c));
     var laid = layMissing(t, state), isLaid = function (u) { return laid.indexOf(u) >= 0; };
     applyRestarts(Object.assign({}, c, { restart: (c.restart || []).filter(isLaid) }), state, true);
-    var moved = toolMoved(state, t.id);
-    recordTool(state, t.id, t.version);
-    state.tools[t.id].needsSetup = why;
-    /* its setup then leaves the versions kept as after a firmware update (installTool) */
-    if (moved) state.tools[t.id].afterFirmware = true;
+    recordFiles(state, t.id, t.version, why, toolMoved(state, t.id));
     say(t.id + ' ' + t.version + ': ' + why + '; its files are laid again, its install step waits for its next install or Set up');
 }
 /* relay [<id>...] --yes: each stale tool named (none: all) laid again from
@@ -4811,6 +4943,8 @@ function writeVerify(v) {
 }
 function noteVerify(state, c, before, back) {
     var v = readVerify(), was = v[c.id], previous = back || before;
+    /* the deploy tool itself never goes back on its own: its failure is reported */
+    if (c.id === 'mgu-deploy') previous = back = null;
     v[c.id] = { version: c.version, previous: previous, boot: bootId() };
     if (back) {
         v[c.id].unchecked = (Array.isArray(was.unchecked) ? was.unchecked : []).concat([before]).filter(function (x, i, all) {
@@ -4819,8 +4953,14 @@ function noteVerify(state, c, before, back) {
     }
     ensureBootUnit(state, VERIFY_UNIT, VERIFY_NAME);
     writeVerify(v);
-    say(c.id + ' ' + c.version + ' is checked at the next start' + (previous ? ', and ' + previous + ' comes back if it does not work' : '') +
-        (back ? ' (' + before + ' was not checked yet)' : ''));
+    return c.id + ' ' + c.version + ' is checked at the next start' + (previous ? ', and ' + previous + ' comes back if it does not work' : '') +
+        (back ? ' (' + before + ' was not checked yet)' : '');
+}
+/* Tool id's entry as it was (null: none). */
+function putVerify(id, was) {
+    var v = readVerify();
+    if (was) v[id] = was; else delete v[id];
+    writeVerify(v);
 }
 /* The version a new install of c replaces, when its check at a start is
  * still due: the version noted to go back to from it, when that one is
@@ -4860,7 +5000,8 @@ function verifyWait() {
     var due = dueVerify(readVerify());
     if (!due.length || readSafeMode()) return;
     var up = uptimeS(), wait = CFG.verifyAfterS - (up === null ? Infinity : up);      // unknown uptime: no wait
-    if (wait > 0) { say('checking ' + due.join(', ') + ' once the head unit has been up ' + CFG.verifyAfterS + 's'); sleepMs(wait * 1000); }
+    if (wait > 0) { say('checking ' + due.map(function (id) { return id === BATCH_KEY ? 'the installs cut short' : id; }).join(', ') + ' once the head unit has been up ' + CFG.verifyAfterS + 's'); sleepMs(wait * 1000); }
+    if (due.some(function (id) { return PAIR_IDS.indexOf(id) >= 0; })) pairQuiet();
 }
 /* verify: at a start after the install, each tool noted in verify.json
  * whose noted version is current gets its boot services' health check
@@ -4872,7 +5013,7 @@ function verifyWait() {
  * last_verify. */
 function cmdVerify() {
     try { cmdCleanStrays(); } catch (e) { warn('homes left behind: ' + e.message); }
-    var v = readVerify(), due = dueVerify(v);
+    var v = readVerify(), due = dueVerify(v).filter(function (id) { return id !== BATCH_KEY; });
     if (!due.length) { say('nothing to check at this start'); return 0; }
     /* their services did not start: checked at a start without safe mode */
     if (readSafeMode()) { say('safe mode is on: ' + due.join(', ') + ' checked at a start without it'); return 0; }
@@ -4898,6 +5039,21 @@ function cmdVerify() {
         writeVerify(again);
         last();
     });
+    /* a pair this start did not take: its fault is app-privacy's when both changed, and the deploy tool's
+     * own is judged at the next start, with the app-privacy that comes back. A failure that says nothing
+     * about the pair leaves both due. */
+    var pairWhy = null, later = [];
+    if (due.some(function (id) { return PAIR_IDS.indexOf(id) >= 0; })) {
+        pairWhy = (pairKept() || { why: null }).why;
+        if (!pairWhy && (pairRecord().error || pairRecord().trial)) later = PAIR_IDS.slice();
+        else if (pairWhy && due.indexOf('app-privacy') >= 0 && v['app-privacy'].previous) later = ['mgu-deploy'];
+    }
+    later = later.filter(function (id) { return due.indexOf(id) >= 0; });
+    if (later.length) {
+        later.forEach(function (id) { left[id] = Object.assign({}, v[id], { boot: bootId() }); say(id + ' ' + v[id].version + ' is checked at the next start'); });
+        writeVerify(left);
+        due = due.filter(function (id) { return later.indexOf(id) < 0; });
+    }
     due.forEach(function (id, i) {
         at = i;
         var e = v[id], t = installedTools().filter(function (x) { return x.id === id; })[0], why;
@@ -4905,7 +5061,7 @@ function cmdVerify() {
             say(id + ' ' + e.version + ': not current any more; not checked');
             return;
         }
-        why = healthCheck(bootServices(t.component)) || (t.component.check ? runCheck(t.component, t.root) : null);
+        why = (PAIR_IDS.indexOf(id) >= 0 && pairWhy) || healthCheck(bootServices(t.component)) || (t.component.check ? runCheck(t.component, t.root) : null);
         if (!why) {
             results.push({ id: id, version: e.version, ok: true });
             try { dropUnchecked(t, e); } catch (err) { warn(id + ': the versions before ' + e.version + ' not checked stay: ' + err.message); }
@@ -4914,7 +5070,10 @@ function cmdVerify() {
         process.stderr.write(id + ' ' + e.version + ' does not work: ' + why + '\n');
         var r = { id: id, version: e.version, ok: false, error: why, previous: e.previous || null, rolledBack: false };
         results.push(r);
-        if (!e.previous) { say(id + ' ' + e.version + ' stays: there is no version before it'); return; }
+        if (!e.previous) {
+            say(id + ' ' + e.version + ' stays' + (id === 'mgu-deploy' ? '; the app manager runs from the files it had before' : ': there is no version before it'));
+            return;
+        }
         try {
             cmdRollback({ positional: [id], to: e.previous, restartRunning: true });
             r.rolledBack = true;
@@ -4936,7 +5095,8 @@ function cmdVerify() {
  * is current again, or stopped when their unit went with the failed version;
  * whenever this install ran a new version's activate, that version's
  * deactivate runs before anything goes back (a failed one keeps it
- * current), and the previous version's activate runs again. */
+ * current), and the previous version's activate runs again. A tool that
+ * shares its window with others goes back by putToolBack. */
 function rollbackTool(a, tx, backup, e, state) {
     var c = a.component;
     var was = tx.before ? c.id + ' ' + tx.before : tx.legacy ? c.id + '\'s earlier install' : null;
@@ -4961,9 +5121,10 @@ function rollbackTool(a, tx, backup, e, state) {
         if (dr.reboot) addPending(state, was ? c.id : 'mgu-deploy', (was ? '' : c.id + ' removed: ') + dr.reboot);
     }
     say('rolling back ' + c.id + ' ' + c.version + (tx.before ? ' to ' + tx.before : tx.legacy ? ' to its earlier install' : '') + ' from ' + backup);
+    if (tx.checked) putVerify(c.id, tx.verifyWas || null);
     restoreSnapshot(backup);
     if (tx.before) {
-        if (currentTarget(tx.root) !== tx.before) switchCurrent(tx.root, tx.before);
+        if (currentTarget(tx.root) !== tx.before) switchTool(c.id, tx.root, tx.before);
         if (!tx.versionExisted && tx.before !== c.version) rmrf(path.join(tx.root, 'versions', c.version));
     } else if (c.id === 'mgu-deploy') {
         rmrf(path.join(tx.root, 'current'));
@@ -4993,6 +5154,7 @@ function rollbackTool(a, tx, backup, e, state) {
     (tx.stopped || []).forEach(function (u) { runOk(CFG.systemctl, ['start', u]); say('started ' + u); });
     pruneCreatedDirs(state);
     if (e.health) restartAgain(e.health, was);
+    if (tx.pair) { state.pair_seen = null; pairFollow(state, c.id); }
     if (e.privacy) {
         var pr = onGuardStop(function () { saveState(state); }, function () { return privacyApplyAndBounce(state); });
         say(pr.ok ? was + ' applied again' : was + ' apply failed too: ' + pr.why);
@@ -5007,23 +5169,23 @@ function rollbackTool(a, tx, backup, e, state) {
      * needs setup, as after relayFiles. */
     var back = tx.before && (tx.before !== c.version || !tx.activated) ? path.join(tx.root, 'versions', tx.before) : null;
     if (tx.moved && back && fs.existsSync(path.join(back, 'component.json')) && hasInstallStep(readJson(path.join(back, 'component.json')))) {
-        recordTool(state, c.id, tx.before);
-        state.tools[c.id].needsSetup = 'the install of ' + c.version + ' failed after a firmware update';
-        state.tools[c.id].afterFirmware = true;
+        recordFiles(state, c.id, tx.before, 'the install of ' + c.version + ' failed after a firmware update', true);
         say(c.id + ' ' + tx.before + ': its files are back, its install step waits for its next install or Set up');
     } else if (tx.activated || tx.deactivated) {
         reactivate(c.id, back, state);
     }
 }
 /* Runs the activate of the version in dir again, after a change that ran
- * another version's activate or the tool's deactivate did not go through. */
+ * another version's activate or the tool's deactivate did not go through.
+ * Returns why it failed, else null. */
 function reactivate(id, dir, state) {
     var prev = dir ? readJsonOrNull(path.join(dir, 'component.json')) : null;
-    if (!prev) return;
-    if (!prev.activate) { noteHook(state, id, prev.version, 'gone'); return; }
+    if (!prev) return null;
+    if (!prev.activate) { noteHook(state, id, prev.version, 'gone'); return null; }
     var hr = runHook(id, dir, prev, 'activate', state);
     if (hr.ok && hr.reboot) addPending(state, id, hr.reboot);
     say(hr.ok ? id + ' ' + prev.version + ' activated again' : id + ' ' + prev.version + ' activate failed too: ' + hr.why);
+    return hr.ok ? null : hr.why;
 }
 /* The deploy tool is a tool like the others: /var/opt/mgu-deploy/
  * versions/<version>/ with its component.json, and current switched by
@@ -5071,6 +5233,16 @@ function replaceLink(p, target) {
     fs.symlinkSync(target, newLink);
     fs.renameSync(newLink, p);
     fsyncDir(path.dirname(p));
+}
+/* switchCurrent; the deploy tool's boot unit goes with its version: after the
+ * switch, or before it to a version without fallback_pair.js, which the
+ * unit runs, so a power cut in between leaves a unit that works with either. */
+function switchTool(id, root, version) {
+    var dir = path.join(root, 'versions', version), unit = path.join(dir, FALLBACK_UNIT);
+    var follows = id === 'mgu-deploy' && !isId8() && fallbackPresent() && fs.existsSync(unit), last = fs.existsSync(path.join(dir, 'fallback_pair.js'));
+    if (follows && !last) layFallbackUnit(unit);
+    switchCurrent(root, version);
+    if (follows && last) layFallbackUnit(unit);
 }
 /* A tool's current switched to a version on disk: one an install placed
  * (placeVersion) or an earlier one kept. */
@@ -5653,12 +5825,20 @@ function privacyRevert() {
     var tool = privacyTool();
     if (!fs.existsSync(tool)) return false;
     dropStaleBind();
+    /* the bundles may carry the edits of the version before, which this one, gone back to since, does not know */
+    if (pairApplies()) {
+        pairUnwindApp();
+        var made = pairLayout().patcher;
+        if (fs.existsSync(made) && shaOrNull(made) !== shaOrNull(tool) &&
+            run(CFG.node, [tool, 'check', '--json'], { allowFail: true }).status === 2) tool = made;
+    }
     var changed = privacyRevertRun(tool, '');
     if (binds() && bindMounted(mainJs())) {
         runOk(CFG.umount, [mainJs()]);
         try { changed = privacyRevertRun(tool, ' (stock main.js under the fallback copy)') || changed; }
         finally { bindCopy(); }
     }
+    if (pairApplies()) rmrf(pairLayout().dir);
     return changed;
 }
 function privacyRevertRun(tool, what) {
@@ -5745,18 +5925,19 @@ function installState(a) {
         seen: 'uid ' + entry.userId + ', installationSource ' + entry.installationSource +
             ', source ' + (pkg ? pkg.version : 'absent') + ', keychain ' + (keychain ? 'present' : 'absent') };
 }
+function unfinishedApp(msg) { return Object.assign(fail(msg), { appWait: true }); }
 function watchInstall(a) {
-    var t0 = Date.now(), s;
+    var t0 = monoMs(), s;
     for (;;) {
         s = installState(a);
         if (s.done) {
             say(a.id + ' ' + a.version + ' installed by the app manager as uid ' + s.uid + ' (source ' + s.source + ')');
             return s.uid;
         }
-        if (Date.now() - t0 >= CFG.watchTimeoutMs) break;
+        if (monoMs() - t0 >= CFG.watchTimeoutMs) break;
         sleepMs(CFG.watchPollMs);
     }
-    throw fail('app manager did not install ' + a.id + ' ' + a.version + ' within ' +
+    throw unfinishedApp('app manager did not install ' + a.id + ' ' + a.version + ' within ' +
         Math.round(CFG.watchTimeoutMs / 1000) + 's (' + s.seen + ')');
 }
 
@@ -5774,10 +5955,10 @@ function watchInstall(a) {
 function bundlesWritten() {
     var now = nowS();
     return [mainJs(), FALLBACK_COPY, appManagementJs()].reduce(function (newest, p) {
-        try {
-            var m = fs.statSync(p).mtime.getTime() / 1000;
-            return m > now + 60 ? newest : Math.max(newest, m);
-        } catch (e) { return newest; }
+        var t;
+        try { t = fs.statSync(p).mtime.getTime() / 1000; } catch (e) { return newest; }
+        /* later than the clock: written before this start, whose clock is not set yet */
+        return t > now + 1 ? newest : Math.max(newest, t);
     }, 0);
 }
 /* The running manager's pid and start in epoch seconds (null when
@@ -5785,6 +5966,14 @@ function bundlesWritten() {
 function managerStart() {
     var pid = managerPid();
     return pid ? { pid: pid, started: processStart(pid) } : null;
+}
+/* Whether manager m started before the files it loads were last written. On
+ * iDrive 7 by the uptimes recorded with the pair in place, which a
+ * correction of the clock after the start leaves right; else by the files' times. */
+function startedBefore(m) {
+    var w = pairWritten(), st = w && procStatInfo(m.pid);
+    if (w && st) return w.boot === bootId() && Number(st.ticks) / 100 < w.up;
+    return bundlesWritten() > m.started;
 }
 /* The in-place hook's code in a fallback copy's text, or null without one. */
 function inplaceHookOf(text) {
@@ -5795,7 +5984,7 @@ function inplaceHookOf(text) {
  * runs older code than the files hold. */
 function managerStale() {
     var m = managerStart();
-    return !!m && m.started !== null && bundlesWritten() > m.started;
+    return !!m && m.started !== null && startedBefore(m);
 }
 /* A manager's start-up runs a provisioning pass once provisioning reaches
  * it, which updates an app marked PREINSTALLED from a newer package while
@@ -5804,20 +5993,20 @@ function managerStale() {
  * younger than the bounce minimum (a bounce of this run, app-privacy's
  * among them, or a boot just now) is given until then. */
 function waitStartedUp(what) {
-    var m = managerStart(), told = 0;
+    var m = managerStart(), told = -Infinity;
     for (;;) {
         if (!m) return;
         var left = m.started === null ? CFG.bounceMinUpS : m.started + CFG.bounceMinUpS - nowS();
         if (left <= 0) return;
-        if (Date.now() - told >= CFG.inplaceReportMs) {
+        if (monoMs() - told >= CFG.inplaceReportMs) {
             say('waiting ' + Math.ceil(left) + 's more for the app manager (pid ' + m.pid + '), up ' +
                 Math.max(0, Math.floor(CFG.bounceMinUpS - left)) + 's, to finish starting before ' + what +
                 ': its start-up provisioning pass would update the app while its tile goes in');
-            told = Date.now();
+            told = monoMs();
         }
         sleepMs(Math.min(1000, Math.ceil(left * 1000)));
         var now = managerStart();
-        if (now && m && now.pid !== m.pid) told = 0;
+        if (now && m && now.pid !== m.pid) told = -Infinity;
         m = now;
     }
 }
@@ -5828,8 +6017,8 @@ function hookNow() {
     var m = managerStart(), st = readJsonOrNull(inplaceStatusFile());
     if (!m) return { why: 'no app manager is running' };
     if (m.started === null) return { why: 'its start time is unreadable' };
-    if (bundlesWritten() > m.started) return { why: 'its main.js or AppManagement.js was written after it started' };
-    if (st && st.pid === m.pid && typeof st.start === 'number' && Math.abs(st.start / 1000 - m.started) < 5) {
+    if (startedBefore(m)) return { why: 'its main.js or AppManagement.js was written after it started' };
+    if (hookIsOf(st, m)) {
         /* MainApp-21's hook stays off for the boot after a restart it may have caused */
         return st.state === 'off' ? { why: 'its in-place hook is off until the next start: ' + st.why } : { pid: m.pid };
     }
@@ -5901,17 +6090,37 @@ function inplaceAnswer(id) {
 function inplaceAsk(app, version, action) {
     var m = inplaceManager();
     if (!m.pid) return { why: m.why };
-    var id = process.pid + '-' + Date.now(), notAfter = Date.now() + CFG.inplaceAckMs, st = null;
     say('asking the running app manager (pid ' + m.pid + ') to ' + action + ' ' + app + (version ? ' ' + version : '') + ' in place');
+    var asked = { app: app, version: version, action: action }, from = monoMs(), st = inplaceSend(asked, CFG.inplaceAckMs);
+    /* the head unit's clock was set in between: expired by the new time, never taken */
+    if (st && st.state === 'refused' && st.error === 'expired' && monoMs() - from < CFG.inplaceAckMs) st = inplaceSend(asked, CFG.inplaceAckMs);
+    if (!st) return { why: 'the app manager did not take the request within ' + Math.round(CFG.inplaceAckMs / 1000) + 's' };
+    return { pid: m.pid, id: st.request, st: st };
+}
+/* The hook's first answer to request r, taken within ackMs or never; null without one. */
+var inplaceSent = 0;
+function inplaceSend(r, ackMs) {
+    var id = process.pid + '-' + Date.now() + '-' + (++inplaceSent), st, until = monoMs() + ackMs + 3000;
     mkdirp(INPLACE_DIR, 0o755);
     try {
-        writeAtomic(INPLACE_REQUEST, JSON.stringify({ id: id, app: app, version: version, action: action,
-            notAfter: notAfter }) + '\n', 0o644);
-        /* the manager takes it by notAfter or never */
-        while (!(st = inplaceAnswer(id)) && Date.now() < notAfter + 3000) sleepMs(Math.min(CFG.watchPollMs, 250));
+        writeAtomic(INPLACE_REQUEST, JSON.stringify(Object.assign({ id: id }, r, { notAfter: Date.now() + ackMs })) + '\n', 0o644);
+        while (!(st = inplaceAnswer(id)) && monoMs() < until) sleepMs(Math.min(CFG.watchPollMs, 250));
     } finally { rmrf(INPLACE_REQUEST); }
-    if (!st) return { why: 'the app manager did not take the request within ' + Math.round(CFG.inplaceAckMs / 1000) + 's' };
-    return { pid: m.pid, id: id, st: st };
+    return st;
+}
+/* Whether the hook of manager m answers: a request without a valid action,
+ * which it refuses. Asked once per run, by a run that holds the lock; an
+ * answer holds for as long as that process runs (HOOK_ANSWERED, in RAM). */
+var hookAsked = {}, HOOK_ANSWERED = path.join(CFG.run, 'hook-answered.json');
+function hookAnswers(m) {
+    var ps = procStatInfo(m.pid), had = readJsonOrNull(HOOK_ANSWERED);
+    if (ps && had && had.pid === m.pid && had.ticks === ps.ticks) return true;
+    if (m.pid in hookAsked) return hookAsked[m.pid];
+    try { if (fs.readFileSync(LOCK_FILE, 'utf8').split(' ')[0] !== String(process.pid)) return false; } catch (e) { return false; }
+    var st = inplaceSend({ app: 'mgu-deploy', action: 'answer' }, 6000);
+    hookAsked[m.pid] = !!st && st.pid === m.pid;
+    if (hookAsked[m.pid] && ps) writeAtomic(HOOK_ANSWERED, JSON.stringify({ pid: m.pid, ticks: ps.ticks }) + '\n', 0o644);
+    return hookAsked[m.pid];
 }
 /* The app manager's installer rejected this app's install or update (the
  * hook's trace has the run failing), as opposed to its AppManagement child
@@ -6002,11 +6211,11 @@ function installInPlace(a, existing, mayLeave) {
 function watchInPlace(a, existing, q, mayLeave) {
     var action = existing ? 'update' : 'install';
     var m = { pid: q.pid }, id = q.id, st = q.st, poll = Math.min(CFG.watchPollMs, 1000);
-    var doneAt = null, t0 = Date.now(), reported = t0, s, cur;
-    var secs = function () { return Math.round((Date.now() - t0) / 1000) + 's'; };
+    var doneAt = null, t0 = monoMs(), reported = t0, s, cur;
+    var secs = function () { return Math.round((monoMs() - t0) / 1000) + 's'; };
     for (;;) {
-        if (st.state === 'running' && Date.now() - reported >= CFG.inplaceReportMs) {
-            reported = Date.now();
+        if (st.state === 'running' && monoMs() - reported >= CFG.inplaceReportMs) {
+            reported = monoMs();
             say('the app manager is on it (' + secs() + '): ' + inplaceTrace(st, a.id));
         }
         s = installState(a);
@@ -6025,20 +6234,20 @@ function watchInPlace(a, existing, q, mayLeave) {
                 m.pid + ') as uid ' + s.uid + ' (source ' + s.source + ')');
             return { uid: s.uid };
         }
-        if (doneAt !== null && Date.now() - doneAt >= 2 * CFG.watchPollMs) {
+        if (doneAt !== null && monoMs() - doneAt >= 2 * CFG.watchPollMs) {
             throw fail('the app manager ' + (existing ? 'updated ' : 'installed ') + a.id + ' in place, but not as ' +
                 a.version + ' (' + s.seen + ')');
         }
-        if (mayLeave && st.state === 'running' && Date.now() - t0 >= CFG.inplaceStartMs && !inplaceHanded(st, a.id)) {
+        if (mayLeave && st.state === 'running' && monoMs() - t0 >= CFG.inplaceStartMs && !inplaceHanded(st, a.id)) {
             unstartedInPlace = { id: id, app: a.id, pid: m.pid };
             return { why: 'the app manager had not started the in-place ' + action + ' after ' + secs() + ' (' + inplaceTrace(st, a.id) + ')',
                 unstarted: unstartedInPlace };
         }
-        if (Date.now() - t0 >= CFG.watchTimeoutMs) {
-            throw fail('app manager did not ' + action + ' ' + a.id + ' ' + a.version + ' in place within ' +
+        if (monoMs() - t0 >= CFG.watchTimeoutMs) {
+            throw unfinishedApp('app manager did not ' + action + ' ' + a.id + ' ' + a.version + ' in place within ' +
                 Math.round(CFG.watchTimeoutMs / 1000) + 's (' + s.seen + '); not bounced, it may still be installing');
         }
-        if (st.state === 'done' && doneAt === null) doneAt = Date.now();
+        if (st.state === 'done' && doneAt === null) doneAt = monoMs();
         sleepMs(poll);
         st = inplaceAnswer(id) || st;
     }
@@ -6623,9 +6832,12 @@ function freshCodeCache(id, uid) {
 function installApp(a, state, decision) {
     var existing = decision.existing || null, entry;
     say('installing app ' + a.id + ' ' + a.version + (existing ? ' (update of ' + existing.version + ')' : ''));
-    ensurePrivacy();
+    /* the pair in place is the one recorded and the manager runs it: nothing to apply or build,
+     * whatever waits for the next start */
+    var ready = pairReady();
+    if (ready) ensureLocalOnlyListed(); else ensurePrivacy();
     ensureCertCopy();
-    var kept = ensureFallback(state, true);
+    var kept = ready || ensureFallback(state, true);
     if (existing && managerStale() && fs.existsSync(FALLBACK_COPY) &&
         inplaceHookOf(fs.readFileSync(FALLBACK_COPY, 'utf8')) !== null) {
         say('the app manager runs older code than its main.js or AppManagement.js: restarting it before the update, ' +
@@ -7104,11 +7316,11 @@ function cleanNpmCache(id) {
 function uninstallInPlace(id, version) {
     var q = inplaceAsk(id, version, 'uninstall');
     if (!q.pid) return { why: q.why };
-    var st = q.st, t0 = Date.now(), reported = t0, poll = Math.min(CFG.watchPollMs, 1000), cur;
-    var secs = function () { return Math.round((Date.now() - t0) / 1000) + 's'; };
+    var st = q.st, t0 = monoMs(), reported = t0, poll = Math.min(CFG.watchPollMs, 1000), cur;
+    var secs = function () { return Math.round((monoMs() - t0) / 1000) + 's'; };
     for (;;) {
-        if (st.state === 'running' && Date.now() - reported >= CFG.inplaceReportMs) {
-            reported = Date.now();
+        if (st.state === 'running' && monoMs() - reported >= CFG.inplaceReportMs) {
+            reported = monoMs();
             say('the app manager is on it (' + secs() + '): ' + inplaceTrace(st, id));
         }
         cur = managerPid();
@@ -7124,7 +7336,7 @@ function uninstallInPlace(id, version) {
             say(id + ' uninstalled in place by the app manager (pid ' + q.pid + ')');
             return { done: true };
         }
-        if (Date.now() - t0 >= CFG.watchTimeoutMs) {
+        if (monoMs() - t0 >= CFG.watchTimeoutMs) {
             return { why: 'the app manager did not uninstall ' + id + ' in place within ' + Math.round(CFG.watchTimeoutMs / 1000) + 's',
                 taken: true };
         }
@@ -7162,7 +7374,7 @@ function uninstallApp(id, state, keepPackages) {
     removeDisplaced(state, id);
     var ops = preinstalledFor(id).map(function (p) { return { type: 'delete', path: p }; });
     if (ops.length) rootfsWindow(ops);
-    if (fallbackPresent()) rebuildFallback(!!r.done);
+    if (fallbackPresent() && !(r.done && pairReady())) rebuildFallback(!!r.done);
     cleanNpmCache(id);
     var unknownHome = r.done && fs.existsSync(home) && !(now && now.name === id);
     if (!FAKE && !unknownHome && !(taken = taken || uidTakenBy(uid, id))) {
@@ -8154,9 +8366,14 @@ function syncListingId8() {
  * (main.js stays bound as it is). */
 function refreshFallbackUnit() {
     takeSnapshot('listing', [path.join(CFG.systemd, FALLBACK_UNIT)]);
-    rootfsWindow([{ type: 'copy', src: fallbackUnitSource(), path: path.join(CFG.systemd, FALLBACK_UNIT), mode: 0o644 }]);
-    daemonReload();
+    layFallbackUnit(fallbackUnitSource());
     pruneBackups();
+}
+function layFallbackUnit(src) {
+    var dest = path.join(CFG.systemd, FALLBACK_UNIT);
+    if (bytesEqualFile(fs.readFileSync(src), dest)) return;
+    rootfsWindow([{ type: 'copy', src: src, path: dest, mode: 0o644 }]);
+    daemonReload();
 }
 /* status on iDrive 7, run as root: lists the apps id7Unlisted() names, and,
  * on a unit known to be iDrive 7 (unitInfo), brings the fallback's boot
@@ -9175,7 +9392,7 @@ function fallbackBuildSource() {
 function buildFallbackCopy(dest, input) {
     var build = fallbackBuildSource();
     if (!fs.existsSync(build)) throw refuse('fallback_build.js missing beside mgu-deploy.js');
-    var r = run(CFG.node, [build, input || mainJs(), dest, customAppsFile(), INPLACE_REQUEST], { allowFail: true });
+    var r = run(CFG.node, [build, input || mainJs(), dest, customAppsFile(), INPLACE_REQUEST, CFG.run], { allowFail: true });
     process.stdout.write(r.stdout || '');
     if (r.status !== 0) throw refuse('fallback build refused: ' + (r.stderr || '').trim());
 }
@@ -9235,6 +9452,12 @@ function preflightFallback() {
  * keeps installing in place, with no bounce, and the boot unit builds the
  * new copy at the next start. True when it stayed. */
 function rebuildFallback(keepRunning) {
+    if (pairKept()) {
+        dropStaleBind();
+        if (binds() && !bindMounted(mainJs())) bindCopy();
+        return true;
+    }
+    pairBegin();
     var wasBound = binds() && bindMounted(mainJs()), tmp, kept = false;
     /* asked while main.js is still bound: the wait for a young manager never leaves the stock file exposed */
     var running = keepRunning && (FAKE || wasBound) ? inplaceManager().pid || null : null;
@@ -9254,6 +9477,8 @@ function rebuildFallback(keepRunning) {
     rmrf(tmp);
     if (binds()) bindCopy();
     if (fs.existsSync(privacyTool()) && !guardWhy()) privacyApplyQuiet(null);
+    pairNote();
+    if (!kept) pairBuilt = pairKeyText(fallbackBuildSource());
     return kept;
 }
 /* Whether the fallback copy's in-place hook is the one in built. */
@@ -9298,6 +9523,7 @@ function dropStaleBind() {
 function unbindFallback() {
     var wasBound = binds() && bindMounted(mainJs());
     if (wasBound) runOk(CFG.umount, [mainJs()]);
+    pairDrop();
     rmrf(FALLBACK_COPY);
     rmrf(FALLBACK_COPY + '.stamp');
     rmrf(RELIST_STAMP);
@@ -9307,9 +9533,10 @@ function unbindFallback() {
     if (fs.existsSync(privacyTool()) && !guardWhy()) privacyApplyQuiet(null);
 }
 /* After a restore or a rolled-back change: the copy follows whether the
- * unit is there. */
+ * unit is there, and stays as it is while the manager runs it (pairReady). */
 function settleFallback() {
-    if (fallbackPresent()) rebuildFallback(); else unbindFallback();
+    pairOk = null;
+    if (!fallbackPresent()) unbindFallback(); else if (!pairReady()) rebuildFallback();
 }
 /* Turns the fallback on, or refreshes it: builder, unit, link and recmgr
  * entry where they differ, the copy rebuilt and bound (keepRunning:
@@ -9436,8 +9663,8 @@ function managerRunsCopy() {
     try { copy = fs.readFileSync(FALLBACK_COPY, 'utf8'); } catch (e) { return false; }
     if (inplaceHookOf(copy) === null) return !managerStale();
     if (hookAnnounced(m)) return true;
-    var lb = lastBounceAt();
-    if (m.started !== null && lb > 0 && m.started >= lb - 1 && m.started + CFG.bounceMinUpS > nowS()) {
+    var lb = lastBounceAt(), b = readGuard().bounce, up = b && typeof b.up === 'number' ? startUp(m.pid) : null;
+    if (m.started !== null && lb > 0 && (up !== null ? up >= b.up - 1 : m.started >= lb - 1) && m.started + CFG.bounceMinUpS > nowS()) {
         answerHoldsUntil((m.started + CFG.bounceMinUpS) * 1000);
         return true;
     }
@@ -9446,8 +9673,19 @@ function managerRunsCopy() {
 /* The copy's in-place hook announced itself for manager m. */
 function hookAnnounced(m) {
     var st = readJsonOrNull(inplaceStatusFile());
-    return !!st && st.pid === m.pid && st.state !== 'off' && typeof st.start === 'number' && m.started !== null &&
-        Math.abs(st.start / 1000 - m.started) < 5;
+    return hookIsOf(st, m) && st.state !== 'off';
+}
+/* Whether manager m wrote hook status st: its pid, in this boot, after its
+ * start by the uptime (the kernel's count since the boot, sleep included,
+ * for both; Node 8 gives the hook whole seconds of it). A hook that writes no uptime (an earlier copy): the
+ * same start by the clock, or, as each start of the head unit begins in the
+ * past and sets its clock later, which moves one but not the other, an answer. */
+function hookIsOf(st, m) {
+    if (!st || st.pid !== m.pid) return false;
+    var ps = procStatInfo(m.pid);
+    if (typeof st.up === 'number' && ps && st.boot === bootId() && st.up + 1 > Number(ps.ticks) / 100) return true;
+    return typeof st.start === 'number' && m.started !== null &&
+        (Math.abs(st.start / 1000 - m.started) < 5 || (typeof st.up !== 'number' && st.state !== 'off' && !isId8() && hookAnswers(m)));
 }
 function fallbackOn(state) {
     preflightFallback();
@@ -9496,6 +9734,309 @@ function fallbackOff(state, opts) {
         throw e;
     }
     say('provisioning fallback off');
+}
+
+/* ---- the pair (iDrive 7) ------------------------------------------------------ */
+/* The fallback copy and AppManagement.js change together, at a start of the
+ * head unit, before MainApp runs (fallback_pair.js, run by the boot unit).
+ * So a new app-privacy or deploy tool whose files would change the pair is
+ * built and checked on temporary copies, made current, and waits for the
+ * next start ("Restart pending"); until then neither file is written and
+ * MainApp is not restarted. pair.json records the checksums of the pair
+ * applied, never the versions installed: while the files have them and the
+ * manager started after both were written, app changes go on in place
+ * (pairReady), whatever waits.
+ *
+ * Everything else (the first app on a stock unit, a pair that is not the
+ * one recorded, an app change the manager cannot take in place) applies
+ * and builds at once and restarts the manager. That is a trial too: the
+ * pair before is saved first (pairBegin), and a manager that dies within
+ * its watch (guardTrip) has the next start put it back. */
+var PAIR_IDS = ['app-privacy', 'mgu-deploy'];
+/* pairReady's answer, once per run until something changes the pair; the key
+ * (pairKeyText) of what this run built and put in place. */
+var pairOk = null, pairBuilt = null;
+function pairLib() { return require(selfFile('fallback_pair.js')); }
+function pairLayout() { return pairLib().layout(DEPLOY_DIR, CFG.run); }
+function pairRecord() { return pairLib().readRecord(pairLayout()); }
+function pairApplies() { return !isId8() && fallbackPresent() && fs.existsSync(appManagementJs()); }
+function pairNow() { return { main: shaOrNull(FALLBACK_COPY), app: shaOrNull(appManagementJs()) }; }
+/* The checksums of the pair in place as recorded, or null. */
+function pairLive(rec) {
+    if (!rec.trial) return rec.applied || null;
+    if (rec.trial.failed) return rec.trial.prev.main ? rec.trial.prev : null;
+    return rec.trial.next;
+}
+/* When the pair in place, as recorded, was written; null when that is not known. */
+function pairWritten() {
+    if (!pairApplies()) return null;
+    var rec = pairRecord(), w = rec.trial && !rec.trial.failed ? rec.trial.written : rec.written;
+    return w && w.boot && typeof w.up === 'number' && pairIntact() ? w : null;
+}
+function pairIntact() { return pairLib().samePair(pairLive(pairRecord()), pairNow()); }
+function pairReady() {
+    if (pairOk === null) {
+        try { pairOk = pairLooksReady(); }
+        catch (e) { warn('the app manager\'s files were not compared: ' + e.message); pairOk = false; }
+    }
+    return pairOk;
+}
+function pairLooksReady() {
+    var m = managerStart(), rec, link = null;
+    try { link = fs.readlinkSync(path.join(CFG.systemd, 'multi-user.target.wants', FALLBACK_UNIT)); } catch (e) { /* not enabled */ }
+    if (!pairApplies() || link !== '../' + FALLBACK_UNIT || (binds() && !boundToCopy()) || !fs.existsSync(FALLBACK_COPY) ||
+        !fs.existsSync(customAppsFile()) || !fs.existsSync(privacyTool()) || guardWhy() || retiredBackups().length ||
+        !m || m.started === null || startedBefore(m)) return false;
+    rec = pairRecord();
+    return pairLive(rec) ? pairIntact() : pairAdopt(rec, m);
+}
+/* A pair an earlier deploy tool put in place, recorded as it is: app-privacy
+ * finds its patch in both files, and the manager runs them, its hook up. */
+function pairAdopt(rec, m) {
+    if (rec.trial || (inplaceHookOf(fs.readFileSync(FALLBACK_COPY, 'utf8')) !== null && !hookAnnounced(m))) return false;
+    var lib = pairLib(), L = pairLayout(), r = run(CFG.node, [privacyTool(), 'check', '--json'], { allowFail: true, timeout: 120000 });
+    var res = lastJsonLine(r.stdout);
+    if (r.status !== 0 || !res || res.state !== 'patched' || res.restartNeeded) return false;
+    mkdirp(L.dir);
+    lib.put(L.patcher, fs.readFileSync(privacyTool()));
+    rec.base = withStockMain(lib.md5Of);
+    rec.applied = pairNow();
+    var st = procStatInfo(m.pid);
+    rec.written = st ? lib.writtenAt(Number(st.ticks) / 100 - 1) : null;
+    lib.writeRecord(L, rec);
+    return true;
+}
+/* The record, with the script that made the pair in place beside it: a pair
+ * an earlier deploy tool put there, whose first replacement failed before
+ * pairAdopt, has none until app-privacy finds its own patch in it. */
+function pairPatcher() {
+    var rec = pairRecord(), file = pairLayout().patcher, r, res;
+    if (rec.trial || fs.existsSync(file)) return rec;
+    r = run(CFG.node, [privacyTool(), 'check', '--json'], { allowFail: true, timeout: 120000 });
+    res = lastJsonLine(r.stdout);
+    if (r.status === 0 && res && res.state === 'patched' && !res.nextStart) pairLib().put(file, fs.readFileSync(privacyTool()));
+    return rec;
+}
+/* fn(the main.js under the fallback copy), read through a bind of its
+ * folder, which leaves the copy bound where MainApp looks. */
+function withStockMain(fn) {
+    if (FAKE || !bindMounted(mainJs())) return fn(mainJs());
+    var dir = path.join(CFG.run, 'stock-src');
+    mkdirp(dir);
+    runOk(CFG.mount, ['--bind', path.dirname(mainJs()), dir]);
+    try { return fn(path.join(dir, path.basename(mainJs()))); }
+    finally { if (run(CFG.umount, [dir], { allowFail: true }).status !== 0) warn(dir + ' stays mounted until the next start'); }
+}
+/* What the pair is made from: the builder and app-privacy's script. */
+function pairFiles() { return { build: FALLBACK_BUILD_INSTALLED, privacy: fs.existsSync(privacyTool()) ? privacyTool() : null }; }
+function pairKeyText(build) {
+    return pairLib().keyText(pairLib().keyOf(build, pairFiles().privacy));
+}
+/* The checksums of the pair files f make, built on temporary copies by the
+ * version that will build it at the start (f.pair); refused when either
+ * file does not fit or parse. */
+function pairMake(f) {
+    var lib = pairLib(), L = pairLayout(), rec = pairRecord(), out = path.join(CFG.run, 'pair-' + process.pid), app = appManagementJs(), r;
+    try {
+        r = withStockMain(function (stock) {
+            return run(CFG.node, [f.pair && fs.existsSync(f.pair) ? f.pair : selfFile('fallback_pair.js'), 'build', JSON.stringify({
+                mainIn: stock, appIn: app, out: out, build: f.build, privacy: f.privacy,
+                patcher: f.alone ? null : lib.patcherOf(L, rec, shaOrNull(app)), buildArgs: [customAppsFile(), INPLACE_REQUEST, CFG.run]
+            })], { allowFail: true, timeout: 300000 });
+        });
+    } finally { rmrf(out); }
+    var made = r.status === 0 ? lastJsonLine(r.stdout) : null;
+    if (made) return made;
+    throw (r.status === 3 ? refuse : fail)(oneLine(r.stderr.trim() || 'the build did not run'));
+}
+/* Before tool version c, its files in dir, replaces the one installed: the
+ * pair it would make, { id, key, made }, or null where nothing waits (not
+ * one of the two, a first install, iDrive 8, no fallback; app-privacy while
+ * the pair in place is not known to be the one the manager runs). had: an
+ * answer given before in this run, good while the other script is the same.
+ * A version that does not make a pair, or whose pair failed at a start, is refused. */
+function pairStage(c, dir, had) {
+    if (PAIR_IDS.indexOf(c.id) < 0 || !pairApplies()) return null;
+    var before = currentTarget(path.join(CFG.varOpt, c.id)), f = pairFiles(), key, bad;
+    if (!before || before === c.version) return null;
+    if (c.id === 'app-privacy') f.privacy = env('MGU_DEPLOY_PRIVACY', path.join(dir, 'patch_mainapp.js'));
+    else { f.build = path.join(dir, 'fallback_build.js'); f.pair = path.join(dir, 'fallback_pair.js'); }
+    if (!fs.existsSync(f.build) || (c.id === 'app-privacy' && (!fs.existsSync(f.privacy) || !pairReady()))) return null;
+    key = pairLib().keyOf(f.build, f.privacy);
+    if (had && pairLib().sameKey(had.key, key)) return had;
+    bad = pairLib().failedAs(pairRecord(), key);
+    if (bad) throw refuse(c.id + ' ' + c.version + ' was tried at a start of this head unit: ' + bad.why + '; it takes a newer version');
+    /* a deploy tool without fallback_pair.js builds the pair itself at the next start, from the files in place and
+     * with no way back: only once the installed app-privacy is the one MainApp runs with */
+    if (c.id === 'mgu-deploy' && !fs.existsSync(f.pair)) {
+        f.alone = true;
+        var rec = pairReady() && pairPatcher() || pairRecord(), kept = pairKept();
+        if (rec.trial || (rec.applied && shaOrNull(pairLayout().patcher) !== key.privacy)) {
+            throw refuse(c.id + ' ' + c.version + ' cannot be installed while app-privacy ' + currentTarget(path.join(CFG.varOpt, 'app-privacy')) +
+                ' is not in effect: ' + (kept ? kept.why : 'restart the head unit first'));
+        }
+    }
+    try { return { id: c.id, key: key, made: pairMake(f) }; }
+    catch (e) {
+        e.message = c.id + ' ' + c.version + ' does not fit this head unit\'s app manager: ' + e.message + '; nothing was installed';
+        throw e;
+    }
+}
+/* The version pairStage checked is current: pending when its pair is not the one in place. */
+function pairWaits(state, pair) {
+    if (pair.id !== 'mgu-deploy') { selfInstall(); if (fallbackUnitOld()) refreshFallbackUnit(); }
+    state.pair_seen = pairLib().keyText(pair.key);
+    pairPending(state, pair.id, pair.made);
+}
+/* The pending entries of the two, from the pair they make now (made): none
+ * when it is the one in place. */
+function pairPending(state, id, made) {
+    var lib = pairLib(), rec = pairRecord(), waits = !lib.samePair(made, pairLive(rec) || pairNow());
+    if (!waits) {
+        state.pending_reboot = state.pending_reboot.filter(function (p) { return PAIR_IDS.indexOf(p.id) < 0 || p.reason !== PENDING_NEXT_START; });
+        return;
+    }
+    /* a stamp made for a pair kept lists the scripts, which another version may share: with a line more it matches
+     * no start, which then looks at the versions. The lines stay: the boot unit binds the copy by them when
+     * fallback_pair.js does not run, and with no record yet they alone say the copy fits this firmware. */
+    var stamp = FALLBACK_COPY + '.stamp';
+    if ((rec.failed || []).length && fs.existsSync(stamp)) fs.appendFileSync(stamp, 'a change waits\n');
+    addPending(state, id, PENDING_NEXT_START);
+    say(id + ': the app manager takes it at the next start of the head unit');
+}
+/* After a run that may have changed what the pair is made from without
+ * pairStage (this tool installing itself, a restore), or that built and
+ * put it in place at once: the pending entries, id's when something waits.
+ * Never throws. */
+function pairFollow(state, id) {
+    try {
+        if (!pairApplies() || !fs.existsSync(FALLBACK_BUILD_INSTALLED)) return;
+        var key = pairKeyText(FALLBACK_BUILD_INSTALLED);
+        if (pairBuilt === key && pairIntact()) {
+            state.pair_seen = key;
+            if (!pairRecord().trial) pairPending(state, id, pairNow());
+            return;
+        }
+        if (state.pair_seen === key) return;
+        if (!pairReady() && !pairLive(pairRecord())) return;
+        if (fallbackUnitOld() && currentTarget(DEPLOY_DIR) === VERSION) refreshFallbackUnit();
+        state.pair_seen = key;
+        if (!pairKept()) pairPending(state, id, pairMake(pairFiles()));
+    } catch (e) { warn('what the next start changes for the app manager is not known: ' + e.message); }
+}
+/* status, as root: pairFollow, once for each version an earlier deploy tool installed. */
+function syncPair() {
+    try {
+        if (!pairApplies() || statusHeld() || currentTarget(DEPLOY_DIR) !== VERSION || !fs.existsSync(FALLBACK_BUILD_INSTALLED) ||
+            loadState().pair_seen === pairKeyText(FALLBACK_BUILD_INSTALLED)) return;
+    } catch (e) { return; }
+    statusStep('the app manager\'s files', function () {
+        var s = loadState(), was = s.pair_seen;
+        pairFollow(s, 'mgu-deploy');
+        if (s.pair_seen !== was) saveState(s);
+    });
+}
+/* Why the pair in place is kept instead of the one the installed versions
+ * make, { why, at }, or null, also while that one is tried again. */
+function pairKept() {
+    if (!pairApplies()) return null;
+    var rec = pairRecord();
+    return rec.trial && !rec.trial.failed ? null : pairLib().failedAs(rec, pairLib().keyOf(fallbackBuildSource(), pairFiles().privacy));
+}
+/* The first start on a new pair (one a start put in place: starts) is watched (fallback_pair.js): this tool
+ * neither writes the files nor restarts the manager until that is over,
+ * since the death it causes would count against the pair. */
+function pairQuiet() {
+    if (!pairApplies()) return;
+    var L = pairLayout(), from = monoS(), told = false, t;
+    while ((t = pairRecord().trial) && t.starts > 0 && !t.failed && fs.existsSync(L.trial) && monoS() - from < 2 * pairLib().WATCH_S) {
+        if (!told) say('waiting for the app manager\'s first start on its new files to prove itself');
+        told = true;
+        sleepMs(1000);
+    }
+}
+function pairBegin() {
+    pairOk = null;
+    if (!pairApplies()) return;
+    pairQuiet();
+    var lib = pairLib(), L = pairLayout(), rec = pairRecord(), now = pairNow(), good;
+    /* a failed first start's leavings, as the next start would clear them */
+    if (rec.trial && rec.trial.failed) {
+        pairUnwindApp();
+        rmrf(L.trial);
+        rmrf(L.back);
+        rec.trial = null;
+        lib.writeRecord(L, rec);
+        lib.dropPrevious(L);
+        now = pairNow();
+    }
+    if (rec.trial) return;
+    good = fs.existsSync(FALLBACK_COPY) && (!binds() || boundToCopy()) &&
+        (lib.samePair(rec.applied, now) || (managerRunsCopy() === true && !managerStale()));
+    lib.begin(L, rec, withStockMain(lib.md5Of), { main: good ? now.main : null, app: now.app }, { copy: FALLBACK_COPY, app: appManagementJs() });
+}
+/* The files as this run left them. Not recorded, the next start finds the
+ * trial begun and takes it from there. */
+function pairNote() {
+    pairOk = null;
+    if (!pairApplies()) return;
+    try { pairNoteNow(); } catch (e) { warn('the app manager\'s files are not recorded: ' + e.message); }
+}
+function pairNoteNow() {
+    var lib = pairLib(), L = pairLayout(), rec = pairRecord(), t = rec.trial, now = pairNow(), key;
+    if (!t || t.failed) return;
+    if (lib.samePair(now, t.prev)) {
+        rec.base = t.base;
+        rec.applied = t.prev.main ? t.prev : null;
+        rec.trial = null;
+        lib.writeRecord(L, rec);
+        lib.dropPrevious(L);
+        return;
+    }
+    key = lib.keyOf(fallbackBuildSource(), pairFiles().privacy);
+    t.next = now; t.key = key; t.written = lib.writtenAt();
+    if (key.privacy) lib.put(L.nextPatcher, fs.readFileSync(privacyTool()));
+    lib.writeRecord(L, rec);
+}
+/* The manager a restart started has been up for its watch. */
+function pairCommit() {
+    pairOk = null;
+    if (!pairApplies()) return;
+    var rec = pairRecord();
+    if (!rec.trial || rec.trial.failed || !pairLib().samePair(rec.trial.next, pairNow())) return;
+    pairLib().commit(pairLayout(), rec);
+}
+/* It died within it: the next start puts the pair before back. */
+function pairFail(why) {
+    pairOk = null;
+    if (!pairApplies()) return;
+    var rec = pairRecord();
+    if (!rec.trial || rec.trial.failed || !rec.trial.next || !readGuard().bounce) return;
+    pairLib().fail(pairLayout(), rec, why);
+}
+/* AppManagement.js itself as it reads now, where a failed first start left the one before bound over it. */
+function pairUnwindApp() {
+    var L = pairLayout(), rec = pairRecord(), file = appManagementJs();
+    if (binds() && bindMounted(file)) runOk(CFG.umount, [file]);
+    if (rec.trial && rec.trial.failed && fs.existsSync(L.app)) pairLib().putApp(file, L.app);
+}
+/* The fallback goes: no pair is kept, applied or tried. */
+function pairDrop() {
+    pairOk = null;
+    if (isId8()) return;
+    if (fs.existsSync(appManagementJs())) pairUnwindApp();
+    rmrf(pairLayout().dir);
+}
+/* status: state 'kept' (the installed versions' pair is not used, why),
+ * 'trial' (its first start), 'retry' (a start could not change it, why; the
+ * next tries again) or 'applied'. */
+function pairStatus() {
+    if (!pairApplies()) return null;
+    var rec = pairRecord(), kept = pairKept();
+    if (kept) return { state: 'kept', why: kept.why, at: kept.at };
+    if (rec.trial && !rec.trial.failed) return { state: 'trial', why: null, at: null };
+    if (rec.error) return { state: 'retry', why: rec.error.why, at: rec.error.at };
+    return { state: 'applied', why: null, at: null };
 }
 
 /* ---- the retired installer's leftovers ------------------------------------------ */
@@ -9773,16 +10314,17 @@ function journalTail(unit) {
     var r = run(CFG.journalctl, ['-u', unit, '-n', '5', '--no-pager', '-o', 'cat'], { allowFail: true });
     return (r.stdout || '').split('\n').filter(function (l) { return l; }).slice(-5);
 }
-function collectStatus(state) {
+function collectStatus(state, noJournal) {
     psSnapshot = psLines();
-    try { return collectStatusNow(state); } finally { psSnapshot = null; }
+    try { return collectStatusNow(state, noJournal); } finally { psSnapshot = null; }
 }
-function collectStatusNow(state) {
+function collectStatusNow(state, noJournal) {
     var fb = fallbackState(), components = [], pending = [], seen = {};
     fb.manager_runs_copy = isId8() ? null : managerRunsCopy();
     if (isId8()) fb.listed_by_manager = filledByManager();
     fb.refused = state.fallback_refused || null;
     fb.lost = fallbackLost() && ourInstalledApps().length > 0;
+    if (!isId8()) fb.pair = pairStatus();
     function pend(id, reason) {
         var k = id + ':' + reason;
         if (!seen[k]) { seen[k] = true; pending.push({ id: id, reason: reason }); }
@@ -9798,15 +10340,17 @@ function collectStatusNow(state) {
     tools.forEach(function (t) {
         var units = (t.component.units || []).map(function (u) {
             return { name: u.name, enabled: enabled[u.name],
-                active: active[u.name], journal: journalTail(u.name) };
+                active: active[u.name], journal: noJournal ? undefined : journalTail(u.name) };
         });
         if (recmgrPresent()) recmgrNamesOf(t.component).forEach(function (n) {
             if (recmgrHas(n) && !listLoaded && !recmgrLoaded(n)) pend(t.id, PENDING_RECMGR);
             else if (!recmgrHas(n) && (t.component.restart || []).length) pend(t.id, 'recmgr entry missing');
         });
-        var stale = t.id === 'mgu-deploy' ? null : toolStale(t, state);
+        var cut = unfinishedOf(state, t.id), isCut = !!cut && backLeft(cut);
+        var stale = t.id === 'mgu-deploy' ? null : isCut ? 'its install was cut short' :
+            cut ? 'its install was cut short, and ' + (cut.previous || 'the state before') + ' could not be put back (' + (cut.why || 'each time it was cut short') + ')' : toolStale(t, state);
         components.push({ id: t.id, kind: 'tool', version: t.version, units: units, provides: t.component.mguProvides || null,
-            previous: toolPrevious(t), stale: stale, kept: !!keptToolArtifact(t), needs_setup: needsSetup(state, t.id) });
+            previous: toolPrevious(t), stale: stale, kept: isCut || (cut ? !!cut.again : !!keptToolArtifact(t)), needs_setup: needsSetup(state, t.id) });
     });
     /* iDrive 8 goes back only in place (rollbackAppCmd) */
     var hook = isId8() ? hookNow() : null, backInPlace = !hook || (!!hook.pid && !hook.early);
@@ -9825,7 +10369,7 @@ function collectStatusNow(state) {
     var backupCount = 0, lost = lostReport(state);
     if (fs.existsSync(BACKUPS_DIR)) backupCount = fs.readdirSync(BACKUPS_DIR).length;
     var unit = unitInfo();
-    return { version: VERSION, unit: { hmi: unit.hmi, firmware: unit.firmware },
+    return { version: VERSION, can: ['install-batch'], unit: { hmi: unit.hmi, firmware: unit.firmware },
         recorder: isId8() ? recorderOwner() : undefined, components: components, pending_reboot: pending,
         last_apply: readJsonOrNull(ID8_LAST),
         last_verify: readJsonOrNull(VERIFY_LAST),
@@ -9924,7 +10468,7 @@ function readInputs() {
     return out;
 }
 function cmdStatus(args, crashList, live, limits, listing) {
-    var s = collectStatus(loadState());
+    var s = collectStatus(loadState(), args.json && args.noJournal);
     s.crash_list = crashList;
     s.service_limits = limits;
     if (live) s.live_installs = live;
@@ -9983,6 +10527,7 @@ function cmdStatus(args, crashList, live, limits, listing) {
         ' (unit ' + (s.fallback.unit_present ? 'present' : 'absent') +
         ', bind-mounted ' + s.fallback.main_bind_mounted + ', apps ' +
         (s.fallback.apps.join(', ') || '-') + ')');
+    if (s.fallback.pair && s.fallback.pair.why) say('  the app manager runs from the files it had before: ' + s.fallback.pair.why);
     say('backups: ' + s.backups + (s.stock_backup ? ' (stock present)' : ' (no stock)'));
     if (s.retired_leftovers.length) say("retired installer's leftovers: " + s.retired_leftovers.join(', '));
     if (s.stray_homes.length) say('app homes left behind: ' + s.stray_homes.map(function (h) { return h.id + ' ' + h.uid; }).join(', '));
@@ -10316,7 +10861,10 @@ var outerInstall = null;
  * outermost one settles it; one inside it (an app installed afresh) counts
  * towards it. */
 function cmdInstall(args) {
+    var within = batch;
     if (args.repair) reserve = REPAIR_RESERVE;
+    /* one inside a batch succeeds or fails as a whole */
+    batch = null;
     try {
         if (outerInstall) return installAll(args);
         return asOuterInstall(function () { return installAll(args); }, function (code) { return code === 0; }, args.keepSafeMode);
@@ -10325,7 +10873,7 @@ function cmdInstall(args) {
             if (e.noCapacity) noteRepairShort(args.artifacts, e); else holdFailedRepair(args.artifacts, e);
         }
         throw e;
-    }
+    } finally { batch = within; }
 }
 /* Why this start's repair found no room for an app, { <id>: why }: status
  * says it. Gone with the restart, whose repair tries again. */
@@ -10369,6 +10917,278 @@ function asOuterInstall(run, through, keep) {
         settleSafeMode(ok);
     }
 }
+/* ---- several components in one run (install-batch) ---------------------------- */
+/* install-batch --artifact <file>... [--needs <id>=<id>]... [--cancellable]
+ * [--keep-safe-mode] --yes: an install of several artifacts whose run is
+ * shared and whose outcomes are not (README.md, "Several components in one
+ * run"): one that is refused or fails is put back alone and the rest goes
+ * on. A command of its own, so a deploy tool without it refuses it before
+ * anything changes. null outside one: { report by file: done, failed... } */
+var batch = null;
+function cmdInstallBatch(args) {
+    if (!args.artifacts.length) throw refuse('install-batch needs --artifact');
+    if (args.otherSource || args.older || args.repair || args.leave || args.skipOlder) {
+        throw refuse('install-batch takes no --other-source, --older, --repair, --leave or --skip-older');
+    }
+    batch = { ended: {}, done: {}, failed: false, needs: {}, cancellable: !!args.cancellable };
+    (args.needs || []).forEach(function (n) {
+        var m = /^([^=]+)=([^=]+)$/.exec(n || '');
+        if (!m) throw refuse('--needs is <id>=<id>');
+        (batch.needs[m[1]] = batch.needs[m[1]] || []).push(m[2]);
+    });
+    /* as separate installs would: one that goes through leaves safe mode */
+    asOuterInstall(function () { return installAll(args); }, function () { return Object.keys(batch.done).length > 0; }, args.keepSafeMode);
+    return batch.failed ? 1 : 0;
+}
+/* A line of the run's report: "@batch " and a JSON object. Nothing else
+ * this tool prints starts so: what hooks and scripts print is prefixed. */
+function report(o) { say('@batch ' + JSON.stringify(o)); }
+/* The file artifact a came as. */
+function cameAs(a) { return a.from || a.file; }
+function batchAt(a, phase) { if (batch) report({ at: cameAs(a), phase: phase }); }
+/* What became of a (or a file that is no artifact), once: how is done,
+ * failed, cancelled or later (not begun: for another run). */
+function batchEnd(a, how, more) {
+    var file = typeof a === 'string' ? a : cameAs(a), o = {};
+    if (a.repair || batch.ended[file]) return;
+    batch.ended[file] = true;
+    if (how === 'done') batch.done[a.id] = true;
+    if (how === 'failed') batch.failed = true;
+    o[how] = file;
+    report(Object.assign(o, more));
+}
+function batchFailed(a, e) {
+    if (a.repair) { outerInstall.short = true; warn(a.id + ' ' + a.version + ' is not laid again: ' + e.message); return; }
+    if (e.later) { batchEnd(a, 'later'); return; }
+    process.stderr.write((typeof a === 'string' ? a : a.id + ' ' + a.version) + ': ' + e.message + '\n');
+    batchEnd(a, 'failed', { why: e.message, refused: e.code === 2 });
+}
+/* fn of each of list; in a batch, one it throws for is out of the run,
+ * reported, and the rest goes on. */
+function eachArtifact(list, fn) {
+    if (!batch) return list.map(fn);
+    var out = [];
+    list.forEach(function (a) {
+        try { out.push(fn(a)); } catch (e) { batchFailed(a, e); }
+    });
+    return out;
+}
+/* Whether a's turn in the batch comes: not an app's once MainApp did not
+ * finish one within watchTimeoutMs (appsWait), as each could wait as long in
+ * a run its caller ends after a time; not when what it needs of this run did
+ * not go through, and not once its caller took <file>.queued away
+ * (--cancellable), which this run takes itself to begin. */
+function batchTakes(a) {
+    if (!batch || a.repair) return true;
+    if (a.kind === 'app' && batch.appsWait) { batchEnd(a, 'later'); return false; }
+    if ((batch.needs[a.id] || []).some(function (id) { return !batch.done[id]; })) { batchEnd(a, 'later'); return false; }
+    if (batch.cancellable) {
+        try { fs.unlinkSync(cameAs(a) + '.queued'); }
+        catch (e) {
+            if (e.code !== 'ENOENT') throw e;
+            say(a.id + ' ' + a.version + ' cancelled');
+            batchEnd(a, 'cancelled');
+            return false;
+        }
+    }
+    batchAt(a, 'install');
+    return true;
+}
+/* The tools from work[i] on that go through their window of /, their
+ * restarts and their health check together: not app-privacy (the app
+ * manager's files), one that needs another of them, one laid again, current
+ * already, marked (markable) or taking over from another installer, nor one
+ * that shares a file with another. */
+function togetherFrom(state, work, i) {
+    var out = [], paths = {}, shared = alwaysSnapshotted();
+    for (; i < work.length; i++) {
+        var a = work[i], own;
+        if (a.kind !== 'tool' || a.id === 'app-privacy' || a.id === 'mgu-deploy' || a.repair || !markable(state, a) || i7Takeover(a).paths.length) break;
+        if ((batch.needs[a.id] || []).some(function (id) { return out.some(function (b) { return b.id === id; }); })) break;
+        own = artifactTouched(a).filter(function (p) { return shared.indexOf(p) < 0; });
+        if (own.some(function (p) { return paths[p]; })) break;
+        own.forEach(function (p) { paths[p] = true; });
+        out.push(a);
+    }
+    return out;
+}
+
+/* ---- tools of a batch cut short ---- */
+/* While a tool of a batch changes, or goes back, state.json
+ * tools[id].unfinished holds
+ *   version, previous, rootExisted, existed, backup, pid, boot
+ *            what is installed over what (previous null: nothing), and whether
+ *            the tool's folder and this version's were there
+ *   deactivated, activated  a hook of the versions before, or its own, ran
+ *            or was about to; undone: its own deactivate ran on the way back
+ *   back     { boot, units, stopped }: its way back has begun, with the
+ *            services to restart and those to start again in that boot
+ *   tries, why  the times it was begun, and why the last did not end
+ * until the install is recorded (recordTool replaces it) or the way back is
+ * through. Every step of the way back can be done again, the version going
+ * is removed last, and a run that finds the mark of a run that is gone does
+ * all of them (settleUnfinished): the next install or removal, the updater's
+ * repair (status calls the tool not working), or the check at the next
+ * start, which verify.json's BATCH_KEY makes due. After BACK_TRIES the mark
+ * stays for status to say so until an install of the tool goes through; the
+ * updater is told that no copy is kept, so it installs the tool from its
+ * source, until one was tried (again). */
+var BATCH_KEY = '(batch)';
+var BACK_TRIES = 5;
+function markOf(state, id) {
+    var u = state.tools && state.tools[id] && state.tools[id].unfinished;
+    return u && typeof u === 'object' ? u : null;
+}
+/* Whether a mark says all of what installing a replaces: not for the version
+ * that is current already, nor over an earlier installer's folder. A tool
+ * that carries one is not as it was before: it goes by itself, whole, and
+ * keeps its mark until that went through. */
+function markable(state, a) {
+    var root = path.join(CFG.varOpt, a.id), cur = lstatOrNull(path.join(root, 'current'));
+    return !markOf(state, a.id) && currentTarget(root) !== a.version && (!cur || cur.isSymbolicLink());
+}
+function noteUnfinished(state, a, backup) {
+    var root = path.join(CFG.varOpt, a.id);
+    if (!state.tools || typeof state.tools !== 'object') state.tools = {};
+    state.tools[a.id] = Object.assign({}, state.tools[a.id], { unfinished: { version: a.version, previous: currentTarget(root),
+        rootExisted: fs.existsSync(root), existed: fs.existsSync(path.join(root, 'versions', a.version)), backup: backup, pid: process.pid, boot: bootId() } });
+    batchDue(state);
+}
+/* The next start looks at the marks. */
+function batchDue(state) {
+    var v = readVerify();
+    if (v[BATCH_KEY] && v[BATCH_KEY].boot === bootId()) return;
+    ensureBootUnit(state, VERIFY_UNIT, VERIFY_NAME);
+    v[BATCH_KEY] = { version: null, previous: null, boot: bootId() };
+    writeVerify(v);
+}
+/* Marked tool id's hooks, on disk: before one runs, as its way back undoes it, and once that is done (undone). */
+function markHook(state, id, which) {
+    var u = markOf(state, id);
+    if (!u || (u[which] && !(which === 'activated' && u.undone))) return;
+    u[which] = true;
+    if (which === 'activated') delete u.undone; // there is something to undo again
+    saveState(state);
+}
+function clearUnfinished(state, id) {
+    var rec = state.tools && state.tools[id];
+    if (!rec || !rec.unfinished) return;
+    delete rec.unfinished;
+    if (!rec.version) delete state.tools[id];
+}
+function backLeft(u) { return (u.tries || 0) < BACK_TRIES; }
+/* The next start looks at the marks while one has tries left. */
+function endBatchMark(state) {
+    if (Object.keys(state.tools || {}).some(function (id) { var u = markOf(state, id); return u && backLeft(u); })) { batchDue(state); return; }
+    dropVerify(BATCH_KEY);
+}
+/* The mark on tool id of a run that is gone, else null. */
+function unfinishedOf(state, id) {
+    var u = markOf(state, id);
+    return u && !(u.boot === bootId() && u.pid !== process.pid && pidAlive(u.pid)) ? u : null;
+}
+/* The way back of marked tool id begins: on disk before its first step. */
+function beginBack(state, id, units, stopped) {
+    var u = markOf(state, id);
+    u.back = { boot: bootId(), units: units, stopped: stopped };
+    u.tries = (u.tries || 0) + 1;
+    saveState(state);
+}
+/* Marked tool id as it was before (its mark, u), from wherever an earlier
+ * attempt ended: only its own files from the snapshot and its own names out
+ * of the lists, which hold other tools' by now. a: the artifact, when this
+ * run installs it. Throws when a step failed; the mark then stays. */
+function putToolBack(state, id, a) {
+    var u = markOf(state, id), root = path.join(CFG.varOpt, id), dir = path.join(root, 'versions', u.version), cur = path.join(root, 'current');
+    var prevDir = u.previous ? path.join(root, 'versions', u.previous) : null, prev = prevDir ? readJsonOrNull(path.join(prevDir, 'component.json')) : null;
+    var c = readJsonOrNull(path.join(dir, 'component.json')), was = u.previous ? id + ' ' + u.previous : id, moved = toolMoved(state, id), failed = null;
+    /* a step the others do not wait for */
+    var step = function (fn) { try { fn(); } catch (e) { failed = failed || e; } };
+    if (c && c.id === id && currentTarget(root) !== null) {
+        /* the version going runs its deactivate first, as at its removal; a failed one keeps it current */
+        if (u.activated && c.deactivate && !u.undone) {
+            var dr = runHook(id, dir, c, 'deactivate', state);
+            if (!dr.ok) {
+                say(id + ' ' + u.version + ' stays current: deactivate ' + dr.why);
+                if (a) keepToolCopy(a);
+                recordTool(state, id, u.version);
+                return;
+            }
+            if (dr.reboot) addPending(state, prev ? id : 'mgu-deploy', (prev ? '' : id + ' removed: ') + dr.reboot);
+            markHook(state, id, 'undone');
+        }
+        say('rolling back ' + id + ' ' + u.version + (u.previous ? ' to ' + u.previous : '') + ' from ' + u.backup);
+        /* the names of the version going back in first, so no unit is without its entry; the snapshot has this
+         * version's folder as absent and current as it was: both later here */
+        var recText = recmgrText(), rec = prev ? recmgrOp(recmgrNamesOf(prev), []) : null, later = alwaysSnapshotted().concat(cur, dir);
+        if (rec) { rootfsWindow([rec]); recmgrOwnedDone(recText); }
+        restoreSnapshot(u.backup, readJson(path.join(u.backup, 'manifest.json')).entries.map(function (e) { return e.path; })
+            .filter(function (p) { return later.indexOf(p) < 0; }));
+        if (u.previous && currentTarget(root) !== u.previous) switchTool(id, root, u.previous);
+        removeToolPieces(prev ? declaredOnly(c, prev) : c, installedTools().filter(function (t) { return prev || t.id !== id; }), state);
+        runOk(CFG.systemctl, ['daemon-reload']);
+        var there = function (x) { return fs.existsSync(path.join(CFG.systemd, x)); };
+        (c.enable || []).map(function (en) { return en.unit; }).filter(function (x) { return /\.socket$/.test(x) && !there(x); })
+            .concat(u.back.units.filter(function (x) { return !there(x); })).forEach(function (x) { systemctl(['stop', x]); say('stopped ' + x); });
+        u.back.stopped.filter(there).forEach(function (x) { step(function () { runOk(CFG.systemctl, ['start', x]); say('started ' + x); }); });
+        step(function () { restartAgain(u.back.units.filter(there), was); });
+    }
+    /* its own ran, or one of the versions before: what is back runs its activate again. Set up under another
+     * firmware (moved), its files only: it needs setup, as after relayFiles. */
+    if (prev && moved && hasInstallStep(prev)) {
+        recordFiles(state, id, u.previous, 'the install of ' + u.version + ' failed after a firmware update', true);
+        say(was + ': its files are back, its install step waits for its next install or Set up');
+    } else if (prev && (u.deactivated || (u.activated && c))) {
+        step(function () { var why = reactivate(id, prevDir, state); if (why) throw fail(was + ': activate ' + why); });
+    }
+    if (failed) throw failed;
+    if (!u.previous) { rmrf(cur + '.new'); if (u.rootExisted) rmrf(cur); else rmrf(root); }
+    if (!u.existed) rmrf(dir);
+    if (!fs.existsSync(dir)) noteHook(state, id, u.version, 'gone');
+    pruneCreatedDirs(state);
+    clearUnfinished(state, id);
+}
+function settleUnfinished() {
+    var state = loadState(), ids = Object.keys(state.tools || {}).filter(function (id) { var u = unfinishedOf(state, id); return u && backLeft(u); });
+    /* the last one placed first */
+    ids.sort(function (a, b) { return String(markOf(state, a).backup) < String(markOf(state, b).backup) ? 1 : -1; });
+    ids.forEach(function (id) {
+        var u = markOf(state, id), root = path.join(CFG.varOpt, id), now = currentTarget(root), here = u.boot === bootId();
+        var c = readJsonOrNull(path.join(root, 'versions', String(u.version), 'component.json')), units = [], stopped = [];
+        var giveUp = function (why) {
+            u.tries = BACK_TRIES;
+            u.why = why;
+            warn(id + ' ' + u.version + ': its install was cut short, and it is not put back: ' + why);
+        };
+        if (!semverParts(String(u.version)) || (u.previous && !semverParts(String(u.previous))) ||
+            (!u.back && now !== u.version && now !== u.previous)) { clearUnfinished(state, id); return; } // changed since
+        if (now === u.version && ((!c && !u.back) || (c && !fs.existsSync(path.join(String(u.backup), 'manifest.json'))))) {
+            giveUp('nothing kept here says how it was');
+            return;
+        }
+        if (now === u.version || u.back) say(id + ' ' + u.version + ': its install was cut short; ' + (u.previous ? u.previous + ' comes back' : 'taken out again'));
+        if (u.back && u.back.boot === bootId()) { units = u.back.units; stopped = u.back.stopped; }
+        else if (c && (now === u.version || u.back)) {
+            /* stopping a service recmgr has not loaded restarts the head unit; one that keeps running through
+             * updates still runs the version before, but after a start */
+            var loaded = function (x) { return recmgrLoaded(recmgrBase(x)); };
+            var prev = u.previous ? readJsonOrNull(path.join(root, 'versions', u.previous, 'component.json')) : null;
+            units = c.keepRunning && here ? [] : runningServices(c).filter(loaded);
+            stopped = !here || !prev ? [] : (prev.restart || []).filter(function (x) {
+                return !(c.units || []).some(function (y) { return y.name === x; }) && loaded(x) && unitState(x, 'is-active') !== 'active';
+            });
+        }
+        beginBack(state, id, units, stopped);
+        try { putToolBack(state, id, null); }
+        catch (e) {
+            if (backLeft(u)) { u.why = oneLine(e.message); warn(id + ' ' + u.version + ' is not put back yet: ' + e.message); }
+            else giveUp(oneLine(e.message));
+        }
+    });
+    if (ids.length) saveState(state);
+    if (ids.length || readVerify()[BATCH_KEY]) endBatchMark(state);
+}
+
 /* An install, then the current apps it found waiting for an update after a
  * firmware update installed afresh, each with its data folder carried over. */
 function installAll(args) {
@@ -10378,15 +11198,22 @@ function installAll(args) {
     try { code = installRun(args, afresh); }
     catch (e) { afresh.forEach(function (r) { rmrf(r.file); }); throw e; }
     afresh.forEach(function (r) {
+        var were = failed.length;
         try {
             var app = installedApp(r.id);
             if (!app) return;
+            if (!batchTakes(r.artifact)) return;
             say('installing ' + r.id + ' ' + app.version + ' afresh: ' + r.why);
             var err = reinstallApp(app, r.file, keptFile(r.id, app.version), app.version);
             if (err) failed.push(r.id + ': ' + err.message);
             else say(r.id + ' ' + app.version + ' installed afresh');
-        } catch (e) { failed.push(r.id + ': ' + e.message); } finally { rmrf(r.file); }
+        } catch (e) { failed.push(r.id + ': ' + e.message); } finally {
+            rmrf(r.file);
+            if (batch && failed.length > were) batchFailed(r.artifact, fail('installing afresh failed: ' + failed[were]));
+            else if (batch) batchEnd(r.artifact, 'done');
+        }
     });
+    if (batch) return code;
     if (failed.length) throw fail('installing afresh failed: ' + failed.join('; '));
     return code;
 }
@@ -10422,7 +11249,11 @@ function installRun(args, afresh) {
     /* an install after a remove-all keeps the deploy tool */
     rmrf(REMOVE_ALL_FILE);
     try {
-        var validated = files.map(function (f) { return validateArtifact(f, stage); });
+        var validated = eachArtifact(files, function (f) {
+            var a = validateArtifact(f, stage);
+            if (batch) a.from = f;
+            return a;
+        });
         if (args.recorderInstall) {
             if (validated.length !== 1 || !sharedRecorder(validated[0].id) || validated[0].kind !== 'app' || args.repair) {
                 throw refuse('expected one Drive Recorder app');
@@ -10431,32 +11262,38 @@ function installRun(args, afresh) {
         }
         if (args.otherSource) validated.forEach(function (a) { a.otherSource = a.kind === 'tool'; });
         validated = orderArtifacts(validated);
-        validated.forEach(function (a) {
+        validated = eachArtifact(validated, function (a) {
             var why = foreignStore(a);
             if (why) throw refuse(why);
+            return a;
         });
         /* a kit (--skip-older) installs what is for this unit and leaves the rest */
-        validated = validated.filter(function (a) {
+        validated = eachArtifact(validated, function (a) {
             var why = incompatible(a);
             if (why && !args.skipOlder) throw refuse(why);
             if (why) say(a.id + ' ' + a.version + ' skipped: ' + why);
-            return !why;
-        });
+            return why ? null : a;
+        }).filter(Boolean);
         /* before app-privacy's check and anything that changes the unit */
         var noOap = codingStopsOap();
         if (noOap && managerPid()) noOap = null;
-        if (noOap && validated.some(function (a) {
-            return a.kind === 'app' && ['current', 'older'].indexOf(appDecision(a, args.skipOlder).action) < 0;
-        })) throw refuse(codingMissing(noOap));
-        if (!mgrDataReady() && validated.some(function (a) { return a.kind === 'app'; })) {
-            throw refuse('the app manager has not created its data folder yet (it does at its first start after a ' +
-                'reset of the head unit); install the app once it runs');
-        }
-        validated.forEach(function (a) {
+        validated = eachArtifact(validated, function (a) {
+            if (noOap && a.kind === 'app' && ['current', 'older'].indexOf(appDecision(a, args.skipOlder).action) < 0) throw refuse(codingMissing(noOap));
+            return a;
+        });
+        validated = eachArtifact(validated, function (a) {
+            if (a.kind === 'app' && !mgrDataReady()) {
+                throw refuse('the app manager has not created its data folder yet (it does at its first start after a ' +
+                    'reset of the head unit); install the app once it runs');
+            }
+            return a;
+        });
+        validated = eachArtifact(validated, function (a) {
             var foreign = a.kind === 'tool' && (a.service || a.provides || (a.component.dropins || []).length) ? foreignUnit(a.component) : null;
             if (foreign) {
                 throw refuse(a.id + ' ' + a.version + ': ' + foreign + ' is installed, but by no tool of ours (another manager runs it); remove it there first');
             }
+            return a;
         });
         if (!unitInfo().hmi) warn('which head unit this is is unknown (' + unitInfo().basis + '): mguHmi is not checked');
         if (args.skipOlder) {
@@ -10496,9 +11333,14 @@ function installRun(args, afresh) {
             validated.push(kept);
         });
         validated = orderArtifacts(validated);
-        preflightPrivacy(validated);
+        /* both of a run are checked together as each is installed; here each on its own, before anything changes */
+        validated = eachArtifact(validated, function (a) {
+            if (a.kind === 'tool') a.pair = pairStage(a.component, path.join(a.dir, 'files'));
+            preflightPrivacy([a]);
+            return a;
+        });
         var decisions = {};
-        validated.forEach(function (a) {
+        validated = eachArtifact(validated, function (a) {
             if (a.kind === 'app') decisions[a.id] = appDecision(a, args.skipOlder);
             /* the installed version again on iDrive 8: a queued removal of it is dropped */
             if (id8 && a.kind === 'app' && decisions[a.id].action === 'current' &&
@@ -10506,6 +11348,7 @@ function installRun(args, afresh) {
                 queueId8({ id: a.id });
                 say('the queued removal of ' + a.id + ' is dropped');
             }
+            return a;
         });
         if (!id8 && !noOap) {
             validated.forEach(function (a) {
@@ -10518,12 +11361,12 @@ function installRun(args, afresh) {
                     say(a.id + ' ' + a.version + ': ' + e.why + '; an install while the app manager runs installs it afresh');
                     return;
                 }
-                elsewhere[a.id] = e;
+                elsewhere[a.id] = Object.assign(e, { as: a });
             });
         }
-        var work = validated.filter(function (a) {
+        var work = eachArtifact(validated.filter(function (a) {
             return a.kind !== 'app' || ['current', 'older'].indexOf(decisions[a.id].action) < 0;
-        }).map(function (a) { return a.kind !== 'app' ? a : id8 ? id8Package(a) : checkSomeip(prepareApp(a)); });
+        }), function (a) { return a.kind !== 'app' ? a : id8 ? id8Package(a) : checkSomeip(prepareApp(a)); });
         validated.forEach(function (a) {
             if (a.kind === 'app' && decisions[a.id].action === 'older') {
                 say(a.id + ' ' + a.version + ' skipped; ' + decisions[a.id].existing.version + ' is installed');
@@ -10532,6 +11375,7 @@ function installRun(args, afresh) {
                 say(a.id + ' ' + a.version + ' already installed; ' + elsewhere[a.id].why + ': installed afresh after the rest');
             } else if (a.kind === 'app' && decisions[a.id].action === 'current') {
                 say(a.id + ' ' + a.version + ' already installed; nothing to change');
+                if (batch && batchTakes(a)) batchEnd(a, 'done');
             }
         });
         if (args.repair) {
@@ -10546,11 +11390,21 @@ function installRun(args, afresh) {
         if (!args.repair && state.held) work.forEach(function (a) {
             if (a.kind === 'app') delete state.held[a.id];
         });
-        var apps = work.some(function (a) { return a.kind === 'app'; }), migrated = id8;
-        if (apps || Object.keys(elsewhere).length) guardRefuse('an app install');
+        var isApp = function (a) { return a.kind === 'app'; };
+        if (batch) work = eachArtifact(work, function (a) { if (isApp(a)) guardRefuse('an app install'); return a; });
+        var apps = work.some(isApp), migrated = id8;
+        if (!batch && (apps || Object.keys(elsewhere).length)) guardRefuse('an app install');
         if (apps) cleanRootTemps(state);
-        checkInstallSpace(work);
-        if (apps && !id8) preflightFallback();
+        /* a batch looks at the room for each at its turn */
+        if (!batch) checkInstallSpace(work);
+        if (apps && !id8) {
+            try { preflightFallback(); } catch (e) {
+                if (!batch) throw e;
+                work.filter(isApp).forEach(function (a) { batchFailed(a, e); });
+                work = work.filter(function (a) { return !isApp(a); });
+                apps = false;
+            }
+        }
         /* every app current, the fallback lost: listed again after the
          * tools, with the one bounce app-privacy's waits for */
         var relist = !apps && !noOap && !guardWhy() && (fallbackLost() || id7Unlisted().length > 0 || listedUnseen(state).length > 0);
@@ -10570,11 +11424,13 @@ function installRun(args, afresh) {
             mkdirp(CFG.run);
             fs.writeFileSync(SAFE_MODE_LIFTED, process.pid + '\n');
         }
-        work.forEach(function (a) {
+        /* what a's change starts from: its snapshot and what is noted before it */
+        var begin = function (a) {
             /* after the tools, app-privacy among them, before the first app */
             if (a.kind === 'app' && !migrated) {
                 migrated = true;
                 try { migrateRetiredFirst(state); } catch (e) {
+                    migrated = false;
                     if (done.length) say('installed before this failure, and kept: ' + done.join(', '));
                     throw e;
                 }
@@ -10585,7 +11441,8 @@ function installRun(args, afresh) {
                     catch (e) { warn('our unlisted apps were not listed: ' + e.message); }
                 }
             }
-            var tx = {}, backup = takeSnapshot('install', artifactTouched(a));
+            var tx = {}, backup = takeSnapshot('install', artifactTouched(a)), cut = a.kind === 'tool' ? markOf(state, a.id) : null;
+            if (cut && !cut.again) { cut.again = true; saveState(state); }
             checkInstallSpace([a]);
             if (args.repair && a.kind === 'app') {
                 holdApp(state, a.id, a.version, 'installed again automatically once (' + new Date().toISOString() + '); ' +
@@ -10606,79 +11463,178 @@ function installRun(args, afresh) {
                 state.placed[a.id] = { version: a.version, sha256: sha256File(a.file) };
                 saveState(state);
             } else if (a.kind === 'app' && decisions[a.id].existing) saveAppFolders(tx, a, decisions[a.id].existing);
+            return { a: a, tx: tx, backup: backup, others: others };
+        };
+        /* Apps go to MainApp here, one at a time: state.inflight and the app's saved folders name one. */
+        var change = function (t) {
+            var a = t.a, tx = t.tx, backup = t.backup, others = t.others;
+            if (a.kind === 'tool') installTool(a, state, tx);
+            else if (id8) {
+                keepInstalledPackage(a.id);
+                /* a queued update keeps the installed version's rollback target */
+                if (installAppId8(a, state, decisions[a.id], backup)) keepPackage(a);
+                /* an install of an app recover has, but the reinstall's own: the start brings nothing back over it */
+                if (!reinstalling[a.id]) recoverId8Drop(a.id);
+            }
+            else {
+                keepInstalledPackage(a.id);
+                /* a trip once its package is placed records this version: listed, the
+                 * next start installs it, and a later loss installs it again */
+                onGuardStop(function () {
+                    /* it stands: no interrupted install for the next run to clean up;
+                     * an update whose entry MainApp has not written again is the next
+                     * start's to put back (recover-update); one that does not read
+                     * whole counts as not written again */
+                    var back = readJsonOrNull(appEntryFile(a.id));
+                    if (!(tx.saved && !(back && back.userId))) endAppRecord(state, a.id);
+                    saveState(state);
+                    if (fs.existsSync(path.join(preinstalledDir(), a.id + '@' + a.version + '.tgz'))) recordApp(a.id, a.version, a.file);
+                }, function () { installApp(a, state, decisions[a.id]); });
+                keepPackage(a);
+                takeNewestStash(state, a.id);
+                onGuardStop(function () { endAppRecord(state, a.id); saveState(state); },
+                    function () { keepOthers(others, 'the install of ' + a.id); });
+            }
+        };
+        /* its install stands */
+        var stands = function (t) {
+            var a = t.a, tx = t.tx;
+            syncDropIns();
+            /* a tool's earlier current folder stays until here, for a rollback */
+            if (tx.legacy) rmrf(tx.legacy);
+            if (tx.saved) {
+                rmrf(tx.saved.dir);
+                settleMove(state, a.id, tx.saved.uid, true);
+            }
+            endAppRecord(state, a.id);
+            done.push(a.id + ' ' + a.version);
+            if (batch) { saveState(state); batchEnd(a, 'done'); }
+        };
+        /* Marked tool t goes back. It has a record already when a step after it failed: its mark again. */
+        var undoTogether = function (t, e) {
+            var id = t.a.id;
+            state.tools[id] = Object.assign({}, t.record, { unfinished: t.mark });
+            if ((e.health || e.check) && !t.mark.previous) {
+                say(id + ' ' + t.a.version + ' stays current: there is no previous version to return to');
+                clearUnfinished(state, id);
+                return;
+            }
+            beginBack(state, id, e.health || e.activate || [], t.tx.stopped || []);
+            putToolBack(state, id, t.a);
+        };
+        /* it failed with e, and goes back alone; quiet: what became of it is not known yet */
+        var undo = function (t, e, quiet) {
+            var a = t.a, tx = t.tx, backup = t.backup, others = t.others;
+            process.stderr.write(a.id + ' ' + a.version + ' failed: ' + e.message + '\n');
+            if (args.repair && e.noCapacity && a.kind === 'app') delete state.held[a.id];
             try {
-                if (a.kind === 'tool') installTool(a, state, tx);
-                else if (id8) {
-                    keepInstalledPackage(a.id);
-                    /* a queued update keeps the installed version's rollback target */
-                    if (installAppId8(a, state, decisions[a.id], backup)) keepPackage(a);
-                    /* an install of an app recover has, but the reinstall's own: the start brings nothing back over it */
-                    if (!reinstalling[a.id]) recoverId8Drop(a.id);
+                if (a.kind === 'tool' && t.mark) undoTogether(t, e);
+                else if (a.kind === 'tool') rollbackTool(a, tx, backup, e, state);
+                else if (id8 && a.id === RECORDER && lstatOrNull(appEntryFile(a.id)) &&
+                    (recorderOwner() !== 'local' || !tx.saved || installedApp(a.id).uid !== tx.saved.uid)) {
+                    // A registration which appeared while MainApp was working wins over our snapshot.
+                    restoreSnapshot(backup, id8LiveTouched(a.id, a.version).filter(function (p) { return p !== appEntryFile(a.id); }));
+                } else if (id8) rollbackAppId8(backup, state, tx);
+                else rollbackApp(a, tx, backup, state);
+                endAppRecord(state, a.id);
+                if (a.kind === 'app' && !id8) {
+                    onGuardStop(function () { saveState(state); }, function () { keepOthers(others, 'the failed install of ' + a.id); });
                 }
-                else {
-                    keepInstalledPackage(a.id);
-                    /* a trip once its package is placed records this version: listed, the
-                     * next start installs it, and a later loss installs it again */
-                    onGuardStop(function () {
-                        /* it stands: no interrupted install for the next run to clean up;
-                         * an update whose entry MainApp has not written again is the next
-                         * start's to put back (recover-update); one that does not read
-                         * whole counts as not written again */
-                        var back = readJsonOrNull(appEntryFile(a.id));
-                        if (!(tx.saved && !(back && back.userId))) endAppRecord(state, a.id);
-                        saveState(state);
-                        if (fs.existsSync(path.join(preinstalledDir(), a.id + '@' + a.version + '.tgz'))) recordApp(a.id, a.version, a.file);
-                    }, function () { installApp(a, state, decisions[a.id]); });
-                    keepPackage(a);
-                    takeNewestStash(state, a.id);
-                    onGuardStop(function () { endAppRecord(state, a.id); saveState(state); },
-                        function () { keepOthers(others, 'the install of ' + a.id); });
+                if (a.kind === 'app' && !id8 && decisions[a.id].existing && !installedApp(a.id)) {
+                    warn(a.id + ' ' + decisions[a.id].existing.version + ' is not registered after the rollback; ' +
+                        'the updater installs it again from its kept package');
                 }
-                syncDropIns();
-                /* a tool's earlier current folder stays until here, for a rollback */
-                if (tx.legacy) rmrf(tx.legacy);
                 if (tx.saved) {
                     rmrf(tx.saved.dir);
                     settleMove(state, a.id, tx.saved.uid, true);
                 }
-                endAppRecord(state, a.id);
-                done.push(a.id + ' ' + a.version);
-            } catch (e) {
-                process.stderr.write(a.id + ' ' + a.version + ' failed: ' + e.message + '\n');
-                if (args.repair && e.noCapacity && a.kind === 'app') delete state.held[a.id];
-                try {
-                    if (a.kind === 'tool') rollbackTool(a, tx, backup, e, state);
-                    else if (id8 && a.id === RECORDER && lstatOrNull(appEntryFile(a.id)) &&
-                        (recorderOwner() !== 'local' || !tx.saved || installedApp(a.id).uid !== tx.saved.uid)) {
-                        // A registration which appeared while MainApp was working wins over our snapshot.
-                        restoreSnapshot(backup, id8LiveTouched(a.id, a.version).filter(function (p) { return p !== appEntryFile(a.id); }));
-                    } else if (id8) rollbackAppId8(backup, state, tx);
-                    else rollbackApp(a, tx, backup, state);
-                    endAppRecord(state, a.id);
-                    if (a.kind === 'app' && !id8) {
-                        onGuardStop(function () { saveState(state); }, function () { keepOthers(others, 'the failed install of ' + a.id); });
-                    }
-                    if (a.kind === 'app' && !id8 && decisions[a.id].existing && !installedApp(a.id)) {
-                        warn(a.id + ' ' + decisions[a.id].existing.version + ' is not registered after the rollback; ' +
-                            'the updater installs it again from its kept package');
-                    }
-                    if (tx.saved) {
-                        rmrf(tx.saved.dir);
-                        settleMove(state, a.id, tx.saved.uid, true);
-                    }
-                } catch (e2) { process.stderr.write('rollback failed: ' + e2.message + '\n'); }
-                /* a tool laid again from its copy: the rest goes on */
-                if (a.repair && (args.setup || []).indexOf(a.id) < 0) {
-                    outerInstall.short = true;
-                    warn(a.id + ' ' + a.version + ' is not laid again: ' + e.message);
-                    return;
-                }
-                if (done.length) say('installed before this failure, and kept: ' + done.join(', '));
-                if (relaid.length) say('laid again before this failure, files only, and kept: ' + relaid.join(', '));
-                if ((done.length || relaid.length) && e.code === 2) e.code = 1;
-                throw e;
+            } catch (e2) {
+                process.stderr.write('rollback failed: ' + e2.message + '\n');
+                if (t.mark) t.mark.why = oneLine(e2.message);
             }
-        });
+            /* a tool laid again from its copy: the rest goes on */
+            if (a.repair && (args.setup || []).indexOf(a.id) < 0) {
+                outerInstall.short = true;
+                warn(a.id + ' ' + a.version + ' is not laid again: ' + e.message);
+                return;
+            }
+            if (batch) {
+                saveState(state);
+                if (!quiet) batchEnd(a, 'failed', { why: e.message, refused: e.code === 2 });
+                return;
+            }
+            if (done.length) say('installed before this failure, and kept: ' + done.join(', '));
+            if (relaid.length) say('laid again before this failure, files only, and kept: ' + relaid.join(', '));
+            if ((done.length || relaid.length) && e.code === 2) e.code = 1;
+            throw e;
+        };
+        var alone = function (a) {
+            var t;
+            if (!batchTakes(a)) return;
+            try { t = begin(a); } catch (e) {
+                if (!batch) throw e;
+                batchFailed(a, e);
+                return;
+            }
+            try { change(t); stands(t); } catch (e) { if (batch && e.appWait) batch.appsWait = true; undo(t, e); }
+        };
+        /* Tools of a batch in one window of /, one reload and one health check
+         * (togetherFrom); each one's snapshot, hooks, check and records are its own. */
+        var together = function (list) {
+            var ts = [], first = {}, units = [];
+            if (!list.length) return;
+            list.forEach(function (a) {
+                try {
+                    var t = begin(a);
+                    t.record = Object.assign({}, (state.tools || {})[a.id]);
+                    delete t.record.unfinished;
+                    noteUnfinished(state, a, t.backup);
+                    t.mark = markOf(state, a.id);
+                    ts.push(t);
+                } catch (e) { clearUnfinished(state, a.id); batchFailed(a, e); }
+            });
+            saveState(state);
+            var each = function (fn) {
+                ts = ts.filter(function (t) {
+                    try { fn(t); return true; } catch (e) { undo(t, e); return false; }
+                });
+            };
+            each(function (t) { t.tool = placeTool(t.a, state, t.tx); });
+            if (!ts.length) return;
+            try { layTools(ts.map(function (t) { return t.tool; }), state); } catch (e) {
+                /* which of several it was for is not known: each again on its own, from its package */
+                ts.slice().reverse().forEach(function (t) { undo(t, e, ts.length > 1); });
+                if (ts.length > 1) ts.forEach(function (t) {
+                    var a;
+                    if (markOf(state, t.a.id)) { batchFailed(t.a, e); return; } // not back: the next run's to put back
+                    try { a = Object.assign(validateArtifact(cameAs(t.a), stage), { from: cameAs(t.a), pair: t.a.pair }); }
+                    catch (e2) { batchFailed(t.a, e2); return; }
+                    together([a]);
+                });
+                return;
+            }
+            each(function (t) {
+                startTool(t.tool, state);
+                t.tool.touched.forEach(function (u) { first[u] = unitShow(u); units.push(u); });
+            });
+            if (units.length && ts.length) {
+                batchAt(ts.filter(function (t) { return t.tool.touched.length; })[0].a, 'check');
+                healthWait(units);
+            }
+            each(function (t) {
+                var bad = unhealthyOf(t.tool.touched, first);
+                batchAt(t.a, 'check');
+                if (bad) throw unhealthy(t.tool, bad);
+                if (t.tool.touched.length) say('healthy: ' + t.tool.touched.join(', '));
+                finishTool(t.tool, state);
+                stands(t);
+            });
+        };
+        for (var i = 0, group; i < work.length; i += group.length || 1) {
+            group = batch ? togetherFrom(state, work, i) : [];
+            if (group.length) together(group.filter(batchTakes)); // each looked at once, as its group begins
+            else alone(work[i]);
+        }
         if (relist) { attempted = true; relistApps(state); }
         if (relaid.length) {
             syncDropIns();
@@ -10693,13 +11649,14 @@ function installRun(args, afresh) {
         settlePrivacyBounce();
         /* out of the staging folder, which goes before they install */
         Object.keys(elsewhere).forEach(function (id) {
+            if (batch && guardWhy()) { batchFailed(elsewhere[id].as, refuse('an app install waits for the next start of the head unit: ' + guardWhy())); return; }
             var src = elsewhere[id].artifact.file, size = fs.statSync(src).size;
             var ram = ramRoom(size);
             if (!ram) requireStorage(CFG.varOpt, size, 1);
             var file = path.join(ram ? CFG.run : DEPLOY_DIR, id + '.afresh.tmp-' + process.pid);
             ramStaged += size;
             copyFileMode(src, file, 0o600);
-            afresh.push({ id: id, why: elsewhere[id].why, file: file });
+            afresh.push({ id: id, why: elsewhere[id].why, file: file, artifact: elsewhere[id].as });
         });
     } finally {
         try {
@@ -10707,8 +11664,9 @@ function installRun(args, afresh) {
             catch (e) { warn('the app manager was not restarted for app-privacy: ' + e.message); }
             /* the record of what this run installed is kept even when the
              * deploy tool's own install fails; that failure still fails the run */
-            try { if (done.length) { selfInstall(); laySafeModeGuard(state); layWipeGuard(); } }
+            try { if (done.length) { selfInstall(); laySafeModeGuard(state); layWipeGuard(); pairFollow(state, 'mgu-deploy'); } }
             finally { if (attempted) saveState(state); }
+            if (batch) endBatchMark(state);
         } finally { removeStage(stage); }
     }
     return 0;
@@ -11297,9 +12255,11 @@ function cmdRollback(args) {
     var backup = takeSnapshot('rollback', toolTouched(cc).concat(toolTouched(tc)));
     say('rolling back ' + id + ' ' + cur + ' -> ' + target);
     if (id === 'mgu-deploy') {
+        var selfPair = pairStage(tc, path.join(root, 'versions', target));
         dropVerify(id);
-        switchCurrent(root, target);
+        switchTool(id, root, target);
         ensureShim();
+        if (selfPair) pairWaits(state, selfPair);
         laySafeModeGuard(state);
         layWipeGuard();
         saveState(state);
@@ -11307,6 +12267,7 @@ function cmdRollback(args) {
         return 0;
     }
     var deactivated = false, switched = false, stopped = [], laid = [], started = [], touched = [], step = null;
+    var pair = pairStage(tc, path.join(root, 'versions', target));
     try {
         /* the version going runs its deactivate first, with all of it in
          * place, as at its removal; a failed one keeps it current */
@@ -11339,7 +12300,8 @@ function cmdRollback(args) {
         });
         var bad = healthCheck(touched);
         if (bad) { step = 'restart'; throw fail(id + ' ' + target + ': ' + bad); }
-        if (id === 'app-privacy') {
+        if (pair) pairWaits(state, pair);
+        else if (id === 'app-privacy') {
             var pr = onGuardStop(function () { noteHook(state, id, target, 'gone'); saveState(state); },
                 function () { return privacyApplyAndBounce(state); });
             if (!pr.ok) { step = 'privacy'; throw fail('app-privacy ' + target + ': ' + pr.why); }
@@ -11725,6 +12687,7 @@ function cmdRestore(args) {
                 if (state.deactivated) delete state.deactivated[t.id];
                 if (state.deactivate_owed) delete state.deactivate_owed[t.id];
             });
+            pairFollow(state, 'app-privacy');
             if (!lstatOrNull(privacyCurrent)) {
                 state.pending_reboot = state.pending_reboot.filter(function (p) { return p.id !== 'app-privacy'; });
             }
@@ -11871,8 +12834,11 @@ var HELP = [
     '                                    install tools/apps (default: ./artifacts/*.tgz); --keep-safe-mode: safe mode stays on',
     '  install --older --artifact <file> [--keep-safe-mode] [--yes]',
     '                                    an app older than the installed one, its data carried over (as rollback)',
+    '  install-batch --artifact <file>... [--needs <id>=<id>]... [--cancellable] [--keep-safe-mode] --yes',
+    '                                    several in one run, each with its own outcome, reported on lines starting "@batch"',
     '  status [--json]                  installed components and pending reboots',
     '  status --read-only [--json]      the same, its upkeep left undone: changes nothing',
+    '  status --json --no-journal       without the last lines of each unit\'s journal',
     '  relay [<id>...] [--keep-safe-mode] --yes',
     '                                    lay a stale tool\'s files again from the copy kept here, without its install step',
     '  setup <id> --yes                 a tool laid again from the copy kept here, its install step included',
@@ -11921,6 +12887,9 @@ function parseArgs(argv) {
         else if (argv[i] === '--remove') out.remove = argv[++i] || '';
         else if (argv[i] === '--list') out.list = true;
         else if (argv[i] === '--read-only') out.readOnly = true;
+        else if (argv[i] === '--cancellable') out.cancellable = true;
+        else if (argv[i] === '--needs') (out.needs = out.needs || []).push(argv[++i]);
+        else if (argv[i] === '--no-journal') out.noJournal = true;
         else if (argv[i] === '--leave') (out.leave = out.leave || []).push(argv[++i]);
         else out.positional.push(argv[i]);
     }
@@ -11937,8 +12906,8 @@ function main() {
 }
 function runCommand() {
     var args = parseArgs(process.argv.slice(2)), locked = false;
-    buildCaches = args.command === 'install' || args.command === 'rollback';
-    var rootOnly = ['install', 'relay', 'setup', 'uninstall', 'remove-all', 'rollback', 'restore', 'fallback', 'updater-token', 'updater-sources', 'apply-pending',
+    buildCaches = args.command === 'install' || args.command === 'install-batch' || args.command === 'rollback';
+    var rootOnly = ['install', 'install-batch', 'relay', 'setup', 'uninstall', 'remove-all', 'rollback', 'restore', 'fallback', 'updater-token', 'updater-sources', 'apply-pending',
         'appmanager', 'verify', 'remove-unused', 'clean-strays', 'safe-mode']
         .indexOf(args.command) >= 0;
     try {
@@ -11955,6 +12924,9 @@ function runCommand() {
             if (off) guardTrip(off);
             try { var st0 = loadState(); if (settleStashes(st0)) saveState(st0); }
             catch (e) { warn('the data folders set aside were not looked at: ' + e.message); }
+            if (['install', 'install-batch', 'relay', 'setup', 'uninstall'].indexOf(args.command) >= 0) {
+                try { settleUnfinished(); } catch (e) { warn('an install cut short was not put back: ' + e.message); }
+            }
         }
         if (args.command === 'help' || args.command === '--help') { say(HELP); return 0; }
         /* at boot, before MainApp: never waits for the lock, so the boot unit
@@ -11967,6 +12939,7 @@ function runCommand() {
         }
         if (args.command === 'check') return cmdCheck(args);
         if (args.command === 'install') return args.older ? installOlder(args) : cmdInstall(args);
+        if (args.command === 'install-batch') return cmdInstallBatch(args);
         if (args.command === 'status') {
             if (args.json) trackReads();
             statusReadOnly = !!args.readOnly;
@@ -11997,6 +12970,7 @@ function runCommand() {
                     });
                 }
             }
+            syncPair();
             return cmdStatus(args, crashList, live, limits, listing);
         }
         if (args.command === 'relist') {
@@ -12019,6 +12993,7 @@ function runCommand() {
             releaseLock(); locked = false;
             verifyWait();
             acquireLock(); locked = true;
+            if (!readSafeMode()) settleUnfinished();
             return cmdVerify();
         }
         if (args.command === 'remove-unused') return cmdRemoveUnused();

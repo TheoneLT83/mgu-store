@@ -1,5 +1,11 @@
 # mgu-render changelog
 
+## 0.8.6
+
+robertnisipeanu/mgu-store's 0.8.3 to 0.8.5 (their numbering):
+- iDrive 7: layer apps hide for a camera or video surface only while it has a picture, as on iDrive 8, not whenever it is visible. On a G05, `dasvideo` keeps surface 0x198 visible from boot with no picture, which left every layer app's page black.
+- BMW's Notifications page has its black background when it opens over an app in the `wide-noback` or `wide-noback-tall` layout, instead of the app's picture.
+
 ## 0.8.3
 
 robertnisipeanu/mgu-store's 0.8.2 (their numbering):

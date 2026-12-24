@@ -354,6 +354,7 @@ func (u *updater) forgetSource(def O) {
 		}
 	}
 	u.saveOrigins()
+	u.prepareAhead()
 }
 
 // dropBlockedSources: stored sources on a blocked host are removed at start.

@@ -232,9 +232,20 @@ type updater struct {
 	sourcesError      string
 	pinging           bool
 	renewing          *future
-	building          bool
+	building          map[string]bool  // the build roles in use
+	ahead             map[string]*prep // by request id: what is prepared for the queued installs
+	runOrder          []O              // the queue as it will run, when prepareAhead last looked
+	atTurn            *prep            // the running install's
+	underWay          O                // the request of busy
+	holds             string           // the component whose change keeps ahead work back (clearFor)
+	donor             *donorAnswer     // being asked for
+	wake              *sync.Cond       // on mu: ahead work, the queue or a build slot changed
 	uidsPending       bool
 	deployError       string
+	canBatch          bool              // the installed deploy tool says it takes several packages in one run
+	batch             *batch            // that run, while it lasts
+	batchSaid         func(line string) // takes the lines of its report. Locked
+	alone             string            // the request that led a run which began nothing: it goes alone next
 	leavingSafe       bool
 	iconFailed        O
 	appIcons          map[string]*appIcon
@@ -391,6 +402,7 @@ func newUpdater(conf map[string]string) *updater {
 		nextStart: map[string]string{}, applySeen: O{}, previous: map[string]string{}, lastVerify: map[string]O{}, providers: map[string][]O{},
 		clients: map[*client]bool{}, stale: map[string]O{}, setup: map[string]string{}, relayOnFail: map[string]bool{}, tried: map[string]bool{},
 		repairs: map[string]string{}, adopted: O{"at": nil, "imported": []any{}}}
+	u.building, u.ahead, u.wake = map[string]bool{}, map[string]*prep{}, sync.NewCond(&u.mu)
 	u.lastApply = applyInfo{failed: map[string]O{}, installed: []string{}}
 	u.uids = newServiceUids(conf, u.log)
 	picked := u.uids.ensure()
@@ -439,6 +451,7 @@ func newUpdater(conf map[string]string) *updater {
 		cacheDir: filepath.Join(conf["state_dir"], "index"),
 		batch:    newBatchCache(filepath.Join(conf["state_dir"], "blobs"))}
 	u.scratch.cache = u.ctx.batch
+	u.scratch.onFree = func() { go u.locked(u.wake.Broadcast) }
 	b := make([]byte, 32)
 	rand.Read(b)
 	u.secret = hex.EncodeToString(b)
@@ -1919,6 +1932,10 @@ func (u *updater) makeState() O {
 		for _, q := range u.queue {
 			queued = queued || q["id"] == row["id"]
 			canCancel = canCancel || (q["id"] == row["id"] && cancellable(q))
+		}
+		// begun with others in one run, while another of them shows as busy
+		if u.batch.at(str(row, "id")) != nil {
+			queued = u.busy["id"] != row["id"]
 		}
 		var previous any
 		if truthy(row["installed"]) && ours {

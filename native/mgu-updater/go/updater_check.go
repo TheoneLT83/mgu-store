@@ -331,6 +331,7 @@ func (u *updater) sourceRead(id string, rt *runtime, cat *listing, used string) 
 	u.recordRequires(id, rt)
 	u.recordPublished(id, rt)
 	u.recordContents(id, rt)
+	u.prepareAhead()
 }
 
 // answersByID: a source's answers to its codes, by code id; nil when it answers none.
@@ -742,6 +743,7 @@ func (u *updater) scanUsb() bool {
 		u.log(fmt.Sprintf("usb: %s at %s", str(s, "id"), str(s, "root")))
 		u.checkSource(str(s, "id"), nil)
 	}
+	u.prepareAhead()
 	u.changed()
 	return true
 }
@@ -999,6 +1001,9 @@ func (u *updater) refresh(force bool) {
 	u.privacyCheck = nil
 	if checked != nil {
 		privacy = checked.state
+		if privacy != "patched" && startsWith(st, "app-privacy") {
+			privacy = nil // in effect from the next start, which its row says
+		}
 		u.privacyCheck = checked.check
 	}
 	u.refreshedAt = 0
@@ -1014,6 +1019,7 @@ func (u *updater) refresh(force bool) {
 		u.reportStartFailures(st)
 		u.unit = unitOf(st)
 		u.recorder = str(st, "recorder")
+		u.canBatch = canBatch(st)
 		u.providers = providersOf(st)
 		u.appmanager = obj(st["appmanager"])
 		u.appUIDs = st["app_uids"]
@@ -1112,7 +1118,7 @@ func (u *updater) noteHiddenTiles(bounceBefore any) {
 }
 
 func (u *updater) asked(id string) bool {
-	if u.busy != nil && u.busy["id"] == id {
+	if u.busy != nil && u.busy["id"] == id || u.batch.at(id) != nil {
 		return true
 	}
 	for _, q := range u.queue {

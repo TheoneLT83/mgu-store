@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.2
+
+- Puts back the updater 0.8.98 and the deploy tool 0.8.54.
+
 ## 1.0.1
 
 - Counts this Store's updater, the one built from TheoneLT83/mgu-store, as its own.

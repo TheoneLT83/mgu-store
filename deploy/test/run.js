@@ -2735,6 +2735,836 @@ function testPrivacyRevert() {
     check('privacy: restoring without app-privacy in the change runs no revert', !privacyLog(root).includes('revert'), privacyLog(root));
 }
 
+/* ---- the pair: the fallback copy and AppManagement.js (iDrive 7) ------------------------- */
+
+/* app-privacy as the pair sees it: check, apply and revert write a line of
+ * their version into both files, replace an earlier version's (as
+ * EARLIER_PATCH_SETS does), and refuse a later one's, which they do not know.
+ * Its edit in main.js names itself (global.__privacy). opts.main: more code for
+ * main.js; opts.app: for AppManagement.js; opts.refuse: apply refuses while the
+ * file $PAIR_REFUSE names exists; opts.same: writes version opts.same's line. */
+function pairPrivacy(version, opts) {
+    opts = opts || {};
+    const dir = path.join(fs.mkdtempSync(path.join(T, 'ppriv-')), 'app-privacy');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'component.json'), JSON.stringify({ id: 'app-privacy', kind: 'tool', version,
+        files: [{ path: 'patch_mainapp.js', from: 'patch_mainapp.js', mode: '0755' }],
+        units: [{ name: 'app-privacy.service', from: 'app-privacy.service' }], enable: [], recmgr: ['app-privacy'], restart: [],
+        check: opts.noCheck ? undefined : ['patch_mainapp.js', 'check'] }, null, 2));
+    fs.writeFileSync(path.join(dir, 'app-privacy.service'), '[Service]\nType=oneshot\nExecStart=/bin/true\n');
+    fs.writeFileSync(path.join(dir, 'patch_mainapp.js'), `'use strict';
+const fs = require('fs'), path = require('path'), env = process.env, V = ${JSON.stringify(version)}, NAME = ${JSON.stringify(opts.same || version)};
+const argv = process.argv.slice(2), cmd = argv[0];
+if (env.FAKE_PRIVACY_LOG) fs.appendFileSync(env.FAKE_PRIVACY_LOG, V + ' ' + argv.join(' ') + '\\n');
+const src = path.join(env.MGU_DEPLOY_MAINAPP, 'src'), files = { main: path.join(src, 'main.js'), appmanagement: path.join(src, 'AppManagement/AppManagement.js') };
+try { fs.readFileSync(env.MGU_DEPLOY_FAKE_BINDS, 'utf8').split('\\n').forEach((l) => { const f = l.split('\\t'); if (f[0] === files.main) files.main = f[1]; }); } catch (e) {}
+for (let i = 1; i < argv.length; i++) if (argv[i] === '--main' || argv[i] === '--appmanagement') files[argv[i].slice(2)] = argv[++i];
+const extra = ${JSON.stringify({ main: opts.main || '', appmanagement: opts.app || '' })};
+const line = (k) => '/*privacy ' + NAME + '*/' + (k === 'main' ? 'global.__privacy=' + JSON.stringify(NAME) + ';' : '') + extra[k] + '/*end*/\\n';
+const RE = /\\/\\*privacy ([\\d.]+)\\*\\/.*?\\/\\*end\\*\\/\\n/, num = (v) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0);
+const out = [], problems = [];let state = 'patched', changed = false;
+Object.keys(files).forEach((k) => {
+    const text = fs.readFileSync(files[k], 'utf8'), m = RE.exec(text), base = m ? text.replace(RE, '') : text;
+    if (m && num(m[1]) > num(NAME)) problems.push('a later edit, ' + m[1]);
+    const at = k !== 'main' ? '' : base.indexOf('/* mgu-deploy first start */') >= 0 ? '/* mgu-deploy first start */' : '"use strict";\\n';
+    const want = cmd === 'revert' ? base : base.replace(at, () => at + line(k));
+    if (text !== want) state = 'unpatched';
+    out.push({ k, text, want });
+});
+${opts.refuse ? "if (cmd === 'apply' && fs.existsSync(env.PAIR_REFUSE)) problems.push('refused here');" : ''}
+if (problems.length) { console.log(JSON.stringify({ state: 'mismatch', files: [{ kind: 'main', path: files.main, problems }] })); process.exit(2); }
+if (cmd !== 'check') { out.forEach((f) => { if (f.text !== f.want) { fs.writeFileSync(files[f.k], f.want); changed = true; } }); state = cmd === 'revert' ? 'unpatched' : 'patched'; }
+console.log(JSON.stringify({ state, changed, restartNeeded: false, files: [] }));
+process.exitCode = cmd === 'check' && state !== 'patched' ? 1 : 0;
+`);
+    const r = hu(['artifact', dir, '--out', dir]);
+    if (r.status !== 0) throw new Error(`deploy/hu artifact failed: ${r.stderr}`);
+    return path.join(dir, `app-privacy@${version}.tgz`);
+}
+const versionIn = (file) => (/\/\*privacy ([\d.]+)\*\//.exec(fs.readFileSync(file, 'utf8')) || [])[1] || null;
+
+/* A unit with app-privacy 1.0.0, fixture_app and the fallback, bound, the
+ * manager on the hook; its boot unit's command, run with the root's paths. */
+function pairRoot(opts) {
+    const root = bindRoot(false);
+    root.app = root.p('usr/lib/oap-mainapp/src/AppManagement/AppManagement.js');
+    write(root.app, '// AppManagement "installationSource"\nclass AppManager{}\n');
+    root.env.MGU_DEPLOY_PRIVACY = '';
+    root.env.MGU_PAIR_NO_WATCH = '1';
+    root.env.PAIR_REFUSE = `${root.R}.refuse`;
+    const first = root.run(['install', '--artifact', pairPrivacy('1.0.0', opts), '--artifact', appArtifact('fixture_app', '1.0.0', true), '--yes']);
+    if (first.status !== 0) throw new Error(`first install failed: ${first.out}`);
+    root.first = first;
+    root.pair = root.p('var/opt/mgu-deploy/pair');
+    root.record = () => readJsonOrNull(path.join(root.pair, 'pair.json')) || {};
+    root.unit = root.p('etc/systemd/system/mgu-app-fallback.service');
+    root.versions = () => `${versionIn(root.copy)} ${versionIn(root.app)}`;
+    root.trial = root.p('run/mgu-deploy/trial');
+    root.shas = () => `${sha256(fs.readFileSync(root.copy))} ${sha256(fs.readFileSync(root.app))}`;
+    root.pairArgs = (cmd) => [root.p('var/opt/mgu-deploy/current/fallback_pair.js'), cmd, root.p('var/opt/mgu-deploy'), root.p('run/mgu-deploy'),
+        root.main, root.app, root.copy, root.p('var/opt/app-privacy/current/patch_mainapp.js'), root.unit];
+    /* the head unit's start up to the boot unit: no binds, an empty /run; node: Node's options in the unit's command */
+    root.powerCut = () => {
+        stopHooked(root);
+        fs.rmSync(root.p('run/mgu-deploy'), { recursive: true, force: true });
+        fs.mkdirSync(root.p('run/mgu-deploy'));
+        fs.rmSync(root.p('binds.tsv'), { force: true });
+        fs.writeFileSync(root.p('proc/mounts'), 'rootfs / ext4 ro,relatime 0 0\n');
+        root.boots = (root.boots || 0) + 1;
+        fs.writeFileSync(root.p('proc/boot_id'), `boot-p${root.boots}\n`);
+    };
+    root.bootUnit = (node, env) => {
+        const command = fs.readFileSync(root.unit, 'utf8').match(/^ExecStart=\/bin\/sh -c '(.*)'$/m)[1]
+            .split('/usr/bin/node').join(node || UNIT_NODE).split('/var/opt/').join(root.p('var/opt/')).split('/run/mgu-deploy').join(root.p('run/mgu-deploy'))
+            .split('/usr/lib/').join(root.p('usr/lib/')).split('/etc/systemd/').join(root.p('etc/systemd/'));
+        const r = cp.spawnSync('sh', ['-c', `mount() { "$MGU_DEPLOY_MOUNT" "$@"; }; ${command}`], { encoding: 'utf8', env: Object.assign({}, root.env, env || {}) });
+        r.out = `${r.stdout}${r.stderr}`;
+        return r;
+    };
+    root.reboots = (node, env) => { root.powerCut(); return root.bootUnit(node, env); };
+    root.settle = (env) => {
+        const r = cp.spawnSync(UNIT_NODE, root.pairArgs('settle'), { encoding: 'utf8', env: Object.assign({}, root.env, env || {}) });
+        r.out = `${r.stdout}${r.stderr}`;
+        return r;
+    };
+    /* what is bound over main.js, loaded as MainApp loads it: prints the app-privacy version it runs */
+    root.load = (wait) => {
+        const child = cp.spawn(UNIT_NODE, ['-e', `require(${JSON.stringify(root.copy)}); console.log('runs ' + global.__privacy); ${wait ? 'setInterval(() => {}, 1000)' : ''}`],
+            { stdio: ['ignore', fs.openSync(`${root.R}.load`, 'w'), fs.openSync(`${root.R}.load-err`, 'w')] });
+        inplaceChildren.push(child);
+        return child;
+    };
+    root.loaded = () => fs.readFileSync(`${root.R}.load`, 'utf8') + fs.readFileSync(`${root.R}.load-err`, 'utf8');
+    root.until = (f, what) => {
+        const t0 = Date.now();
+        while (!f()) { if (Date.now() - t0 > 20000) throw new Error(`${what}: ${root.loaded()}`); sleep(20); }
+    };
+    root.claims = () => fs.existsSync(path.join(root.trial, 'claim'));
+    /* the first MainApp of a start, up for its watch */
+    root.proves = () => {
+        const child = root.load(true);
+        root.until(() => root.claims() && root.loaded().includes('runs'), 'the first load');
+        const r = root.settle();
+        child.kill('SIGKILL');
+        return r;
+    };
+    /* the first MainApp dies on the new pair and oapcontroller starts another */
+    root.dies = () => {
+        const first = cp.spawnSync(UNIT_NODE, ['-e', `require(${JSON.stringify(root.copy)})`], { encoding: 'utf8' });
+        root.load();
+        root.until(() => fs.existsSync(path.join(root.trial, 'again')), 'the second load');
+        const r = root.settle();
+        root.until(() => /runs|Error/.test(root.loaded()), 'the pair before');
+        r.first = first;
+        return r;
+    };
+    root.manager = () => { root.mgr = startInplace(root); return root.mgr; };
+    root.pending = () => root.status().pending_reboot.filter((p) => p.reason === 'the new version runs from its next start').map((p) => p.id).join(' ');
+    root.manager();
+    return root;
+}
+
+/* A change waits: neither file written, no restart, app changes in place. */
+function testPairWaits() {
+    const root = pairRoot(), kills = root.kills().length, was = root.shas(), pid = root.managerPid();
+    check('pair: the first install has both files patched, and no pending entry', root.versions() === '1.0.0 1.0.0' && root.pending() === '', `${root.versions()} ${root.pending()}`);
+    const broken = [['refuses', pairPrivacy('1.0.9', { refuse: true })], ['breaks main.js', pairPrivacy('1.0.9', { main: 'var (' })], ['breaks AppManagement.js', pairPrivacy('1.0.9', { app: 'var (' })]];
+    fs.writeFileSync(root.env.PAIR_REFUSE, '');
+    broken.forEach(([what, file]) => {
+        const r = root.run(['install', '--artifact', file, '--yes']);
+        check(`pair: an update that ${what} is refused before anything changes, saying why`, r.status === 2 && r.out.includes('does not fit') &&
+            /refused here|does not parse/.test(r.out) && fs.readlinkSync(path.join(root.tool('app-privacy'), 'current')) === 'versions/1.0.0' &&
+            root.shas() === was && root.pending() === '' && root.kills().length === kills, r.out);
+    });
+    let r = root.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    const waits = () => root.shas() === was && root.kills().length === kills && root.bindSound() && root.binds().length === 1;
+    check('pair: an app-privacy update is current, pending, and neither file is written nor the manager restarted', r.status === 0 &&
+        fs.readlinkSync(path.join(root.tool('app-privacy'), 'current')) === 'versions/1.1.0' && waits() && root.pending() === 'app-privacy' && root.managerPid() === pid, r.out);
+    check('pair: it is checked at the next start, 1.0.0 the version to go back to', readJson(root.p('var/opt/mgu-deploy/verify.json'))['app-privacy'].previous === '1.0.0');
+    check('pair: app-privacy\'s boot unit does not run while a pair is kept', fs.readFileSync(root.p('etc/systemd/system/app-privacy.service.d/zz-mgu-deploy-limits.conf'), 'utf8')
+        .includes('ConditionPathExists=!/var/opt/mgu-deploy/pair/held'));
+    const log = () => fs.readFileSync(root.env.FAKE_PRIVACY_LOG, 'utf8');
+    fs.writeFileSync(root.env.FAKE_PRIVACY_LOG, '');
+    r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.1.0', true), '--yes']);
+    check('pair: an app update meanwhile is made in place, with no app-privacy run and no build', r.status === 0 && r.out.includes('updated in place') &&
+        log() === '' && !r.out.includes('fallback copy built') && waits(), `${r.out}\n${log()}`);
+    r = root.run(['install', '--artifact', appArtifact('second_app', '1.0.0', true), '--yes']);
+    check('pair: so is a new app\'s install', r.status === 0 && r.out.includes('installed in place') && log() === '' && waits(), r.out);
+    r = root.run(['uninstall', 'second_app', '--yes']);
+    check('pair: and an app\'s removal', r.status === 0 && r.out.includes('uninstalled in place') && log() === '' && waits(), r.out);
+    r = root.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    check('pair: the waiting version again changes nothing', r.status === 0 && waits() && root.pending() === 'app-privacy', r.out);
+    // MainApp dies and comes back while the change waits
+    stopHooked(root);
+    root.manager();
+    r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.2.0', true), '--yes']);
+    check('pair: MainApp killed meanwhile comes back on the same pair, and an app update is still made in place', r.status === 0 && r.out.includes('updated in place') &&
+        waits() && root.pending() === 'app-privacy', r.out);
+    // the clock was put back after the manager's start: the files look newer than it
+    const rec = root.record(), files = [root.copy, root.app], later = Date.now() / 1000 + 600, times = files.map((f) => fs.statSync(f).mtimeMs / 1000);
+    write(path.join(root.pair, 'pair.json'), JSON.stringify(Object.assign({}, rec, { written: { boot: fs.readFileSync(root.p('proc/boot_id'), 'utf8').trim(), up: 1 } })));
+    files.forEach((f) => fs.utimesSync(f, later, later));
+    r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.2.1', true), '--yes']);
+    check('pair: a clock corrected since the manager\'s start restarts nothing', r.status === 0 && r.out.includes('updated in place') && waits(), r.out);
+    // and the hook's own start, by the clock of then, looks like another process's
+    const hookFile = root.p(`var/opt/public/oap/oap_${MGR}/data/mgu-deploy-inplace.json`), hook = readJson(hookFile);
+    check('pair: the in-place hook says which boot and uptime it wrote its status at', hook.boot === fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() &&
+        Math.abs(hook.up - os.uptime()) < 60, JSON.stringify(hook));
+    // its uptime is the host's, the fake manager's start one of a unit up an hour: in whole seconds, as Node 8 gives
+    // it, a hook up in the second the manager started in
+    const statOf = root.p(`proc/${root.managerPid()}/stat`), ticks = Number(fs.readFileSync(statOf, 'utf8').split(') ')[1].split(' ')[19]);
+    const from = Math.floor(ticks / 100) * 100 + 80, as = (up) => write(hookFile, JSON.stringify(Object.assign({}, hook,
+        { start: hook.start - 60000, boot: fs.readFileSync(root.p('proc/boot_id'), 'utf8').trim(), up: up })));
+    write(statOf, fs.readFileSync(statOf, 'utf8').replace(` ${ticks} `, ` ${from} `));
+    as(Math.floor(from / 100));
+    r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.2.2', true), '--yes']);
+    check('pair: nor does it hide the hook', r.status === 0 && r.out.includes('updated in place') && waits(), r.out);
+    as(Math.floor(from / 100) - 1);
+    check('pair: a status from before the manager started is another process\'s', root.status().fallback.manager_runs_copy === false);
+    as(Math.floor(from / 100));
+    files.forEach((f, i) => fs.utimesSync(f, times[i], times[i]));
+    // a second change on top
+    r = root.run(['install', '--artifact', pairPrivacy('1.2.0'), '--yes']);
+    check('pair: a second update waits too; the version proven stays the one to go back to', r.status === 0 && waits() && root.pending() === 'app-privacy' &&
+        readJson(root.p('var/opt/mgu-deploy/verify.json'))['app-privacy'].previous === '1.0.0', r.out);
+    // back to the version in effect
+    r = root.run(['rollback', 'app-privacy', '--yes']);
+    check('pair: a rollback to the version in effect waits for nothing', r.status === 0 && waits() && root.pending() === '' &&
+        fs.readlinkSync(path.join(root.tool('app-privacy'), 'current')) === 'versions/1.0.0', `${r.out} ${root.pending()}`);
+    // a pair that is not the one recorded takes the full path
+    root.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    fs.appendFileSync(root.app, '// changed\n');
+    r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.3.0', true), '--yes'], { FAKE_MGR_HOOK: '1', FAKE_MGR_PASS_MS: '60000' });
+    check('pair: a file that is not as recorded takes the full path: applied, the manager restarted, nothing left pending', r.status === 0 &&
+        root.kills().length === kills + 1 && root.versions() === '1.1.0 1.1.0' && root.pending() === '' && !root.record().trial, `${r.out}\n${root.versions()} ${root.pending()}`);
+    stopHooked(root);
+}
+
+/* The start puts a waiting pair in place, and the first start on it is tried. */
+function testPairStart() {
+    const root = pairRoot(), old = root.shas();
+    root.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    root.run(['install', '--artifact', pairPrivacy('1.2.0'), '--yes']);
+    let b = root.reboots();
+    check('pair start: the last of two waiting versions is in both files, the copy bound, the pair before saved', b.status === 0 && root.versions() === '1.2.0 1.2.0' &&
+        root.binds().length === 1 && root.bindSound() && !!root.record().trial && versionIn(path.join(root.pair, 'main.js')) === '1.0.0' &&
+        versionIn(path.join(root.pair, 'AppManagement.js')) === '1.0.0' && fs.readFileSync(root.p('proc/mounts'), 'utf8').includes(' ro,'), `${b.out} ${root.versions()}`);
+    b = root.proves();
+    check('pair start: once the first MainApp has stayed up, the pair is the one applied and the one before goes', b.out.includes('works on the new pair') &&
+        !root.record().trial && !fs.existsSync(path.join(root.pair, 'main.js')) && !fs.existsSync(root.trial), b.out);
+    b = root.reboots(path.join(T, 'no-node'));
+    check('pair start: the next start binds it with no Node', b.out.includes('unchanged since its build') && root.binds().length === 1, b.out);
+    // back to a version that does not know the edits in the files
+    root.manager();
+    const kills = root.kills().length, now = root.shas();
+    let r = root.run(['rollback', 'app-privacy', '--yes']);
+    check('pair start: a rollback after that waits for the next start as well', r.status === 0 && root.shas() === now && root.kills().length === kills &&
+        root.pending() === 'app-privacy', r.out);
+    b = root.reboots();
+    check('pair start: which puts the pair of that version back, byte for byte', b.status === 0 && root.shas() === old, `${b.out} ${root.versions()}`);
+    root.proves();
+    // both files the same: nothing to try
+    root.manager();
+    r = root.run(['install', '--artifact', pairPrivacy('1.3.0', { same: '1.0.0' }), '--yes']);
+    check('pair start: a version whose files are the same waits for nothing', r.status === 0 && root.pending() === '', r.out);
+    b = root.reboots();
+    check('pair start: and is not tried', b.status === 0 && !root.record().trial && root.binds().length === 1 && root.shas() === old, b.out);
+    stopHooked(root);
+}
+
+/* A start that cannot use the new pair keeps the one before, both files. */
+function testPairRefused() {
+    const root = pairRoot(), old = root.shas();
+    root.run(['install', '--artifact', pairPrivacy('1.1.0', { refuse: true }), '--yes']);
+    const kept = () => root.shas() === old && root.binds().length === 1 && root.bindSound();
+    // a failure that says nothing about the pair: kept for this start, tried at the next
+    let b = root.reboots(null, { MGU_DEPLOY_MOUNT: path.join(HERE, 'fake_mount_ro.sh') });
+    check('pair refused: with / not writable the pair before stays, bound, app-privacy\'s boot unit held, and status says so', kept() &&
+        fs.existsSync(path.join(root.pair, 'held')) && root.status().fallback.pair.state === 'retry' && !root.record().trial, `${b.out} ${JSON.stringify(root.record())}`);
+    fs.writeFileSync(root.env.PAIR_REFUSE, '');
+    b = root.reboots();
+    let st = root.status().fallback;
+    check('pair refused: a build refused at the start keeps the pair before, bound, and status says why', b.status === 0 && kept() && st.pair.state === 'kept' &&
+        st.pair.why.includes('refused here') && st.main_bind_mounted, `${b.out} ${JSON.stringify(st)}`);
+    b = root.reboots(path.join(T, 'no-node'));
+    check('pair refused: the next starts keep it with no Node', b.out.includes('unchanged since its build') && kept() && fs.existsSync(path.join(root.pair, 'held')), b.out);
+    root.manager();
+    const kills = root.kills().length;
+    let r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.1.0', true), '--yes']);
+    check('pair refused: apps are updated in place on the pair kept', r.status === 0 && r.out.includes('updated in place') && kept() && root.kills().length === kills, r.out);
+    r = root.run(['fallback', 'on', '--yes']);
+    check('pair refused: a restart keeps the pair before', r.status === 0 && kept() && root.kills().length === kills + 1, r.out);
+    // the script itself cannot run: bound only while the three files are as at the last start
+    b = root.reboots(path.join(T, 'no-node'));
+    fs.appendFileSync(path.join(root.tool('app-privacy'), 'current/patch_mainapp.js'), '// changed\n');
+    b = root.reboots(path.join(T, 'no-node'));
+    check('pair refused: with no Node for a changed input, the pair of the last start is bound', b.status === 0 && kept(), b.out);
+    const app = fs.readFileSync(root.app);
+    fs.appendFileSync(root.app, '// changed\n');
+    b = root.reboots(path.join(T, 'no-node'));
+    check('pair refused: and none when one of its files changed', b.status === 0 && root.binds().length === 0, b.out);
+    fs.writeFileSync(root.app, app);
+    root.reboots();
+    root.manager();
+    // the check at the start puts the version before back
+    b = root.run(['verify'], { MGU_DEPLOY_VERIFY_AFTER_S: '0' });
+    const last = readJson(root.p('var/opt/mgu-deploy/last-verify.json')).results[0];
+    check('pair refused: the check at the start rolls app-privacy back and reports why', last.id === 'app-privacy' && last.rolledBack && last.error.includes('refused here') &&
+        fs.readlinkSync(path.join(root.tool('app-privacy'), 'current')) === 'versions/1.0.0' && kept(), `${b.out} ${JSON.stringify(last)}`);
+    fs.unlinkSync(root.env.PAIR_REFUSE);
+    root.manager();
+    r = root.run(['install', '--artifact', pairPrivacy('1.2.0'), '--yes']);
+    b = root.reboots();
+    check('pair refused: a newer version is tried', r.status === 0 && root.versions() === '1.2.0 1.2.0' && !!root.record().trial && !fs.existsSync(path.join(root.pair, 'held')), `${r.out}${b.out}`);
+}
+
+/* No room on /var/opt: whatever a start cannot write, the whole pair in place is bound. */
+function testPairNoRoom() {
+    const full = path.join(T, 'full.js');
+    fs.writeFileSync(full, `'use strict';
+if (/fallback_pair\\.js$/.test(process.argv[1] || '') && process.argv[2] !== 'build') {
+    const fs = require('fs'), open = fs.openSync, write = fs.writeFileSync, no = (p) => {
+        if (typeof p === 'string' && p.indexOf(process.env.PAIR_FULL) === 0) throw Object.assign(new Error('ENOSPC: no space left on device, open ' + p), { code: 'ENOSPC' });
+    };
+    fs.openSync = function (p, how) { if (/w/.test(String(how))) no(p); return open.apply(fs, arguments); };
+    fs.writeFileSync = function (p) { no(p); return write.apply(fs, arguments); };
+}
+`);
+    const root = pairRoot(), old = root.shas(), node = `${UNIT_NODE} -r ${full}`, env = { PAIR_FULL: root.p('var/opt') };
+    const kept = () => root.shas() === old && root.binds().length === 1 && root.bindSound() && fs.existsSync(root.p('run/mgu-deploy/pair-held')) && !fs.existsSync(root.trial);
+    root.run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'throw new Error("crash");' }), '--yes']);
+    stopHooked(root);
+    let b = root.reboots(node, env);
+    check('pair no room: a waiting pair is not tried, the one in place is bound', b.status === 0 && kept() && b.out.includes('ENOSPC'), b.out);
+    b = root.reboots();
+    check('pair no room: with room again it is', root.versions() === '1.1.0 1.1.0' && !!root.record().trial, b.out);
+    root.dies();
+    // the fake's bind does not cover the file: the next start finds the new one there, as on the unit
+    b = root.reboots(node, env);
+    check('pair no room: after a failed trial the pair before is back and bound', b.status === 0 && kept() && b.out.includes('ENOSPC'), `${b.out} ${root.versions()}`);
+    b = root.reboots(node, env);
+    check('pair no room: and at the start after', b.status === 0 && kept(), `${b.out} ${root.versions()}`);
+    b = root.reboots();
+    check('pair no room: with room again that is recorded, and the pair that failed not tried', b.status === 0 && kept() && !root.record().trial &&
+        root.record().failed.length === 1 && !fs.existsSync(path.join(root.pair, 'main.js')), `${b.out} ${JSON.stringify(root.record())}`);
+    // no room already when the pair fails, so the failure itself is not on record
+    const at = pairRoot(), was = at.shas(), atEnv = { PAIR_FULL: at.p('var/opt') };
+    at.run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'throw new Error("crash");' }), '--yes']);
+    at.reboots();
+    cp.spawnSync(UNIT_NODE, ['-e', `require(${JSON.stringify(at.copy)})`]);
+    at.load();
+    at.until(() => fs.existsSync(path.join(at.trial, 'again')), 'the second load');
+    cp.spawnSync(UNIT_NODE, ['-r', full].concat(at.pairArgs('settle')), { encoding: 'utf8', env: Object.assign({}, at.env, atEnv) });
+    at.until(() => /runs|Error/.test(at.loaded()), 'the pair before');
+    check('pair no room: a pair that fails with no room gives way all the same', at.loaded().includes('runs 1.0.0') && at.binds().length === 1 && at.bindSound() &&
+        versionIn(at.copy) === '1.0.0', at.loaded());
+    b = at.reboots(node, atEnv);
+    check('pair no room: and the next start has the pair before', b.status === 0 && at.shas() === was && at.binds().length === 1 && at.bindSound() && !fs.existsSync(at.trial), `${b.out} ${at.versions()}`);
+}
+
+/* A start that fails where nothing is meant to: a whole pair MainApp ran is
+ * bound all the same, and nothing else. */
+function testPairLastNet() {
+    const fails = path.join(T, 'fails.js');
+    fs.writeFileSync(fails, `'use strict';
+if (/fallback_pair\\.js$/.test(process.argv[1] || '')) {
+    const fs = require('fs'), read = fs.readdirSync;
+    fs.readdirSync = function (p) { if (/run\\/mgu-deploy\\/trial$/.test(p)) throw new Error('EIO: i/o error, scandir'); return read.apply(fs, arguments); };
+}
+`);
+    const root = pairRoot(), old = root.shas(), node = `${UNIT_NODE} -r ${fails}`;
+    root.run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'throw new Error("crash");' }), '--yes']);
+    let b = root.reboots(node);
+    check('pair last net: the pair recorded is bound, app-privacy\'s boot unit held', b.status === 0 && b.out.includes('EIO') && root.shas() === old &&
+        root.binds().length === 1 && root.bindSound() && fs.existsSync(root.p('run/mgu-deploy/pair-held')), b.out);
+    root.reboots();
+    root.dies();
+    b = root.reboots(node);
+    check('pair last net: after a failed trial the copy before is bound, and AppManagement.js before over the new one', b.status === 0 && b.out.includes('EIO') &&
+        versionIn(root.copy) === '1.0.0' && root.binds().length === 1 && root.bindSound() &&
+        fs.readFileSync(root.p('binds.tsv'), 'utf8').includes(`${root.app}\t${path.join(root.pair, 'AppManagement.js')}\t`), b.out);
+    root.reboots();
+    root.powerCut();
+    fs.rmSync(`${root.copy}.stamp`, { force: true });
+    fs.appendFileSync(root.app, '// changed\n');
+    b = root.bootUnit(node);
+    check('pair last net: files that are no recorded pair are not bound', b.status === 0 && b.out.includes('EIO') && root.binds().length === 0, b.out);
+}
+
+/* MainApp's bytecode loader (up to 6.x) runs the bundle with
+ * script.runInNewContext on a copy of its global with require, console,
+ * exports, module and process, not as a module. */
+function testPairLoader() {
+    const root = pairRoot(), loader = path.join(T, 'loader.js');
+    fs.writeFileSync(loader, `'use strict';
+const fs = require('fs'), vm = require('vm'), write = fs.writeFileSync;
+let asked = 0;
+fs.writeFileSync = function (p) { if (/again$/.test(p)) asked += 1; return write.apply(fs, arguments); };
+const vars = { require, console, exports: {}, module: { exports: {} }, process };
+const context = Object.assign({}, global, vars);
+context.global = context;
+new vm.Script(fs.readFileSync(process.argv[2], 'utf-8')).runInNewContext(context);
+console.log('runs ' + (context.__privacy || global.__privacy) + ', asked ' + asked);
+`);
+    const run = () => cp.spawnSync(UNIT_NODE, [loader, root.copy], { encoding: 'utf8' });
+    root.run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'if(!process.env.PAIR_WORKS)throw new Error("crash of 1.1.0");' }), '--yes']);
+    root.reboots();
+    let r = run();
+    check('pair loader: the first MainApp notes itself and runs the new pair', root.claims() && r.stderr.includes('crash of 1.1.0'), r.stdout + r.stderr);
+    write(root.p('run/mgu-deploy/trial-back'), JSON.stringify({ file: path.join(root.pair, 'main.js') }));
+    r = run();
+    check('pair loader: the second asks once and runs the pair before, which does not ask again', r.status === 0 && r.stdout.trim() === 'runs 1.0.0, asked 1',
+        r.stdout + r.stderr);
+    stopHooked(root);
+}
+
+/* A new pair whose MainApp dies at its start: one death, then the pair before. */
+function testPairCrash() {
+    const crash = pairPrivacy('1.1.0', { main: 'throw new Error("crash of 1.1.0");' });
+    const root = pairRoot(), old = root.shas();
+    root.run(['install', '--artifact', crash, '--yes']);
+    root.reboots();
+    const newApp = fs.readFileSync(root.app);
+    let r = root.dies();
+    check('pair crash: the second MainApp of the start runs the pair before in its own process', r.first.status !== 0 && r.first.stderr.includes('crash of 1.1.0') &&
+        root.loaded().includes('runs 1.0.0') && !root.loaded().includes('Error'), root.loaded());
+    const binds = fs.readFileSync(root.p('binds.tsv'), 'utf8');
+    check('pair crash: the copy before is bound, and AppManagement.js before over the new one', root.binds().length === 1 && root.bindSound() && versionIn(root.copy) === '1.0.0' &&
+        binds.includes(`${root.app}\t${path.join(root.pair, 'AppManagement.js')}\t`) && versionIn(path.join(root.pair, 'AppManagement.js')) === '1.0.0', binds);
+    let st = root.status().fallback.pair;
+    check('pair crash: status says the pair before is kept and why', st.state === 'kept' && st.why.includes('stopped within 180s'), JSON.stringify(st));
+    // the fake bind does not cover the file: put what MainApp sees there, as the bind does
+    fs.writeFileSync(root.app, fs.readFileSync(path.join(root.pair, 'AppManagement.js')));
+    const rec = root.record();
+    check('pair crash: the pair counts as written when the MainApp that runs it started', Math.abs(rec.written.up - os.uptime()) < 30 && rec.written.boot === `boot-p${root.boots}`,
+        JSON.stringify(rec.written));
+    // the fake manager's uptime is not the host's
+    rec.written.up = 0;
+    write(path.join(root.pair, 'pair.json'), JSON.stringify(rec));
+    root.manager();
+    const kills = root.kills().length;
+    r = root.run(['install', '--artifact', appArtifact('fixture_app', '1.1.0', true), '--yes']);
+    check('pair crash: apps are updated in place for the rest of the start', r.status === 0 && r.out.includes('updated in place') && root.kills().length === kills, r.out);
+    // an install that restarts the manager with a newer version clears what the failed start left first
+    const saved = [root.p('var/opt/mgu-deploy'), root.p('usr/lib/oap-mainapp/src'), root.p('var/opt/app-privacy')];
+    saved.forEach((d, i) => cp.execFileSync('cp', ['-a', d, `${root.R}.saved-${i}`]));
+    const table = fs.readFileSync(root.p('binds.tsv'));
+    root.run(['install', '--artifact', pairPrivacy('1.1.5'), '--yes']);
+    fs.writeFileSync(root.app, newApp);
+    r = root.run(['fallback', 'on', '--yes']);
+    check('pair crash: a restart onto a newer version unmounts the AppManagement.js kept and writes both files', r.status === 0 && root.versions() === '1.1.5 1.1.5' &&
+        !fs.readFileSync(root.p('binds.tsv'), 'utf8').includes(`${root.app}\t`) && !root.record().trial && root.bindSound(), `${r.out} ${root.versions()}`);
+    saved.forEach((d, i) => { fs.rmSync(d, { recursive: true, force: true }); fs.renameSync(`${root.R}.saved-${i}`, d); });
+    fs.writeFileSync(root.p('binds.tsv'), table);
+    fs.writeFileSync(root.app, newApp);
+    let b = root.reboots();
+    check('pair crash: the next start puts AppManagement.js itself back and does not try the pair again', b.status === 0 && root.shas() === old && !root.record().trial &&
+        !fs.existsSync(root.trial) && fs.existsSync(path.join(root.pair, 'held')) && root.binds().length === 1, `${b.out} ${root.versions()}`);
+    b = root.reboots(path.join(T, 'no-node'));
+    check('pair crash: nor any start after, with no Node', root.shas() === old && b.out.includes('unchanged since its build') && !fs.existsSync(root.trial), b.out);
+    root.manager();
+    r = root.run(['verify'], { MGU_DEPLOY_VERIFY_AFTER_S: '0' });
+    check('pair crash: the check at the start goes back to 1.0.0', fs.readlinkSync(path.join(root.tool('app-privacy'), 'current')) === 'versions/1.0.0' && root.shas() === old, r.out);
+    r = root.run(['install', '--artifact', crash, '--yes']);
+    check('pair crash: the version that failed is refused', r.status === 2 && r.out.includes('it takes a newer version'), r.out);
+    // the start on the version gone back to
+    b = root.reboots();
+    st = root.status().fallback.pair;
+    check('pair crash: the start after the rollback runs the pair in place, and status says nothing is kept back', b.status === 0 && root.shas() === old &&
+        st.state === 'applied' && st.why === null && !fs.existsSync(path.join(root.pair, 'held')) && !b.out.includes('not used'), `${b.out} ${JSON.stringify(st)}`);
+    root.manager();
+    const refused = (file, what) => {
+        const x = root.run(['install', '--artifact', file, '--yes']);
+        check(`pair crash: ${what}`, x.status === 2 && x.out.includes('it takes a newer version') && root.pending() === '', x.out);
+    };
+    refused(crash, 'the version that failed is still refused after that start');
+    // a first MainApp that dies past its watch is not an early death
+    root.run(['install', '--artifact', pairPrivacy('1.2.0'), '--yes']);
+    root.reboots();
+    write(path.join(root.trial, 'claim'), JSON.stringify({ pid: 1, up: os.uptime() - 200 }));
+    root.load();
+    root.until(() => root.loaded().includes('runs'), 'a later load');
+    check('pair crash: another MainApp more than 180 s after the first runs the new pair', root.loaded().includes('runs 1.2.0') && !fs.existsSync(path.join(root.trial, 'again')), root.loaded());
+    // a claim cut short by the death counts, and with no answer the main.js saved runs
+    write(path.join(root.trial, 'claim'), '');
+    const lone = cp.spawnSync(UNIT_NODE, ['-e', `require(${JSON.stringify(root.copy)}); console.log('runs ' + global.__privacy)`], { encoding: 'utf8' });
+    check('pair crash: with nothing answering, the second MainApp runs the main.js before by itself', lone.stdout.includes('runs 1.0.0'), lone.stdout + lone.stderr);
+    // starts cut short again and again
+    root.powerCut();
+    const seen = [];
+    for (let i = 0; i < 5; i += 1) { root.reboots(); seen.push(root.versions()); }
+    check('pair crash: a pair no start proves goes back after four starts', seen.slice(0, 3).every((v) => v === '1.2.0 1.2.0') && seen[4] === '1.0.0 1.0.0' &&
+        root.record().failed.some((f) => f.why.includes('started 4 times')), `${seen} ${JSON.stringify(root.record())}`);
+    root.manager();
+    root.run(['rollback', 'app-privacy', '--yes']);
+    refused(pairPrivacy('1.2.0'), 'so is the version four short starts put on record');
+    // another pair that works
+    root.run(['install', '--artifact', pairPrivacy('1.3.0'), '--yes']);
+    b = root.reboots(path.join(T, 'no-node'));
+    check('pair crash: a start that cannot run Node, with a version waiting after a failed one, binds the pair in place', b.status === 0 &&
+        root.shas() === old && root.binds().length === 1 && root.bindSound(), b.out);
+    root.reboots();
+    root.proves();
+    root.manager();
+    check('pair crash: another version is tried and works', root.versions() === '1.3.0 1.3.0' && !root.record().trial && root.status().fallback.pair.state === 'applied');
+    refused(crash, 'the version that failed is refused after another pair worked');
+    // other firmware: nothing is known of it there
+    root.powerCut();
+    write(root.main, `${stockMain()}// other firmware\n`);
+    root.bootUnit();
+    check('pair crash: other firmware starts with nothing noted as failed', !root.record().failed.length && !!root.record().trial &&
+        !fs.existsSync(path.join(root.pair, 'main.js')), JSON.stringify(root.record()));
+
+    // the restart an install makes, on a pair that dies: the next start has the one before
+    const now = pairRoot(), before = now.shas();
+    now.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    r = now.run(['fallback', 'on', '--yes'], { MGU_DEPLOY_GUARD_WATCH_S: '3', FAKE_MGR_CRASH_MS: '500', FAKE_MGR_CRASH_AT: String(now.kills().length + 1) });
+    check('pair crash: a restart with the new pair that dies stops the run', r.status === 3 && now.binds().length === 0 && !!(now.record().trial || {}).failed, `${r.out} ${JSON.stringify(now.record())}`);
+    b = now.reboots();
+    check('pair crash: and the next start has the pair before', now.shas() === before && now.binds().length === 1 && !now.record().trial, `${b.out} ${now.versions()}`);
+
+    // no pair before (other firmware): the stock files for the rest of the start, tried again at the next
+    const fw = pairRoot();
+    fw.run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'if(!process.env.PAIR_WORKS)throw new Error("crash");' }), '--yes']);
+    write(fw.main, `${stockMain()}// other firmware\n`);
+    write(fw.app, '// AppManagement of other firmware\n');
+    const stock = sha256(fs.readFileSync(fw.app));
+    fw.reboots();
+    check('pair crash: after other firmware the pair is a new one with no copy before', fw.versions() === '1.1.0 1.1.0' && fw.record().trial.prev.main === null, JSON.stringify(fw.record()));
+    cp.spawnSync(UNIT_NODE, ['-e', `require(${JSON.stringify(fw.copy)})`]);
+    fw.load();
+    fw.until(() => fs.existsSync(path.join(fw.trial, 'again')), 'the second load');
+    fw.settle();
+    check('pair crash: it runs on the stock files then, with no app change until the next start', fw.binds().length === 0 &&
+        readJson(fw.p(`var/opt/public/oap/oap_${MGR}/data/mgu-deploy-guard.json`)).off.includes('stopped within') &&
+        fs.readFileSync(fw.p('binds.tsv'), 'utf8').includes(path.join(fw.pair, 'AppManagement.js')) && sha256(fs.readFileSync(path.join(fw.pair, 'AppManagement.js'))) === stock);
+    b = fw.reboots();
+    check('pair crash: and the next start tries again', b.status === 0 && !!fw.record().trial && !fw.record().trial.failed && fw.versions() === '1.1.0 1.1.0', b.out);
+}
+
+/* The power goes at every write of the switch, of the end of a trial and of
+ * the way back: each next start has one whole pair, bound. */
+function testPairPowerCut() {
+    const cut = path.join(T, 'cut.js');
+    fs.writeFileSync(cut, `'use strict';
+const fs = require('fs'), N = Number(process.env.PAIR_CUT);
+if (process.argv[1] && /fallback_pair\\.js$/.test(process.argv[1]) && process.argv[2] !== 'build') {
+    let n = 0;
+    ['openSync', 'renameSync', 'unlinkSync', 'mkdirSync', 'rmdirSync'].forEach((m) => {
+        const orig = fs[m];
+        fs[m] = function (p, how) { if ((m !== 'openSync' || /w/.test(String(how))) && ++n === N) { fs.writeSync(2, 'cut at ' + m + ' ' + p); process.kill(process.pid, 'SIGKILL'); } return orig.apply(fs, arguments); };
+    });
+    const spawn = require('child_process').spawnSync;
+    require('child_process').spawnSync = function (c) { if (/mount/.test(c) && ++n === N) { fs.writeSync(2, 'cut at ' + c); process.kill(process.pid, 'SIGKILL'); } return spawn.apply(this, arguments); };
+}
+`);
+    const node = `${UNIT_NODE} -r ${cut}`, root = pairRoot();
+    root.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    stopHooked(root);
+    const files = ['var/opt/mgu-deploy', 'usr/lib/oap-mainapp/src', 'var/opt/app-privacy'].map((d) => root.p(d)), saved = path.join(T, 'cut-saved');
+    const save = (as) => files.forEach((d, i) => { fs.rmSync(`${as}-${i}`, { recursive: true, force: true }); cp.execFileSync('cp', ['-a', d, `${as}-${i}`]); });
+    const load = (as) => files.forEach((d, i) => { fs.rmSync(d, { recursive: true, force: true }); cp.execFileSync('cp', ['-a', `${as}-${i}`, d]); });
+    const whole = () => root.binds().length === 1 && root.bindSound() && /^(1\.0\.0 1\.0\.0|1\.1\.0 1\.1\.0)$/.test(root.versions());
+    const cuts = (as, step, good) => {
+        const bad = [];
+        let n = 1;
+        for (; n < 200; n += 1) {
+            load(as);
+            const r = step(n);
+            if (!/cut at/.test(r.out)) break;
+            const at = /cut at .*/.exec(r.out)[0];
+            const b = root.reboots();
+            if (!whole() || !good()) bad.push(`${n} ${at}: ${root.versions()} ${JSON.stringify(root.record())} ${b.out}`);
+        }
+        return { n: n - 1, bad };
+    };
+    save(`${saved}-wait`);
+    let c = cuts(`${saved}-wait`, (n) => root.reboots(node, { PAIR_CUT: String(n) }), () => root.versions() === '1.1.0 1.1.0' && !!root.record().trial && !root.record().trial.failed &&
+        root.record().trial.prev.main === sha256(fs.readFileSync(path.join(root.pair, 'main.js'))) && versionIn(path.join(root.pair, 'AppManagement.js')) === '1.0.0');
+    check(`pair power cut: at each of ${c.n} steps of the switch, the next start has the new pair whole and the one before saved`, c.n > 15 && !c.bad.length, c.bad.join('\n'));
+    load(`${saved}-wait`);
+    root.reboots();
+    save(`${saved}-trial`);
+    const settled = (claimed) => (n) => {
+        root.reboots();
+        write(path.join(root.trial, 'claim'), JSON.stringify({ pid: process.pid, up: os.uptime() }));
+        if (!claimed) write(path.join(root.trial, 'again'), '');
+        const r = cp.spawnSync(UNIT_NODE, ['-r', cut].concat(root.pairArgs('settle')), { encoding: 'utf8', env: Object.assign({}, root.env, { PAIR_CUT: String(n) }) });
+        return { out: `${r.stdout}${r.stderr}` };
+    };
+    c = cuts(`${saved}-trial`, settled(true), () => root.versions() === '1.1.0 1.1.0');
+    check(`pair power cut: at each of ${c.n} steps of a trial's end, the next start has the new pair`, c.n > 5 && !c.bad.length, c.bad.join('\n'));
+    // the same for a pair of an older app-privacy, which does not know the edits it replaced
+    load(`${saved}-trial`);
+    root.reboots();
+    settled(true)(0);
+    root.manager();
+    root.run(['rollback', 'app-privacy', '--yes']);
+    stopHooked(root);
+    root.reboots();
+    save(`${saved}-older`);
+    c = cuts(`${saved}-older`, settled(true), () => root.versions() === '1.0.0 1.0.0' && !root.record().failed.length);
+    check(`pair power cut: and at each of ${c.n} steps of the end of a rollback's trial`, c.n > 5 && !c.bad.length, c.bad.join('\n'));
+    // recorded as failed: the pair before; cut before the record: the pair is tried once more
+    c = cuts(`${saved}-trial`, settled(false), () => (root.versions() === '1.0.0 1.0.0') === !root.record().trial);
+    check(`pair power cut: at each of ${c.n} steps of the way back, the next start has one whole pair, the failed one only as a trial`, c.n > 5 && !c.bad.length, c.bad.join('\n'));
+    // and of the next start, which finishes the way back
+    load(`${saved}-trial`);
+    settled(false)(0);
+    save(`${saved}-failed`);
+    c = cuts(`${saved}-failed`, (n) => root.reboots(node, { PAIR_CUT: String(n) }), () => root.versions() === '1.0.0 1.0.0' && !root.record().trial);
+    check(`pair power cut: at each of ${c.n} steps of the start after a failure, the next has the pair before`, c.n > 5 && !c.bad.length, c.bad.join('\n'));
+}
+
+/* The install of an app-privacy that crashes MainApp, cut at each place, alone and in a run of several; then
+ * the starts after it: MainApp runs a whole pair at each, and the check goes back to the version before. */
+function pairInstallCuts(command, by, least) {
+    const crash = pairPrivacy('1.1.0', { main: 'throw new Error("crash of 1.1.0");' }), root = pairRoot(), bad = [];
+    const files = ['var/opt/mgu-deploy', 'usr/lib/oap-mainapp/src', 'var/opt/app-privacy', 'etc/systemd', 'etc/recmgr-restartlist.conf'].map((d) => root.p(d));
+    stopHooked(root);
+    files.forEach((d, i) => cp.execFileSync('cp', ['-a', d, `${root.R}.cut-${i}`]));
+    const cur = () => fs.readlinkSync(path.join(root.tool('app-privacy'), 'current'));
+    let n = 1;
+    for (; n < 100; n += 1) {
+        files.forEach((d, i) => { fs.rmSync(d, { recursive: true, force: true }); cp.execFileSync('cp', ['-a', `${root.R}.cut-${i}`, d]); });
+        root.reboots();
+        root.manager();
+        fs.writeFileSync(root.env.FAKE_SYNC_LOG, '');
+        const r = root.run([command, '--artifact', crash, '--yes'], killAt(root, by, n));
+        if (r.signal !== 'SIGKILL') break;
+        const at = cur();
+        let b = root.reboots();
+        const first = root.versions();
+        if (first === '1.1.0 1.1.0') {
+            root.dies();
+            b = root.reboots();
+        }
+        const whole = root.versions() === '1.0.0 1.0.0' && root.binds().length === 1 && root.bindSound();
+        root.manager();
+        const v = root.run(['verify'], { MGU_DEPLOY_VERIFY_AFTER_S: '0' });
+        root.reboots();
+        if (!whole || cur() !== 'versions/1.0.0' || root.versions() !== '1.0.0 1.0.0') {
+            bad.push(`cut at ${n}, current then ${at}, first start ${first}: MainApp's files ${root.versions()}, whole ${whole}, current ${cur()}\n${r.out}\n--\n${b.out}\n--\n${v.out}`);
+        }
+        stopHooked(root);
+    }
+    check(`pair install cut: ${command} of a crashing app-privacy cut at any ${by} (${n - 1} places) ends on the version before, MainApp's files whole throughout`,
+        n > least && n < 100 && !bad.length, bad.join('\n====\n') || `${n - 1} places`);
+}
+function testPairInstallCutSync() { pairInstallCuts('install', 'sync', 3); }
+function testPairInstallCutUnits() { pairInstallCuts('install-batch', 'systemctl', 1); }
+
+/* Each start of the head unit begins with its clock years back and sets it
+ * minutes later. Here every Node process of the unit reads that clock until
+ * $PAIR_CLOCK exists; uptimes, process starts and the boot id are the host's. */
+function testPairClock() {
+    const root = pairRoot(), clock = `${root.R}.clock`, shim = path.join(T, 'clock.js'), BACK = 3.3 * 365 * 86400;
+    const options = `${process.env.NODE_OPTIONS || ''} -r ${shim}`.trim();
+    fs.writeFileSync(shim, `'use strict';
+const fs = require('fs'), now = Date.now.bind(Date), at = process.env.PAIR_CLOCK;
+Date.now = () => now() - (fs.existsSync(at) ? 0 : ${BACK * 1000});
+if (process.env.PAIR_JUMP_AT_REQUEST && /mgu-deploy\.js$/.test(process.argv[1] || '')) {
+    const rename = fs.renameSync;
+    fs.renameSync = function (from, to) { if (/request\.json$/.test(to) && !fs.existsSync(at)) fs.writeFileSync(at, ''); return rename.apply(fs, arguments); };
+}
+`);
+    const backClock = () => fs.rmSync(clock, { force: true }), setClock = () => fs.writeFileSync(clock, '');
+    Object.assign(root.env, { NODE_OPTIONS: options, PAIR_CLOCK: clock });
+    const start = (at) => {
+        // the host's uptime and boot id under a fake root, with the unit's clock at this moment
+        write(at.p('proc/boot_id'), fs.readFileSync('/proc/sys/kernel/random/boot_id'));
+        write(at.p('proc/stat'), `cpu 0 0 0 0\nbtime ${Math.round(Date.now() / 1000 - os.uptime() - (fs.existsSync(clock) ? 0 : BACK))}\n`);
+        fs.rmSync(at.p('proc/uptime'), { force: true });
+        fs.symlinkSync('/proc/uptime', at.p('proc/uptime'));
+        at.manager();
+    };
+    const old = (files) => files.forEach((f) => { const t = Date.now() / 1000 - BACK; fs.utimesSync(f, t, t); });
+    const update = (v, env) => {
+        const kills = root.kills().length, pid = root.managerPid(), was = root.shas();
+        const r = root.run(['install', '--artifact', appArtifact('fixture_app', v, true), '--yes'], env);
+        r.good = r.status === 0 && r.out.includes('updated in place') && root.kills().length === kills && root.managerPid() === pid && root.shas() === was;
+        return r;
+    };
+    setClock();
+    let r = root.run(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    check('pair clock: an update waits', r.status === 0 && root.pending() === 'app-privacy', r.out);
+    // a start on the old clock: the files get its times
+    backClock();
+    let b = root.reboots();
+    old([root.copy, root.app]);
+    start(root);
+    check('pair clock: a start on the old clock puts the pair in place and tries it', b.status === 0 && root.versions() === '1.1.0 1.1.0' && !!root.record().trial, b.out);
+    r = update('1.1.0');
+    check('pair clock: before the clock is set, an app is updated in place', r.good, r.out);
+    r = root.run(['install', '--artifact', pairPrivacy('1.2.0'), '--yes']);
+    check('pair clock: and a change waits, pending', r.status === 0 && root.pending() === 'app-privacy' && root.versions() === '1.1.0 1.1.0', r.out);
+    r = update('1.2.0', { PAIR_JUMP_AT_REQUEST: '1' });
+    check('pair clock: the clock set while MainApp is asked: asked again, updated in place', r.good && fs.existsSync(clock), r.out);
+    r = update('1.3.0');
+    check('pair clock: after the clock is set, an app is updated in place', r.good, r.out);
+    check('pair clock: the change still waits, and status sees the manager on its copy', root.pending() === 'app-privacy' && root.status().fallback.manager_runs_copy === true);
+    // the first start's watch goes by uptimes: a second MainApp after the clock was set still counts as early, and its end is reached
+    write(path.join(root.trial, 'claim'), JSON.stringify({ pid: 1, up: os.uptime() - 60 }));
+    root.load();
+    root.until(() => fs.existsSync(path.join(root.trial, 'again')), 'the second load');
+    root.settle();
+    root.until(() => /runs|Error/.test(root.loaded()), 'the pair before');
+    check('pair clock: a MainApp that died 60 s ago by the uptime died early, whatever the clock did', root.loaded().includes('runs 1.0.0'), root.loaded());
+    stopHooked(root);
+
+    // MainApp on an earlier deploy tool's copy, whose hook writes no uptime: started on the old clock, asked after
+    const pub = pairRoot();
+    Object.assign(pub.env, { NODE_OPTIONS: options, PAIR_CLOCK: clock });
+    fs.writeFileSync(pub.copy, fs.readFileSync(pub.copy, 'utf8').replace(/,boot:\(\(\)=>.*?up:require\("os"\)\.uptime\(\)/, ''));
+    fs.rmSync(pub.pair, { recursive: true });
+    old([pub.copy, pub.app, pub.main]);
+    stopHooked(pub);
+    backClock();
+    start(pub);
+    setClock();
+    const status = readJson(pub.p(`var/opt/public/oap/oap_${MGR}/data/mgu-deploy-inplace.json`)), kills = pub.kills().length, was = pub.shas();
+    r = pub.run(['install', '--artifact', pairPrivacy('1.1.0'), '--artifact', appArtifact('fixture_app', '1.1.0', true), '--yes']);
+    check('pair clock: a hook that writes no uptime, up since before the clock was set, is asked: the pair is recorded, the change waits, the app is updated in place',
+        !('up' in status) && Date.now() - status.start > 1e9 && r.status === 0 && r.out.includes('updated in place') && pub.kills().length === kills && pub.shas() === was &&
+        pub.pending().includes('app-privacy'), `${JSON.stringify(status)}\n${r.out}`);
+    check('pair clock: and status sees the manager on its copy', pub.status().fallback.manager_runs_copy === true);
+    stopHooked(pub);
+}
+
+/* A deploy tool whose copy differs waits the same way, and mixes with the others. */
+function testPairDeployTool() {
+    const nextTool = (edit) => {
+        const dir = deployCopy(NEXT), out = fs.mkdtempSync(path.join(T, 'pair-next-'));
+        const file = path.join(dir, 'unit', 'fallback_build.js');
+        fs.writeFileSync(file, edit(fs.readFileSync(file, 'utf8')));
+        const r = hu(['artifact', dir, '--out', out]);
+        if (r.status !== 0) throw new Error(r.stderr);
+        return path.join(out, `mgu-deploy@${NEXT}.tgz`);
+    };
+    const hook = (t) => t.replace('put({state:"ready"})', 'put({state:"ready",next:1})');
+    const root = pairRoot(), was = root.shas(), kills = root.kills().length;
+    let r = root.run(['install', '--artifact', nextTool((t) => t.replace("var HOOK = '", "var HOOK = 'var (")), '--yes']);
+    check('pair deploy tool: a version whose copy does not parse is refused', r.status === 2 && r.out.includes('does not parse') &&
+        fs.readlinkSync(root.p('var/opt/mgu-deploy/current')) === `versions/${VERSION}`, r.out);
+    r = root.run(['install', '--artifact', nextTool(hook), '--yes']);
+    check('pair deploy tool: a version with another hook waits for the next start', r.status === 0 && root.shas() === was && root.kills().length === kills &&
+        fs.readlinkSync(root.p('var/opt/mgu-deploy/current')) === `versions/${NEXT}` && root.pending() === 'mgu-deploy', `${r.out} ${root.pending()}`);
+    const next = (args) => {
+        const x = cp.spawnSync('sh', [root.p('var/opt/mgu-deploy/mgu-deploy.sh')].concat(args), { encoding: 'utf8', env: root.env });
+        x.out = `${x.stdout}${x.stderr}`;
+        return x;
+    };
+    r = next(['install', '--artifact', appArtifact('fixture_app', '1.1.0', true), '--yes']);
+    check('pair deploy tool: that version updates an app in place meanwhile', r.status === 0 && r.out.includes('updated in place') && root.shas() === was && root.kills().length === kills, r.out);
+    r = next(['install', '--artifact', pairPrivacy('1.1.0'), '--yes']);
+    check('pair deploy tool: an app-privacy update waits with it', r.status === 0 && root.shas() === was && root.pending().split(' ').sort().join(' ') === 'app-privacy mgu-deploy', r.out);
+    let b = root.reboots();
+    check('pair deploy tool: one start takes both', b.status === 0 && root.versions() === '1.1.0 1.1.0' && fs.readFileSync(root.copy, 'utf8').includes('next:1'), b.out);
+    root.proves();
+    root.manager();
+    // a version that failed, then a deploy tool update with the same scripts: tried once more
+    const bad = pairRoot();
+    bad.run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'if(!process.env.PAIR_WORKS)throw new Error("crash");' }), '--yes']);
+    bad.reboots();
+    bad.dies();
+    const kept = bad.reboots();
+    // as the installed deploy tool has it
+    const state = () => {
+        const x = cp.spawnSync('sh', [bad.p('var/opt/mgu-deploy/mgu-deploy.sh'), 'status', '--json'], { encoding: 'utf8', env: bad.env });
+        return JSON.parse(x.stdout).fallback.pair.state;
+    };
+    bad.reboots();
+    bad.manager();
+    r = bad.run(['install', '--artifact', nextTool((t) => t), '--yes']);
+    check('pair deploy tool: a newer version is not refused for what failed with this one, though its builder is the same', kept.out.includes('is not used') && r.status === 0 &&
+        bad.pending() === 'mgu-deploy' && versionIn(bad.copy) === '1.0.0', `${kept.out}${r.out}`);
+    b = bad.reboots();
+    check('pair deploy tool: and the start tries what failed once more', bad.versions() === '1.1.0 1.1.0' && !!bad.record().trial, b.out);
+    bad.dies();
+    b = bad.reboots();
+    check('pair deploy tool: once: failing again, it is kept out with that version too', bad.versions() === '1.0.0 1.0.0' && !bad.record().trial && bad.record().failed.length === 2 &&
+        state() === 'kept', `${b.out} ${JSON.stringify(bad.record().failed)}`);
+    // with no copy to keep, it is tried again; working, it is no failure any more
+    bad.powerCut();
+    fs.unlinkSync(bad.copy);
+    bad.bootUnit();
+    check('pair deploy tool: with no copy to keep, what failed is tried, and status does not call it kept back', bad.versions() === '1.1.0 1.1.0' && !!bad.record().trial &&
+        state() === 'trial', JSON.stringify(bad.record()));
+    process.env.PAIR_WORKS = '1';
+    try { bad.proves(); } finally { delete process.env.PAIR_WORKS; }
+    check('pair deploy tool: having worked, it is off the list of what failed', !bad.record().trial && bad.record().failed.length === 1 &&
+        state() === 'applied', JSON.stringify(bad.record()));
+    stopHooked(bad);
+
+    // back to a deploy tool from before fallback_pair.js: its own boot unit, laid before the switch
+    const target = root.p(`var/opt/mgu-deploy/versions/${VERSION}`);
+    fs.unlinkSync(path.join(target, 'fallback_pair.js'));
+    fs.writeFileSync(path.join(target, 'mgu-app-fallback.service'), '[Unit]\nDescription=the unit of before\n');
+    next(['install', '--artifact', pairPrivacy('1.2.0'), '--yes']);
+    r = next(['rollback', 'mgu-deploy', '--yes']);
+    check('pair deploy tool: and while an app-privacy update waits, which it would start on with no way back', r.status === 2 && r.out.includes('restart the head unit first'), r.out);
+    r = next(['rollback', 'app-privacy', '--yes']);
+    const both = next(['rollback', 'mgu-deploy', '--yes']);
+    check('pair deploy tool: a rollback to one without fallback_pair.js is refused while an app-privacy rollback waits, which it could not finish', r.status === 0 &&
+        both.status === 2 && both.out.includes('restart the head unit first') && fs.readlinkSync(root.p('var/opt/mgu-deploy/current')) === `versions/${NEXT}` &&
+        !fs.readFileSync(root.unit, 'utf8').includes('the unit of before'), `${r.out}${both.out}`);
+    b = root.reboots();
+    root.proves();
+    root.manager();
+    r = next(['rollback', 'mgu-deploy', '--yes']);
+    check('pair deploy tool: a rollback to one without fallback_pair.js has that version\'s boot unit, and waits', r.status === 0 && root.kills().length === kills &&
+        fs.readFileSync(root.unit, 'utf8').includes('the unit of before') && fs.readlinkSync(root.p('var/opt/mgu-deploy/current')) === `versions/${VERSION}`, r.out);
+    stopHooked(root);
+
+    // a unit an earlier deploy tool set up whose first new pair fails before this tool recorded anything
+    const first = pairRoot();
+    first.reboots();
+    first.manager();
+    const run = (args, env) => {
+        const x = cp.spawnSync('sh', [first.p('var/opt/mgu-deploy/mgu-deploy.sh')].concat(args), { encoding: 'utf8', env: Object.assign({}, first.env, env || {}) });
+        x.out = `${x.stdout}${x.stderr}`;
+        return x;
+    };
+    first.run(['install', '--artifact', nextTool((t) => t), '--yes']);
+    run(['install', '--artifact', pairPrivacy('1.1.0', { main: 'throw new Error("crash");' }), '--yes']);
+    fs.unlinkSync(first.p(`var/opt/mgu-deploy/versions/${VERSION}/fallback_pair.js`));
+    fs.rmSync(first.pair, { recursive: true });
+    first.reboots();
+    first.dies();
+    first.reboots();
+    first.manager();
+    r = run(['rollback', 'mgu-deploy', '--yes']);
+    check('pair deploy tool: with no record from before, going back to an earlier one is refused while the app-privacy that failed is installed', r.status === 2 &&
+        r.out.includes('stopped within') && !fs.existsSync(path.join(first.pair, 'patcher.js')), r.out);
+    run(['verify'], { MGU_DEPLOY_VERIFY_AFTER_S: '0' });
+    r = run(['rollback', 'mgu-deploy', '--yes']);
+    check('pair deploy tool: and goes through once the version before is back', r.status === 0 &&
+        fs.readlinkSync(path.join(first.tool('app-privacy'), 'current')) === 'versions/1.0.0' &&
+        fs.readlinkSync(first.p('var/opt/mgu-deploy/current')) === `versions/${VERSION}`, r.out);
+    stopHooked(first);
+
+    // a unit an earlier deploy tool set up: no record, an older boot unit and copy
+    const old = pairRoot();
+    fs.rmSync(old.pair, { recursive: true });
+    write(old.unit, '[Unit]\nDescription=an older boot unit\n');
+    const s = old.state();
+    delete s.pair_seen;
+    write(old.p('var/opt/mgu-deploy/state.json'), JSON.stringify(s));
+    const past = Date.now() / 1000 - 3600;
+    fs.appendFileSync(old.copy, '/* earlier */\n');
+    [old.copy, old.app].forEach((f) => fs.utimesSync(f, past, past));
+    const files = old.shas(), k = old.kills().length;
+    const st = old.status();
+    check('pair deploy tool: after an update by an earlier deploy tool, status brings the boot unit up to date, records the pair in place and shows the restart pending',
+        fs.readFileSync(old.unit, 'utf8') === fs.readFileSync(path.join(HERE, '..', 'unit', 'mgu-app-fallback.service'), 'utf8') &&
+        st.pending_reboot.some((p) => p.id === 'mgu-deploy') && old.shas() === files && !!old.record().applied, JSON.stringify([st.pending_reboot, old.record()]));
+    r = old.run(['install', '--artifact', pairPrivacy('1.1.0', { noCheck: true }), '--yes']);
+    check('pair deploy tool: an app-privacy update then waits, with no restart', r.status === 0 && old.shas() === files && old.kills().length === k && old.pending().includes('app-privacy'), r.out);
+    b = old.reboots();
+    check('pair deploy tool: and the start takes it, the pair of the earlier tool saved', old.versions() === '1.1.0 1.1.0' && old.record().trial.prev.main === files.split(' ')[0], b.out);
+    stopHooked(old);
+}
+
 /* ---- status --json ---------------------------------------------------------------------- */
 
 function testStatusJson() {
@@ -2857,14 +3687,20 @@ function testFallback() {
         });
 
     // the boot unit's command, its paths in a fake root and mount logged
+    const bootEnv = (root) => {
+        write(root.p('usr/lib/oap-mainapp/src/AppManagement/AppManagement.js'), 'class AppManager{}\n');
+        return Object.assign({}, root.env, { MGU_DEPLOY_MOUNT: path.join(HERE, 'fake_mount.sh'), MGU_DEPLOY_UMOUNT: path.join(HERE, 'fake_umount.sh'),
+            MGU_DEPLOY_FAKE_BINDS: root.p('binds.tsv'), MGU_PAIR_NO_WATCH: '1' });
+    };
     const boot = fakeRoot();
+    const envOf = bootEnv(boot);
     boot.run(['fallback', 'on', '--yes']);
     const mounts = boot.p('mounts.log');
     const command = fs.readFileSync(path.join(HERE, '..', 'unit', 'mgu-app-fallback.service'), 'utf8')
         .match(/^ExecStart=\/bin\/sh -c '(.*)'$/m)[1]
         .split('/usr/bin/node').join(UNIT_NODE).split('/var/opt/').join(boot.p('var/opt/'))
-        .split('/usr/lib/').join(boot.p('usr/lib/')).split('/etc/systemd/').join(boot.p('etc/systemd/'));
-    const bootRun = (cmd) => cp.spawnSync('sh', ['-c', `mount() { echo "$*" >> '${mounts}'; }; ${cmd || command}`], { encoding: 'utf8' });
+        .split('/usr/lib/').join(boot.p('usr/lib/')).split('/etc/systemd/').join(boot.p('etc/systemd/')).split('/run/mgu-deploy').join(boot.p('run/mgu-deploy'));
+    const bootRun = (cmd) => cp.spawnSync('sh', ['-c', `mount() { echo "$*" >> '${mounts}'; }; ${cmd || command}`], { encoding: 'utf8', env: envOf });
     let b = bootRun();
     check('boot unit: a copy that parses is bound', b.status === 0 &&
         fs.readFileSync(mounts, 'utf8').includes(`--bind ${boot.p('var/opt/mgu-deploy/main.js')}`), `${b.stdout}${b.stderr}`);
@@ -2902,7 +3738,7 @@ function testFallback() {
     fs.writeFileSync(boot.p('usr/lib/oap-mainapp/src/main.js'), unparsable);
     b = bootRun();
     check('boot unit: a copy that does not parse is not bound, the unit succeeds', b.status === 0 && !fs.existsSync(mounts) &&
-        b.stderr.includes('SyntaxError'), `${b.stdout}${b.stderr}`);
+        b.stdout.includes('does not parse'), `${b.stdout}${b.stderr}`);
 
     // MainApp 6.5.5 shape: main.js is a bytecode-loader stub, main.bundle.js holds the bundle
     const boot655 = fakeRoot({ main: '// bytecode-loader stub\n' });
@@ -2918,12 +3754,13 @@ function testFallback() {
     check('in-place hook: the controller\'s appManager is the installer, without a controller (6.5.5) appManager itself',
         hookStub(path.join(HERE, 'fixtures', 'main_queue.js')) === 'mgr&&mgr.appManager' &&
         hookStub(path.join(HERE, 'fixtures', 'main.js')) === 'mgr&&(mgr.appManager||mgr)');
-    const mounts655 = boot655.p('mounts.log');
+    const mounts655 = boot655.p('mounts.log'), env655 = bootEnv(boot655);
+    fs.renameSync(boot655.p('usr/lib/oap-mainapp/src/AppManagement/AppManagement.js'), boot655.p('usr/lib/oap-mainapp/src/AppManagement/AppManagement.bundle.js'));
     const cmd655 = fs.readFileSync(path.join(HERE, '..', 'unit', 'mgu-app-fallback.service'), 'utf8')
         .match(/^ExecStart=\/bin\/sh -c '(.*)'$/m)[1]
         .split('/usr/bin/node').join(UNIT_NODE).split('/var/opt/').join(boot655.p('var/opt/'))
-        .split('/usr/lib/').join(boot655.p('usr/lib/'));
-    const b655 = cp.spawnSync('sh', ['-c', `mount() { echo "$*" >> '${mounts655}'; }; ${cmd655}`], { encoding: 'utf8' });
+        .split('/usr/lib/').join(boot655.p('usr/lib/')).split('/run/mgu-deploy').join(boot655.p('run/mgu-deploy'));
+    const b655 = cp.spawnSync('sh', ['-c', `mount() { echo "$*" >> '${mounts655}'; }; ${cmd655}`], { encoding: 'utf8', env: env655 });
     check('MainApp 6.5.5 (.bundle.js): boot unit builds from and binds over main.bundle.js', b655.status === 0 &&
         fs.readFileSync(mounts655, 'utf8').trim() ===
         `--bind ${boot655.p('var/opt/mgu-deploy/main.js')} ${boot655.p('usr/lib/oap-mainapp/src/main.bundle.js')}`, `${b655.stdout}${b655.stderr}`);
@@ -3301,7 +4138,8 @@ function testInplace() {
     fs.renameSync(root.p('var/opt/fixture_data'), path.join(root.home(13001), 'data'));
 
     // a copy written after the manager started: it runs older code, so a bounce
-    fs.utimesSync(copy, Date.now() / 1000 + 60, Date.now() / 1000 + 60);
+    root.setManagerStart(Date.now() / 1000 - 100);
+    fs.utimesSync(copy, Date.now() / 1000 - 10, Date.now() / 1000 - 10);
     const newer = root.run(['install', '--artifact', appArtifact('third_app', '1.0.0', true), '--yes']);
     check('in place: a manager that started before main.js was written is bounced instead', newer.status === 0 &&
         root.kills().length === 2 && newer.out.includes('was written after it started') &&
@@ -4216,8 +5054,8 @@ function testSelf() {
     check('self: deploy/hu artifact deploy builds mgu-deploy@<version>.tgz', builds.every((b) => b.r.status === 0 && fs.existsSync(b.file)),
         builds.map((b) => b.r.stderr).join('\n'));
     check('self: two builds are byte-identical', sha256(fs.readFileSync(builds[0].file)) === sha256(fs.readFileSync(builds[1].file)));
-    check('self: the artifact holds its eighteen files and its manifest', JSON.stringify(tarList(builds[0].file)) === JSON.stringify([
-        'component.json', 'files/fallback_build.js', 'files/libmgu-wipe-guard.so', 'files/mgu-app-fallback-id8.service',
+    check('self: the artifact holds its nineteen files and its manifest', JSON.stringify(tarList(builds[0].file)) === JSON.stringify([
+        'component.json', 'files/fallback_build.js', 'files/fallback_pair.js', 'files/libmgu-wipe-guard.so', 'files/mgu-app-fallback-id8.service',
         'files/mgu-app-fallback.service', 'files/mgu-deploy-apply.service', 'files/mgu-deploy-cleanup.service',
         'files/mgu-deploy-safe-mode.service', 'files/mgu-deploy-verify.service', 'files/mgu-deploy-wipe-guard.service',
         'files/mgu-deploy.js', 'files/mgu-deploy.sh', 'files/oap_link.js', 'files/oap_pack.js', 'files/oapcontroller-wipe-guard.conf',
@@ -4256,7 +5094,7 @@ function testSelf() {
 
     // the kit layout: component.json beside the script
     const kit = fs.mkdtempSync(path.join(T, 'kit-'));
-    ['mgu-deploy.js', 'mgu-deploy.sh', 'fallback_build.js', 'mgu-app-fallback.service', 'mgu-deploy-apply.service', 'mgu-deploy-verify.service',
+    ['mgu-deploy.js', 'mgu-deploy.sh', 'fallback_build.js', 'fallback_pair.js', 'mgu-app-fallback.service', 'mgu-deploy-apply.service', 'mgu-deploy-verify.service',
         'mgu-deploy-cleanup.service', 'mgu-app-fallback-id8.service', 'safe_mode.sh', 'mgu-deploy-safe-mode.service',
         'var-opt-ro-safe-mode.conf', 'wipe_guard.js', 'mgu-deploy-wipe-guard.service', 'oapcontroller-wipe-guard.conf'].forEach((n) =>
         fs.copyFileSync(path.join(DEPLOY, 'unit', n), path.join(kit, n)));
@@ -4384,6 +5222,497 @@ function checkArtifact(version, keepRunning) {
         checkCache[k] = path.join(out, `fixture-tool@${version}.tgz`);
     }
     return checkCache[k];
+}
+
+/* ---- several components in one run (install-batch) ----------------------------------- */
+
+/* A tool of one service whose unit names its version; its check fails while
+ * $FAKE_CHECK_DIR/fail-<id>-<version> exists. key names edit's change. */
+const batchCache = {};
+function batchTool(id, version, edit, key) {
+    const k = `${id}@${version}:${key || ''}`;
+    if (!batchCache[k]) {
+        const out = fs.mkdtempSync(path.join(T, 'batch-'));
+        const src = fixtureCopy(version, (c) => {
+            c.id = id;
+            c.units = [{ name: `${id}.service`, from: `systemd/${id}.service` }];
+            c.enable = [{ unit: `${id}.service`, target: 'multi-user.target' }];
+            c.recmgr = [id];
+            c.restart = [`${id}.service`];
+            c.files.push({ path: 'check.sh', from: 'check.sh', mode: '0755' });
+            c.check = ['check.sh'];
+            if (edit) edit(c);
+        });
+        fs.writeFileSync(path.join(src, 'check.sh'), `if [ -e "$FAKE_CHECK_DIR/fail-${id}-${version}" ]; then echo "it does not answer" >&2; exit 1; fi\n`);
+        fs.writeFileSync(path.join(src, `systemd/${id}.service`), `[Service]\n# ${version}\nExecStart=/var/opt/${id}/current/bin/fixture-tool\n`);
+        const r = hu(['artifact', src, '--out', out]);
+        if (r.status !== 0) throw new Error(`deploy/hu artifact failed: ${r.stderr}`);
+        batchCache[k] = path.join(out, `${id}@${version}.tgz`);
+    }
+    return batchCache[k];
+}
+const BATCH_IDS = ['b-one', 'b-two', 'b-three'];
+function runBatch(root, files, more, env) {
+    const args = files.reduce((all, f) => all.concat('--artifact', f), ['install-batch']);
+    const r = root.run(args.concat(more || [], '--yes'), env);
+    r.lines = r.stdout.split('\n').filter((l) => l.startsWith('@batch ')).map((l) => JSON.parse(l.slice(7)));
+    /* { <file name>: 'done' | 'failed' | 'cancelled' | 'later' }, each named once */
+    r.ends = {};
+    r.twice = false;
+    r.lines.forEach((l) => ['done', 'failed', 'cancelled', 'later'].forEach((how) => {
+        if (!l[how]) return;
+        r.twice = r.twice || path.basename(l[how]) in r.ends;
+        r.ends[path.basename(l[how])] = how;
+    }));
+    return r;
+}
+const curOf = (root, id) => { try { return fs.readlinkSync(path.join(root.tool(id), 'current')).slice('versions/'.length); } catch (e) { return null; } };
+/* Why tool id is neither version of versions (null: not installed) whole, or ''. */
+function notWhole(root, id, versions) {
+    const cur = curOf(root, id), unit = root.p(`etc/systemd/system/${id}.service`);
+    const rec = fs.readFileSync(root.p('etc/recmgr-restartlist.conf'), 'utf8').split('\n').includes(id);
+    if (!versions.includes(cur)) return `${id}: current ${cur}`;
+    if (cur === null) return lstatOrNullT(unit) || lstatOrNullT(root.tool(id)) ? `${id}: left something` : '';
+    if (!lstatOrNullT(unit) || !fs.readFileSync(unit, 'utf8').includes(`# ${cur}\n`)) return `${id}: ${cur} without its unit`;
+    if (!lstatOrNullT(root.p(`etc/systemd/system/multi-user.target.wants/${id}.service`))) return `${id}: not enabled`;
+    if (!fs.existsSync(path.join(root.tool(id), 'versions', cur, 'component.json'))) return `${id}: ${cur} without its files`;
+    return rec ? '' : `${id}: not in recmgr's list`;
+}
+function batchRoot(opts) {
+    const root = fakeRoot(Object.assign({ recmgr: BATCH_IDS.concat('b-new') }, opts));
+    root.checks = fs.mkdtempSync(path.join(T, 'checks-'));
+    root.env.FAKE_CHECK_DIR = root.checks;
+    const r = root.run(BATCH_IDS.reduce((all, id) => all.concat('--artifact', batchTool(id, '1.0.0')), ['install']).concat('--yes'));
+    if (r.status !== 0) throw new Error(r.out);
+    return root;
+}
+
+function testBatchTools() {
+    const root = batchRoot();
+    const files = BATCH_IDS.map((id) => batchTool(id, '1.1.0')).concat(batchTool('b-new', '1.0.0'));
+    const mountLog = `${root.R}.mount.log`;
+    const env = { MGU_DEPLOY_FAKE_SH_WINDOW: '1', MGU_DEPLOY_MOUNT: path.join(HERE, 'fake_mount.sh'), FAKE_MOUNT_LOG: mountLog };
+    // the check at the next start, laid once per head unit, has a window of its own
+    root.run(['install', '--artifact', batchTool('b-one', '1.0.1'), '--yes']);
+    runBatch(root, [batchTool('b-one', '1.0.2')]);
+    const at = root.systemctlCalls().length;
+    const r = runBatch(root, files, [], env);
+    const calls = root.systemctlCalls().slice(at);
+    check('batch: four tools in one run, each reported done once', r.status === 0 && !r.twice &&
+        JSON.stringify(Object.keys(r.ends).map((k) => r.ends[k])) === '["done","done","done","done"]', r.out);
+    check('batch: each whole at its new version', BATCH_IDS.every((id) => !notWhole(root, id, ['1.1.0'])) && !notWhole(root, 'b-new', ['1.0.0']),
+        BATCH_IDS.map((id) => notWhole(root, id, ['1.1.0'])).join('\n'));
+    check('batch: one window of /, one daemon-reload, one health check of them all',
+        fs.readFileSync(mountLog, 'utf8').split('\n').filter((l) => l === 'remount,rw').length === 1 &&
+        calls.filter((c) => c === 'daemon-reload').length === 1 && (r.out.match(/health check: watching/g) || []).length === 1,
+        `${fs.readFileSync(mountLog, 'utf8')}\n${calls.join('\n')}\n${r.out}`);
+    check('batch: a snapshot for each', (r.out.match(/^backup: /gm) || []).length === 4, r.out);
+    check('batch: each begins before it ends, in the report', files.every((f) => r.lines.findIndex((l) => l.at === f) >= 0 &&
+        r.lines.findIndex((l) => l.at === f) < r.lines.findIndex((l) => l.done === f)), JSON.stringify(r.lines));
+    check('batch: nothing is left for the next start', !fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')) &&
+        !JSON.stringify(root.state()).includes('unfinished'), JSON.stringify(root.state()));
+    const st = JSON.parse(root.run(['status', '--json', '--no-journal']).stdout);
+    check('batch: status says the tool can, and leaves the journals out when asked', st.can.includes('install-batch') &&
+        st.components.filter((c) => c.kind === 'tool').every((c) => c.units.every((u) => !('journal' in u) && u.active)) &&
+        root.status().components.some((c) => (c.units || []).some((u) => Array.isArray(u.journal))), JSON.stringify(st.components));
+}
+
+/* One of three fails, at each place and in each way: it alone is put back. */
+function testBatchFailures() {
+    const ways = {
+        'does not run': (root, id) => fs.writeFileSync(root.unitFile(`${id}.service.crash`), `${path.join(root.tool(id), 'current')} versions/1.1.0\n`),
+        'fails its check': (root, id) => fs.writeFileSync(path.join(root.checks, `fail-${id}-1.1.0`), ''),
+        'is no package': (root, id, files) => { files[BATCH_IDS.indexOf(id)] = path.join(root.checks, `${id}@1.1.0.tgz`); write(files[BATCH_IDS.indexOf(id)], 'torn'); }
+    };
+    Object.keys(ways).forEach((way) => BATCH_IDS.forEach((bad, place) => {
+        const root = batchRoot(), files = BATCH_IDS.map((id) => batchTool(id, '1.1.0'));
+        ways[way](root, bad, files);
+        const r = runBatch(root, files);
+        const whole = BATCH_IDS.map((id) => notWhole(root, id, [id === bad ? '1.0.0' : '1.1.0'])).filter(Boolean);
+        const why = r.lines.filter((l) => l.failed)[0] || {};
+        check(`batch: one that ${way}, in place ${place + 1}: it alone is put back, reported with its reason`, r.status === 1 && !r.twice &&
+            whole.length === 0 && BATCH_IDS.every((id) => r.ends[`${id}@1.1.0.tgz`] === (id === bad ? 'failed' : 'done')) &&
+            !!why.why && why.refused === (way === 'is no package'), `${whole.join('\n')}\n${r.out}`);
+        check(`batch: one that ${way}, in place ${place + 1}: its version is gone, nothing is left unfinished`,
+            !fs.existsSync(path.join(root.tool(bad), 'versions/1.1.0')) && !JSON.stringify(root.state()).includes('unfinished') &&
+            !fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')), JSON.stringify(root.state().tools));
+    }));
+
+    // a window that cannot be told apart: each again on its own
+    const root = batchRoot(), files = BATCH_IDS.map((id) => batchTool(id, '1.1.0'));
+    let r = runBatch(root, files, [], { FAKE_FAIL: 'daemon-reload' });
+    check('batch: a reload that fails leaves every tool whole at the version before', r.status === 1 && !r.twice &&
+        BATCH_IDS.every((id) => !notWhole(root, id, ['1.0.0']) && r.ends[`${id}@1.1.0.tgz`] === 'failed'), r.out);
+    r = runBatch(root, files);
+    check('batch: and the same batch goes through after it', r.status === 0 && BATCH_IDS.every((id) => !notWhole(root, id, ['1.1.0'])), r.out);
+
+    // a fresh one that fails takes only its own names and unit out
+    const fresh = batchRoot();
+    fs.writeFileSync(path.join(fresh.checks, 'fail-b-new-1.0.0'), '');
+    const edit = (c) => { c.activate = ['bin/fixture-tool', 'on']; };
+    r = runBatch(fresh, [batchTool('b-one', '1.1.0'), batchTool('b-new', '1.0.0', edit, 'activate'), batchTool('b-two', '1.1.0')],
+        [], { MGU_DEPLOY_HOOK_TIMEOUT_MS: '1' });
+    check('batch: a new tool whose activate fails is taken out alone', r.ends['b-new@1.0.0.tgz'] === 'failed' && !notWhole(fresh, 'b-new', [null]) &&
+        !notWhole(fresh, 'b-one', ['1.1.0']) && !notWhole(fresh, 'b-two', ['1.1.0']), r.out);
+}
+
+function testBatchOrder() {
+    // what needs one that failed is not begun
+    let root = batchRoot();
+    fs.writeFileSync(path.join(root.checks, 'fail-b-one-1.1.0'), '');
+    const files = BATCH_IDS.map((id) => batchTool(id, '1.1.0'));
+    let r = runBatch(root, files, ['--needs', 'b-two=b-one']);
+    check('batch: one that needs a failed one is left for later, unchanged', r.ends['b-one@1.1.0.tgz'] === 'failed' && r.ends['b-two@1.1.0.tgz'] === 'later' &&
+        r.ends['b-three@1.1.0.tgz'] === 'done' && !notWhole(root, 'b-two', ['1.0.0']) &&
+        !r.lines.some((l) => l.at === files[1]), r.out);
+    root = batchRoot();
+    r = runBatch(root, files, ['--needs', 'b-two=b-one']);
+    check('batch: one that needs another begins once that one is done', r.status === 0 &&
+        r.lines.findIndex((l) => l.done === files[0]) < r.lines.findIndex((l) => l.at === files[1]), r.out);
+
+    // cancelled by taking its mark away
+    root = batchRoot();
+    const own = files.map((f) => { const to = path.join(root.checks, path.basename(f)); fs.copyFileSync(f, to); return to; });
+    [own[0], own[2]].forEach((f) => fs.writeFileSync(`${f}.queued`, ''));
+    r = runBatch(root, own, ['--cancellable']);
+    check('batch: one whose mark is gone is not begun, and the run succeeds', r.status === 0 && r.ends['b-two@1.1.0.tgz'] === 'cancelled' &&
+        !notWhole(root, 'b-two', ['1.0.0']) && !notWhole(root, 'b-one', ['1.1.0']) && !notWhole(root, 'b-three', ['1.1.0']), r.out);
+    check('batch: the run takes the marks of those it begins', !own.some((f) => fs.existsSync(`${f}.queued`)));
+
+    // no room in RAM beside those before it
+    root = batchRoot();
+    r = runBatch(root, files, [], { MGU_DEPLOY_RAM_STAGE_MAX: '130000' });
+    check('batch: what finds no room beside the packages before it is left for later', r.status === 0 && r.ends['b-one@1.1.0.tgz'] === 'done' &&
+        Object.keys(r.ends).length === 3 && r.ends['b-three@1.1.0.tgz'] === 'later' && !notWhole(root, 'b-three', ['1.0.0']), r.out);
+
+    const before = root.hash();
+    ['--older', '--other-source', '--repair', '--skip-older'].forEach((o) => {
+        r = runBatch(root, files, [o]);
+        check(`batch: ${o} is refused, nothing changed`, r.status === 2 && !r.lines.length && root.hash().hash === before.hash, r.out);
+    });
+}
+
+/* A batch cut at each sync (by) or after each systemctl call, then what after
+ * does: every tool is whole, at the version before or the new one, what the run
+ * reported done stays, and the same batch goes through again. from, step: the
+ * places a suite of its own takes, so they run side by side. */
+function batchCuts(name, by, least, after, from, step) {
+    const files = BATCH_IDS.map((id) => batchTool(id, '1.1.0')).concat(batchTool('b-new', '1.0.0'));
+    const cut = (at) => {
+        const root = batchRoot();
+        Object.assign(root.env, { MGU_DEPLOY_FAKE_SH_WINDOW: '1', MGU_DEPLOY_MOUNT: path.join(HERE, 'fake_mount.sh'), MGU_DEPLOY_VERIFY_AFTER_S: '0' });
+        runBatch(root, [batchTool('b-one', '1.0.1')]);
+        fs.writeFileSync(root.env.FAKE_SYNC_LOG, '');
+        const r = runBatch(root, files, [], by === 'sync' ? { FAKE_SYNC_KILL_AT: String(at) }
+            : { FAKE_SYSTEMCTL_KILL_AT: String(at), FAKE_SYSTEMCTL_KILL_FROM: String(root.systemctlCalls().length) });
+        if (r.signal !== 'SIGKILL') return null;
+        // / is read-only at a start, and once the cut window's own trap has run
+        fs.writeFileSync(root.p('proc/mounts'), 'rootfs / ext4 ro,relatime 0 0\n');
+        const o = after(root);
+        const bad = BATCH_IDS.map((id) => notWhole(root, id, ['1.1.0', id === 'b-one' ? '1.0.1' : '1.0.0'])).concat(notWhole(root, 'b-new', [null, '1.0.0']))
+            .concat(files.map((f) => path.basename(f, '.tgz').split('@')).map(([id, v]) => (r.ends[`${id}@${v}.tgz`] === 'done' && curOf(root, id) !== v ? `${id}: done, then put back` : '')))
+            .concat(JSON.stringify(root.state()).includes('unfinished') || fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')) ? 'a mark is left' : '').filter(Boolean);
+        const again = runBatch(root, files);
+        if (again.status !== 0) bad.push(`the batch again: ${again.out}`);
+        return bad.length ? `cut at ${at}: ${bad.join('; ')}\n${r.out}\n${o}` : '';
+    };
+    const bad = [];
+    let cuts = 0;
+    for (let x = cut(from); x !== null && cuts < 200; x = cut(from + cuts * step)) {
+        cuts += 1;
+        if (x) bad.push(x);
+    }
+    check(`batch cut: ${name} (${cuts} places)`, cuts >= least && cuts < 200 && !bad.length, bad.join('\n') || `${cuts} places`);
+}
+const atNextStart = (root) => {
+    root.reboot(Math.floor(Date.now() / 1000) + 5);
+    return root.run(['verify']).out;
+};
+const byRepair = (root) => root.status().components.filter((c) => c.stale).map((c) => root.run(['relay', c.id, '--yes']).out).join('\n') +
+    root.run(['relay', '--yes']).out;
+function testBatchPowerCutSync() { batchCuts('a power cut at any sync leaves each tool done, or put back by the next start', 'sync', 5, atNextStart, 1, 1); }
+function testBatchKilledSync() { batchCuts('a run killed at any sync leaves each tool done, or put back by the updater\'s repair', 'sync', 5, byRepair, 1, 1); }
+const POWER_UNITS = 'a power cut after any systemctl call leaves the same', KILLED_UNITS = 'a run killed after any systemctl call leaves the same';
+function testBatchPowerCutUnits() { batchCuts(POWER_UNITS, 'systemctl', 6, atNextStart, 1, 2); }
+function testBatchPowerCutUnits2() { batchCuts(POWER_UNITS, 'systemctl', 6, atNextStart, 2, 2); }
+function testBatchKilledUnits() { batchCuts(KILLED_UNITS, 'systemctl', 6, byRepair, 1, 2); }
+function testBatchKilledUnits2() { batchCuts(KILLED_UNITS, 'systemctl', 6, byRepair, 2, 2); }
+
+/* A tool with an activate: the text it leaves outside its folder names the version whose activate or deactivate ran last. */
+function hookTool(id, version) {
+    const k = `${id}@${version}:hooks`;
+    if (!batchCache[k]) {
+        const out = fs.mkdtempSync(path.join(T, 'batch-'));
+        const src = fixtureCopy(version, (c) => {
+            Object.assign(c, { id, units: [{ name: `${id}.service`, from: `systemd/${id}.service` }], enable: [{ unit: `${id}.service`, target: 'multi-user.target' }],
+                recmgr: [id], restart: [`${id}.service`], check: ['check.sh'], activate: ['hook.sh', 'on'], deactivate: ['hook.sh', 'off'] });
+            c.files.push({ path: 'check.sh', from: 'check.sh', mode: '0755' }, { path: 'hook.sh', from: 'hook.sh', mode: '0755' });
+            if (version === '1.1.0') c.units.push({ name: `${id}-extra.service`, from: `systemd/${id}-extra.service` });
+        });
+        fs.writeFileSync(path.join(src, 'check.sh'), `if [ -e "$FAKE_CHECK_DIR/fail-${id}-${version}" ]; then echo "it does not answer" >&2; exit 1; fi\n`);
+        fs.writeFileSync(path.join(src, 'hook.sh'), `#!/bin/sh\nif [ "$FAKE_HOOK_KILL" = "${id} $1 ${version}" ]; then kill -9 "$PPID"; exit 1; fi\n` +
+            `if [ "$1" = on ] && [ -e "$FAKE_CHECK_DIR/hookfail-${id}-${version}" ]; then echo "not now" >&2; exit 1; fi\necho "$1 ${version}" > "$FAKE_CHECK_DIR/hook-${id}"\n`);
+        fs.writeFileSync(path.join(src, `systemd/${id}.service`), `[Service]\n# ${version}\nExecStart=/var/opt/${id}/current/bin/fixture-tool\n`);
+        fs.writeFileSync(path.join(src, `systemd/${id}-extra.service`), '[Service]\nExecStart=/bin/true\n');
+        const r = hu(['artifact', src, '--out', out]);
+        if (r.status !== 0) throw new Error(`deploy/hu artifact failed: ${r.stderr}`);
+        batchCache[k] = path.join(out, `${id}@${version}.tgz`);
+    }
+    return batchCache[k];
+}
+/* An update of h-up and a first install of h-new, both failing their check, in a run of their own. */
+const readOrNull = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return null; } };
+function backRoot() {
+    const root = fakeRoot({ recmgr: ['h-up', 'h-new'] });
+    root.checks = fs.mkdtempSync(path.join(T, 'checks-'));
+    Object.assign(root.env, { FAKE_CHECK_DIR: root.checks, MGU_DEPLOY_FAKE_SH_WINDOW: '1', MGU_DEPLOY_MOUNT: path.join(HERE, 'fake_mount.sh'), MGU_DEPLOY_VERIFY_AFTER_S: '0' });
+    const r = root.run(['install', '--artifact', hookTool('h-up', '1.0.0'), '--yes']);
+    if (r.status !== 0) throw new Error(r.out);
+    write(path.join(root.checks, 'fail-h-up-1.1.0'), '');
+    // a first install goes back only when its activate fails
+    write(path.join(root.checks, 'hookfail-h-new-1.0.0'), '');
+    root.files = [hookTool('h-up', '1.1.0'), hookTool('h-new', '1.0.0')];
+    return root;
+}
+/* What is not as before the run, once everything is put back. */
+function notBack(root) {
+    const extra = lstatOrNullT(root.p('etc/systemd/system/h-up-extra.service'));
+    const hook = readOrNull(path.join(root.checks, 'hook-h-up')), state = root.state();
+    const active = (u) => (readOrNull(root.unitFile(`${u}.active`)) || '').trim();
+    return [notWhole(root, 'h-up', ['1.0.0']), notWhole(root, 'h-new', [null]), extra ? 'the new version\'s unit is left' : '',
+        hook === 'on 1.0.0\n' ? '' : `h-up's last hook: ${hook}`, fs.existsSync(path.join(root.tool('h-up'), 'versions/1.1.0')) ? '1.1.0 is left' : '',
+        fs.readFileSync(root.p('etc/recmgr-restartlist.conf'), 'utf8').includes('h-up-extra') ? 'a name is left in recmgr\'s list' : '',
+        active('h-new.service') === 'active' ? 'h-new runs' : '', state.tools['h-up'].version === '1.0.0' && !state.tools['h-new'] ? '' : JSON.stringify(state.tools),
+        JSON.stringify(state).includes('unfinished') || fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')) ? 'a mark is left' : ''].filter(Boolean);
+}
+const killAt = (root, by, at) => (by === 'sync' ? { FAKE_SYNC_KILL_AT: String(at) }
+    : { FAKE_SYSTEMCTL_KILL_AT: String(at), FAKE_SYSTEMCTL_KILL_FROM: String(root.systemctlCalls().length) });
+/* Each cut of what (the failing run, or with repair the repair of one cut in its undo), then after: all as before the run. */
+function backCuts(name, by, repair, after, from, step) {
+    const bad = [];
+    let cuts = 0;
+    for (let at = from; cuts < 200; at += step) {
+        const root = backRoot(), said = [];
+        fs.writeFileSync(root.env.FAKE_SYNC_LOG, '');
+        let r;
+        if (repair) {
+            // at the first step of the undo, so the repair has all of it to do
+            r = runBatch(root, root.files, [], { FAKE_HOOK_KILL: 'h-up off 1.1.0' });
+            fs.writeFileSync(root.p('proc/mounts'), 'rootfs / ext4 ro,relatime 0 0\n');
+            const mark = root.state().tools['h-up'].unfinished;
+            if (!mark) throw new Error(`no mark after a cut undo: ${r.out}`);
+            if (repair === 'start') root.reboot(Math.floor(Date.now() / 1000) + 5);
+            fs.writeFileSync(root.env.FAKE_SYNC_LOG, '');
+            r = root.run(repair === 'start' ? ['verify'] : ['relay', '--yes'], killAt(root, by, at));
+        } else r = runBatch(root, root.files, [], killAt(root, by, at));
+        if (r.signal !== 'SIGKILL') break;
+        cuts += 1;
+        said.push(r.out);
+        fs.writeFileSync(root.p('proc/mounts'), 'rootfs / ext4 ro,relatime 0 0\n');
+        said.push(after(root));
+        const left = notBack(root);
+        if (left.length) bad.push(`cut at ${at}: ${left.join('; ')}\n${said.join('\n--\n')}`);
+    }
+    check(`way back: ${name} (${cuts} places)`, cuts >= 5 && cuts < 200 && !bad.length, bad.join('\n') || `${cuts} places`);
+}
+const byRelay = (root) => root.run(['relay', '--yes']).out;
+function testBackCutSync() { backCuts('a power cut at any sync of a run that puts its tools back leaves them as before at the next start', 'sync', null, atNextStart, 1, 1); }
+function testBackKilledSync() { backCuts('and that run killed there, by the repair', 'sync', null, byRepair, 1, 1); }
+const UNDO_START = 'a power cut after any systemctl call of it, the same', UNDO_REPAIR = 'and killed after any, the same';
+function testBackCutUnits() { backCuts(UNDO_START, 'systemctl', null, atNextStart, 1, 3); }
+function testBackCutUnits2() { backCuts(UNDO_START, 'systemctl', null, atNextStart, 2, 3); }
+function testBackCutUnits3() { backCuts(UNDO_START, 'systemctl', null, atNextStart, 3, 3); }
+function testBackKilledUnits() { backCuts(UNDO_REPAIR, 'systemctl', null, byRepair, 1, 3); }
+function testBackKilledUnits2() { backCuts(UNDO_REPAIR, 'systemctl', null, byRepair, 2, 3); }
+function testBackKilledUnits3() { backCuts(UNDO_REPAIR, 'systemctl', null, byRepair, 3, 3); }
+function testRepairCutSync() { backCuts('a power cut at any sync of the start\'s repair, by the next start', 'sync', 'start', atNextStart, 1, 1); }
+function testRepairKilledSync() { backCuts('the updater\'s repair killed at any sync, by its next', 'sync', 'relay', byRelay, 1, 1); }
+const REPAIR_START = 'a power cut after any systemctl call of the start\'s repair, by the next start', REPAIR_RELAY = 'the updater\'s repair killed after any, by its next';
+function testRepairCutUnits() { backCuts(REPAIR_START, 'systemctl', 'start', atNextStart, 1, 2); }
+function testRepairCutUnits2() { backCuts(REPAIR_START, 'systemctl', 'start', atNextStart, 2, 2); }
+function testRepairKilledUnits() { backCuts(REPAIR_RELAY, 'systemctl', 'relay', byRelay, 1, 2); }
+function testRepairKilledUnits2() { backCuts(REPAIR_RELAY, 'systemctl', 'relay', byRelay, 2, 2); }
+
+/* A way back that fails: once, and always. */
+function testBackFails() {
+    let root = backRoot(), r = runBatch(root, root.files);
+    check('way back: the run without a cut leaves all as before', r.status === 1 && !r.twice && !notBack(root).length, `${notBack(root).join('\n')}\n${r.out}`);
+    const cutOne = () => {
+        const x = backRoot();
+        const c = runBatch(x, x.files, [], { FAKE_HOOK_KILL: 'h-up on 1.0.0' });
+        if (c.signal !== 'SIGKILL') throw new Error(c.out);
+        fs.writeFileSync(x.p('proc/mounts'), 'rootfs / ext4 ro,relatime 0 0\n');
+        return x;
+    };
+    const stale = (x) => x.status().components.find((c) => c.id === 'h-up');
+    root = cutOne();
+    root.reboot(Math.floor(Date.now() / 1000) + 5);
+    r = root.run(['verify'], { FAKE_FAIL: 'restart h-up.service' });
+    check('way back: a repair that fails stays due, and status says so', stale(root).stale === 'its install was cut short' && stale(root).kept === true &&
+        !!root.state().tools['h-up'].unfinished.why && fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')), `${r.out}\n${JSON.stringify(stale(root))}`);
+    r = atNextStart(root);
+    check('way back: and goes through at the next start', !notBack(root).length, `${notBack(root).join('\n')}\n${r}`);
+
+    // in the run itself: the rest of it goes on, and the next start does it
+    root = backRoot();
+    write(path.join(root.checks, 'hookfail-h-up-1.0.0'), '');
+    r = runBatch(root, root.files);
+    check('way back: one that fails in the run is reported once, the rest goes on, and it stays due', r.status === 1 && !r.twice &&
+        r.ends['h-up@1.1.0.tgz'] === 'failed' && r.ends['h-new@1.0.0.tgz'] === 'failed' && !!root.state().tools['h-up'].unfinished && !root.state().tools['h-new'], r.out);
+    fs.unlinkSync(path.join(root.checks, 'hookfail-h-up-1.0.0'));
+    r = atNextStart(root);
+    check('way back: and the next start ends it', !notBack(root).length, `${notBack(root).join('\n')}\n${r}`);
+
+    // never: five times in all, then said
+    root = cutOne();
+    write(path.join(root.checks, 'hookfail-h-up-1.0.0'), '');
+    const outs = [1, 2, 3, 4, 5, 6].map(() => atNextStart(root));
+    const tried = outs.filter((o) => o.includes('comes back')).length, st = stale(root);
+    check('way back: one that can never work is tried five times in all, then left', tried === 4 && outs[5].includes('nothing to check') &&
+        !fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')), `${tried}\n${outs.join('\n--\n')}`);
+    check('way back: status says it could not be put back, and why, and that its source installs it', st.stale.includes('1.0.0 could not be put back') &&
+        st.stale.includes('not now') && st.kept === false, JSON.stringify(st));
+    ['fail-h-up-1.1.0', 'hookfail-h-up-1.0.0'].forEach((f) => fs.unlinkSync(path.join(root.checks, f)));
+    r = runBatch(root, [root.files[0]]);
+    check('way back: an install that goes through ends it', r.status === 0 && !notWhole(root, 'h-up', ['1.1.0']) && stale(root).stale === null &&
+        !JSON.stringify(root.state()).includes('unfinished'), `${r.out}\n${JSON.stringify(stale(root))}`);
+    // an install from the source that fails too: not asked for again
+    root = cutOne();
+    write(path.join(root.checks, 'hookfail-h-up-1.0.0'), '');
+    for (let i = 0; i < 5; i += 1) atNextStart(root);
+    root.run(['install', '--artifact', root.files[0], '--yes']);
+    check('way back: nor is an install from the source asked for twice', stale(root).stale.includes('could not be put back') && stale(root).kept === true, JSON.stringify(stale(root)));
+}
+
+/* The mark of a tool that is not back yet, through later runs. */
+function testBackKeeps() {
+    const cutOne = (more) => {
+        const x = backRoot(), r = runBatch(x, x.files, [], { FAKE_HOOK_KILL: 'h-up on 1.0.0' });
+        if (r.signal !== 'SIGKILL') throw new Error(r.out);
+        fs.writeFileSync(x.p('proc/mounts'), 'rootfs / ext4 ro,relatime 0 0\n');
+        const s = x.state();
+        Object.assign(s.tools['h-up'].unfinished, more);
+        write(x.p('var/opt/mgu-deploy/state.json'), JSON.stringify(s));
+        return x;
+    };
+    const mark = (x) => (x.state().tools['h-up'] || {}).unfinished;
+    const same = (a, b) => !!b && ['version', 'previous', 'backup'].every((k) => a[k] === b[k]);
+
+    // it cannot be put back; an update of it in a batch, refused for its size, then one that fails
+    let root = cutOne(), was = mark(root);
+    write(path.join(root.checks, 'hookfail-h-up-1.0.0'), '');
+    const bin = fs.mkdtempSync(path.join(T, 'bin-'));
+    write(path.join(bin, 'stat'), '#!/bin/sh\necho "131584 4096 100000"\n', 0o755); // 514 MiB available
+    const big = rebuild(hookTool('h-up', '1.2.0'), (entries) => tgz(entries.map((e) => {
+        const pad = Buffer.concat([Buffer.from('#!/bin/sh\n'), Buffer.alloc(4 << 20, '#')]);
+        if (e.name === 'files/bin/fixture-tool') return Object.assign({}, e, { data: pad });
+        if (e.name !== 'component.json') return e;
+        const c = JSON.parse(e.data);
+        c.files.find((f) => f.path === 'bin/fixture-tool').sha256 = sha256(pad);
+        return Object.assign({}, e, { data: Buffer.from(JSON.stringify(c)) });
+    }), 1700000000));
+    let r = runBatch(root, [big, batchTool('b-one', '1.0.0')], [], { PATH: `${bin}:${process.env.PATH}` });
+    check('way back: an update refused for want of room in a batch keeps the mark, and the rest goes on', r.ends['h-up@1.2.0.tgz'] === 'failed' &&
+        r.out.includes('inodes available') && r.ends['b-one@1.0.0.tgz'] === 'done' && same(was, mark(root)), `${JSON.stringify([was, mark(root)])}\n${r.out}`);
+    r = runBatch(root, [root.files[0], batchTool('b-one', '1.1.0')]);
+    check('way back: so does one that fails, installed by itself', r.ends['h-up@1.1.0.tgz'] === 'failed' && r.ends['b-one@1.1.0.tgz'] === 'done' &&
+        same(was, mark(root)), `${JSON.stringify([was, mark(root)])}\n${r.out}`);
+    fs.unlinkSync(path.join(root.checks, 'hookfail-h-up-1.0.0'));
+    r = atNextStart(root);
+    check('way back: which still says how it was before the first', !mark(root) && curOf(root, 'h-up') === '1.0.0' && !notWhole(root, 'h-up', ['1.0.0']) &&
+        readOrNull(path.join(root.checks, 'hook-h-up')) === 'on 1.0.0\n' && !lstatOrNullT(root.p('etc/systemd/system/h-up-extra.service')), r);
+
+    // a version deactivated by an Undo, installed again, whose activate fails: an activate that goes through ends the Undo's note
+    root = backRoot();
+    fs.unlinkSync(path.join(root.checks, 'fail-h-up-1.1.0'));
+    runBatch(root, [root.files[0], batchTool('b-one', '1.0.0')]);
+    r = root.run(['rollback', 'h-up', '--yes']);
+    const noted = (root.state().deactivated || {})['h-up'];
+    write(path.join(root.checks, 'hookfail-h-up-1.1.0'), '');
+    r = runBatch(root, [root.files[0], batchTool('b-one', '1.1.0')]);
+    check('way back: a version an Undo had deactivated is deactivated again', JSON.stringify(noted) === '["1.1.0"]' && r.ends['h-up@1.1.0.tgz'] === 'failed' &&
+        r.out.includes('h-up deactivate: hook.sh off') && curOf(root, 'h-up') === '1.0.0' && !mark(root), `${JSON.stringify(noted)}\n${r.out}`);
+
+    // deactivated on a way back that then failed, installed and activated again, cut there
+    root = cutOne();
+    was = mark(root);
+    write(path.join(root.checks, 'hookfail-h-up-1.0.0'), '');
+    r = runBatch(root, [root.files[0]], [], { FAKE_HOOK_KILL: 'h-up on 1.1.0' });
+    const cutAgain = mark(root);
+    fs.unlinkSync(path.join(root.checks, 'hookfail-h-up-1.0.0'));
+    const back = atNextStart(root);
+    check('way back: a version activated again after its deactivate is deactivated again', was.undone === true && r.signal === 'SIGKILL' && !cutAgain.undone &&
+        back.includes('h-up deactivate: hook.sh off') && !mark(root) && curOf(root, 'h-up') === '1.0.0', `${JSON.stringify([was, cutAgain])}\n${r.out}\n${back}`);
+
+    // a mark of versions that are not there any more
+    root = cutOne({ version: '0.9.0', previous: '0.8.0', back: undefined });
+    r = atNextStart(root);
+    check('way back: a mark the tool has moved on from goes, on disk', !mark(root) && !fs.existsSync(root.p('var/opt/mgu-deploy/verify.json')), `${JSON.stringify(mark(root))}\n${r}`);
+
+    // the last try cut short: the reason of the one before, or that it was cut
+    [['fails with this', 'fails with this'], [undefined, 'each time it was cut short']].forEach(([why, says]) => {
+        root = cutOne({ tries: 4, why });
+        root.reboot(Math.floor(Date.now() / 1000) + 5);
+        r = root.run(['verify'], { FAKE_HOOK_KILL: 'h-up on 1.0.0' });
+        const st = root.status().components.find((c) => c.id === 'h-up').stale;
+        check(`way back: the last try cut short, status says "${says}"`, r.signal === 'SIGKILL' && mark(root).tries === 5 && st.includes(`(${says})`), `${st}\n${r.out}`);
+    });
+}
+
+/* An app MainApp does not finish ends the run's apps: each would wait as long. */
+function testBatchAppWait() {
+    const { root } = inplaceRoot('hang', { minUp: 1 });
+    const files = ['app_a', 'app_b', 'app_c'].map((id) => appArtifact(id, '1.0.0', true)).concat(batchTool('b-new', '1.0.0', (c) => { delete c.check; }, 'nocheck'));
+    const r = runBatch(root, files);
+    check('batch apps: after one the app manager does not finish, the others are left for later, not begun', r.status === 1 && !r.twice &&
+        r.ends['b-new@1.0.0.tgz'] === 'done' && r.ends['app_a@1.0.0.tgz'] === 'failed' && r.ends['app_b@1.0.0.tgz'] === 'later' && r.ends['app_c@1.0.0.tgz'] === 'later' &&
+        !r.lines.some((l) => l.at === files[1] || l.at === files[2]) && !fs.existsSync(root.entry('app_b')), r.out);
+    stopHooked(root);
+}
+
+/* Apps in a batch: one at a time, after the tools, in place. */
+function testBatchApps() {
+    const { root, mgr } = inplaceRoot();
+    const apps = ['app_a', 'app_b', 'app_c'].map((id) => appArtifact(id, '1.0.0', true));
+    let r = runBatch(root, [apps[0], batchTool('b-new', '1.0.0', (c) => { delete c.check; }, 'nocheck'), apps[1], apps[2]]);
+    check('batch apps: three apps and a tool in one run, no restart of the app manager', r.status === 0 && root.kills().length === 1 &&
+        root.managerPid() === mgr.pid && ['app_a', 'app_b', 'app_c'].every((id) => fs.existsSync(root.entry(id))) && curOf(root, 'b-new') === '1.0.0', r.out);
+    check('batch apps: one after the other', apps.every((f, i) => !i || r.lines.findIndex((l) => l.done === apps[i - 1]) < r.lines.findIndex((l) => l.at === f)),
+        JSON.stringify(r.lines));
+    ['app_a', 'app_b', 'app_c'].forEach((bad, place) => {
+        const v = `1.${place + 1}.0`, files = ['app_a', 'app_b', 'app_c'].map((id) => appArtifact(id, v, true));
+        write(files[place], 'torn');
+        const was = readJson(path.join(root.home(readJson(root.entry(bad)).userId), 'source/package.json')).version;
+        r = runBatch(root, files);
+        check(`batch apps: a bad package in place ${place + 1} leaves the others installed`, r.status === 1 && !r.twice &&
+            ['app_a', 'app_b', 'app_c'].every((id) => readJson(path.join(root.home(readJson(root.entry(id)).userId), 'source/package.json')).version === (id === bad ? was : v)),
+            r.out);
+    });
+    const same = runBatch(root, [appArtifact('app_c', '1.2.0', true), appArtifact('app_a', '1.4.0', true), appArtifact('app_b', '1.0.0', true)]);
+    check('batch apps: the same version is done, an older one refused alone', same.ends['app_c@1.2.0.tgz'] === 'done' && same.ends['app_a@1.4.0.tgz'] === 'done' &&
+        same.ends['app_b@1.0.0.tgz'] === 'failed' && same.lines.find((l) => l.failed).refused === true, same.out);
+    stopHooked(root);
+}
+
+/* iDrive 8: a tool, apps MainApp-21 takes in place, and ones queued for the next start. */
+function testBatchId8() {
+    const app = (id, v) => rhmiApp(id, v, ['ID8'], { npm: true, acl: ACL, marked: true });
+    const { root, mgr } = id8LiveRoot();
+    const files = [app('live_a', '1.0.0'), app('live_b', '1.0.0'), batchTool('b-new', '1.0.0', (c) => { delete c.check; }, 'nocheck')];
+    let r = runBatch(root, files);
+    check('batch id8: a tool and two apps in one run, in place', r.status === 0 && !r.twice && ['live_a', 'live_b'].every((id) => fs.existsSync(root.entry(id))) &&
+        curOf(root, 'b-new') === '1.0.0' && root.kills().length === 0 && root.managerPid() === mgr.pid, r.out);
+    const up = [app('live_a', '1.1.0'), app('live_b', '1.1.0')];
+    write(up[0], 'torn');
+    r = runBatch(root, up);
+    check('batch id8: a bad package leaves the other updated', r.status === 1 && r.ends['live_a@1.1.0.tgz'] === 'failed' && r.ends['live_b@1.1.0.tgz'] === 'done' &&
+        fs.existsSync(root.pre21('live_a', '1.0.0')) && fs.existsSync(root.pre21('live_b', '1.1.0')), r.out);
+    stopHooked(root);
+    const cold = id8Root();
+    r = runBatch(cold, [app('live_a', '1.0.0'), app('live_b', '1.0.0')]);
+    const pend = cold.status().pending_reboot;
+    check('batch id8: apps MainApp-21 cannot take now are all queued for the next start', r.status === 0 &&
+        ['live_a', 'live_b'].every((id) => pend.some((p) => p.id === id && p.reason === 'installs at the next start')), `${r.out}\n${JSON.stringify(pend)}`);
 }
 
 function testCheck() {
@@ -6367,7 +7696,7 @@ function testHuToken() {
         x.stdin(1).toString() === `${TOKEN}\n`, `${x.r.stderr}\n${x.calls.join('\n')}`);
     const staged = Object.keys(untarBuf(x.stdin(0))).sort().join(' ');
     check('hu: the staging upload carries the deploy tool with its linker and packer', staged ===
-        'component.json fallback_build.js libmgu-wipe-guard.so mgu-app-fallback-id8.service mgu-app-fallback.service mgu-deploy-apply.service mgu-deploy-cleanup.service mgu-deploy-safe-mode.service mgu-deploy-verify.service mgu-deploy-wipe-guard.service mgu-deploy.js mgu-deploy.sh oap_link.js oap_pack.js oapcontroller-wipe-guard.conf safe_mode.sh var-opt-ro-safe-mode.conf wipe_guard.js', staged);
+        'component.json fallback_build.js fallback_pair.js libmgu-wipe-guard.so mgu-app-fallback-id8.service mgu-app-fallback.service mgu-deploy-apply.service mgu-deploy-cleanup.service mgu-deploy-safe-mode.service mgu-deploy-verify.service mgu-deploy-wipe-guard.service mgu-deploy.js mgu-deploy.sh oap_link.js oap_pack.js oapcontroller-wipe-guard.conf safe_mode.sh var-opt-ro-safe-mode.conf wipe_guard.js', staged);
     check('hu token: not in any ssh argument, the staging upload or the output',
         x.calls.every((c) => !c.includes(TOKEN)) && !zlib.gunzipSync(x.stdin(0)).includes(TOKEN) &&
         !`${x.r.stdout}${x.r.stderr}`.includes(TOKEN));
@@ -6621,7 +7950,8 @@ function retiredRoot(opts) {
 
 /* what a migration and its rollback leave as they found: everything but
  * the snapshots and the deploy tool's state */
-const notBackups = (rel) => rel.startsWith('var/opt/mgu-deploy/backups') || rel === 'var/opt/mgu-deploy/state.json';
+// the pair's record follows what the app manager runs, whatever a rollback puts back
+const notBackups = (rel) => rel.startsWith('var/opt/mgu-deploy/backups') || rel.startsWith('var/opt/mgu-deploy/pair') || rel === 'var/opt/mgu-deploy/state.json';
 
 function testRetiredDetect() {
     const root = retiredRoot();
@@ -9074,7 +10404,13 @@ function storeArtifact() {
 function fakeRelease(api) {
     const art = fs.mkdtempSync(path.join(T, 'rel-'));
     hu(['artifact', DEPLOY, '--out', art]);
-    hu(['artifact', path.join(DEPLOY, '..', 'native', 'app-privacy'), '--out', art]);
+    // app-privacy without its check, which reads the head unit's own bundles, not a fake root's
+    const priv = path.join(fs.mkdtempSync(path.join(T, 'priv-src-')), 'app-privacy');
+    cp.execFileSync('cp', ['-R', path.join(DEPLOY, '..', 'native', 'app-privacy'), priv]);
+    const manifest = readJson(path.join(priv, 'component.json'));
+    delete manifest.check;
+    fs.writeFileSync(path.join(priv, 'component.json'), JSON.stringify(manifest, null, 2));
+    hu(['artifact', priv, '--out', art]);
     const privacy = fs.readdirSync(art).find((n) => n.startsWith('app-privacy@'));
     const files = [path.join(art, `mgu-deploy@${VERSION}.tgz`), path.join(art, privacy), namedTool('mgu-updater', '0.2.0'),
         namedTool('mgu-uplink', '0.4.0'), storeArtifact(), namedTool('mgu-render', '0.1.0', (c) => { c.mguProvides = 'renderer'; })];
@@ -11822,6 +13158,19 @@ function testId8Rollback() {
             fs.readFileSync(path.join(outside, 'root.txt'), 'utf8') === 'root\'s\n', `${sw.out}\n${discarded(ok.root)}`);
     }
     {
+        // the app the manager started on the data folder its reinstall replaced: deleted under it, /var/opt would
+        // not go read-only at the shutdown
+        const held = ok.root.p('var/opt/public/oap/.mgu-deploy-discard/held'), proc = ok.root.p('proc/4242');
+        write(path.join(held, 'made.json'), '{}');
+        fs.mkdirSync(proc, { recursive: true });
+        fs.symlinkSync(held, path.join(proc, 'cwd'));
+        const h1 = ok.root.run(['status']), kept = fs.existsSync(held) && fs.readdirSync(held).length === 0;
+        fs.rmSync(proc, { recursive: true });
+        const h2 = ok.root.run(['status']);
+        check('discard: a folder a process works in is emptied, and goes once none does', h1.status === 0 && kept &&
+            h2.status === 0 && !fs.existsSync(held), `${h1.out}\n${h2.out}`);
+    }
+    {
         // a process holding a folder in an entry swaps a folder for a link while it is emptied: nothing outside goes
         const top = ok.root.p('var/opt/public/oap/.mgu-deploy-discard/race'), outside = ok.root.p('var/opt/outside-race');
         const names = Array.from({ length: 3000 }, (_, i) => `f${i}`);
@@ -14041,6 +15390,16 @@ const SUITES = [
     testRollback,
     testPrivacyTool,
     testPrivacyOneBounce,
+    testPairWaits,
+    testPairStart,
+    testPairRefused,
+    testPairCrash,
+    testPairNoRoom,
+    testPairLastNet,
+    testPairLoader,
+    testPairPowerCut,
+    testPairClock,
+    testPairDeployTool,
     testHooks,
     testRestoreDeactivate,
     testStockFiles,
@@ -14139,7 +15498,37 @@ const SUITES = [
     testKeepApps,
     testDeactivatedReset,
     testStreamingAndValidate,
-    testUpkeepAndSafety
+    testUpkeepAndSafety,
+    testBatchTools,
+    testBatchFailures,
+    testBatchOrder,
+    testBatchPowerCutSync,
+    testBatchPowerCutUnits,
+    testBatchPowerCutUnits2,
+    testBatchKilledSync,
+    testBatchKilledUnits,
+    testBatchKilledUnits2,
+    testBatchApps,
+    testBatchId8,
+    testPairInstallCutSync,
+    testPairInstallCutUnits,
+    testBackCutSync,
+    testBackKilledSync,
+    testBackCutUnits,
+    testBackCutUnits2,
+    testBackCutUnits3,
+    testBackKilledUnits,
+    testBackKilledUnits2,
+    testBackKilledUnits3,
+    testRepairCutSync,
+    testRepairKilledSync,
+    testRepairCutUnits,
+    testRepairCutUnits2,
+    testRepairKilledUnits,
+    testRepairKilledUnits2,
+    testBackFails,
+    testBackKeeps,
+    testBatchAppWait
 ];
 if (process.getuid() !== 0) {
     console.log('not ok 1 - the deploy tests run as root, as deploy/test/run.sh runs them in Docker');
