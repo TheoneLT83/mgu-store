@@ -1,5 +1,10 @@
 # mgu-uplink changelog
 
+## 0.7.35
+
+robertnisipeanu/mgu-store's 0.7.34 (their numbering):
+- The uplink leaves a radio it shares with the car alone until all of the car's own Wi-Fi for wireless CarPlay and Android Auto is up, at start-up, after sleep and when the car's Wi-Fi is switched on. Joining or scanning before that could keep the car's Wi-Fi from turning on.
+
 ## 0.7.34
 
 robertnisipeanu/mgu-store's 0.7.32 and 0.7.33 (their numbering):
