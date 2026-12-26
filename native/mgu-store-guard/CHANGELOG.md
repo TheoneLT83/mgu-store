@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.3
+
+- Puts back the updater 0.9.0 and the deploy tool 0.8.56.
+
+robertnisipeanu/mgu-store's 1.0.1 (their numbering):
+- Read the configured Store name correctly when a settings file contains trailing spaces or Windows line endings.
+
 ## 1.0.2
 
 - Puts back the updater 0.8.98 and the deploy tool 0.8.54.

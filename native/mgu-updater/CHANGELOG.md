@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.9.0
+
+robertnisipeanu/mgu-store's 0.8.99 (their numbering):
+- Keep licence codes consistent after a failed save and restore the installed version's details after a rollback. Prevent long build messages from stalling an update.
+
 ## 0.8.99
 
 robertnisipeanu/mgu-store's 0.8.98 (their numbering):

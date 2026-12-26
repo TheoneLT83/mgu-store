@@ -29,7 +29,8 @@ function read() {
             !Array.isArray(l.rhmiTexts) || !l.words || typeof l.words !== 'object') {
             throw new Error(`locales/${n}: not a locale (hmiLanguages, rhmiTexts, words)`);
         }
-        return Object.assign({ code: n.slice(0, -5) }, l);
+        const code = n.slice(0, -5);
+        return Object.assign({ code }, l, { code });
     });
 }
 

@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.56
+
+robertnisipeanu/mgu-store's 0.8.55 (their numbering):
+- Repair missing or damaged tool files when reinstalling the same version. Bound the wait for the app manager to start.
+
 ## 0.8.55
 
 robertnisipeanu/mgu-store's 0.8.54 (their numbering):

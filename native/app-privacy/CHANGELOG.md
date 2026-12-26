@@ -1,5 +1,10 @@
 # app-privacy changelog
 
+## 1.8.5
+
+robertnisipeanu/mgu-store's 1.8.4 (their numbering):
+- Maintenance update for installing and removing privacy settings on older software versions.
+
 ## 1.8.4
 
 robertnisipeanu/mgu-store's 1.8.3 (their numbering):

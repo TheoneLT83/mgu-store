@@ -1,10 +1,10 @@
 {
   "id": "mgu-store-guard",
   "kind": "tool",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "title": "Store guard",
   "description": "Keeps the Store's own updater and deploy tool on the head unit",
-  "requires": { "mgu-deploy": "0.8.54", "mgu-updater": "0.8.98" },
+  "requires": { "mgu-deploy": "0.8.56", "mgu-updater": "0.9.0" },
   "mguHmi": ["ID7", "ID8"],
   "build": ["sh", "build.sh"],
   "files": [

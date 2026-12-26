@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.97
+
+robertnisipeanu/mgu-store's 0.9.66 (their numbering):
+- Keep a Wi-Fi tap on the network you chose when the list refreshes. Recover from interrupted scrolling and show the
+  result of the latest licence check.
+
 ## 0.9.96
 
 robertnisipeanu/mgu-store's 0.9.63 (their numbering), in this Store's look:

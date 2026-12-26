@@ -81,6 +81,8 @@ const tiltOf = (v, last) => TILT[v] || (CENTRED.indexOf(v) >= 0 ? null : last);
 // the tilts FrontCCU drives: the HMI gets every tilt too and takes north (its header menu) and west (BACK) itself
 const FRONT_TILTS = ['E', 'S'];
 
+// two items' acts (plain { do, ... }) ask for the same
+const sameAct = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const msNow = () => { const t = process.hrtime(); return t[0] * 1e3 + t[1] / 1e6; };
 const usNow = () => { const t = process.hrtime(); return t[0] * 1e6 + Math.floor(t[1] / 1e3); };   // CLOCK_MONOTONIC, as mgu-render's
 
@@ -208,6 +210,7 @@ class Drawn extends EventEmitter {
         this.stuckTimer = null;
         this.dirty = false;
         this.sentAt = 0;
+        this.sentItems = this.shownItems = null;
         this.keepalive = null;
         this.touch = null;
         this.pressed = null;                // a press on an item lit, or its ring (_press)
@@ -240,6 +243,7 @@ class Drawn extends EventEmitter {
         this.gpu.on('close', () => this._setMode(null));
         this.gpu.on('tick', (n) => {
             this.timing.trace('tick', n);
+            this.shownItems = this.sentItems;
             if (this.dirty) {
                 if (this.touch && this.touch.drag) {
                     this._dragFrame(this.touch.region.key, this.touch.gen);
@@ -727,7 +731,20 @@ class Drawn extends EventEmitter {
             if (Date.now() - this.sentAt < KEEPALIVE_MS) {
                 return;
             }
-            if (this.dirty) {
+            // TOUCH can lose its UP. Draw deferred changes once the rows
+            // stop moving, without turning a pause into a release.
+            const t = this.touch;
+            if (t && t.drag && t.gen !== this.gen) {
+                this.render();
+                t.region = this.regions.find((r) => r.key === t.region.key);
+                if (t.region) {
+                    t.gen = this.gen;
+                    t.from = this.scroll[t.region.key] || 0;
+                    t.y = t.lastY;
+                } else {
+                    this.touch = null;
+                }
+            } else if (this.dirty) {
                 this.render(true);
             } else {
                 this.gpu.alive();
@@ -949,6 +966,7 @@ class Drawn extends EventEmitter {
         // buffer is full, the frame still on its way)
         const written = this.gpu.ready && this.gpu.native && !!this.gpu.placement;
         const ts = this.timing.on ? usNow() : 0;      // before the write: mgu-render may have it before the write returns
+        this.sentItems = kind === 'whole' ? this.items : null;
         this.gpu.frame(rec);
         if (written) {
             const n = ++this.timing.sent;
@@ -1033,6 +1051,9 @@ class Drawn extends EventEmitter {
 
     /* Hidden: the drag's layers and those retired dropped now (the next frame, once shown, is built whole). */
     _dropKept() {
+        this.touch = null;
+        this._pressEnd(false);
+        this.sentItems = this.shownItems = null;
         this._dragEnd();
         this.retired.forEach((L) => {
             kit.dropLayer(L);
@@ -1107,8 +1128,20 @@ class Drawn extends EventEmitter {
     }
 
     _touchEvent(phase, x, y) {
+        if (!this.on_) {
+            return;
+        }
         if (phase === 'down') {
-            this.touch = { x, y, item: hit(this.items, x, y), drag: false, region: this.regions.find((g) =>
+            if (this.touch && this.touch.drag) {
+                this._settle(this.touch);
+            }
+            // While a replacement frame waits for its TICK, a tap must
+            // mean the same thing on both frames.
+            const item = hit(this.items, x, y);
+            const act = item >= 0 && this.items[item].act;
+            const shown = this.shownItems && this.shownItems[hit(this.shownItems, x, y)];
+            const pending = this.held || (this.gpu.waiting && (!shown || !sameAct(shown.act, act)));
+            this.touch = { x, y, item: pending ? -1 : item, act, drag: false, region: this.regions.find((g) =>
                 x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h) || null };
             this.touch.gen = this.gen;
             this._press(this.touch.item);
@@ -1122,6 +1155,7 @@ class Drawn extends EventEmitter {
                 t.unlit = this._pressEnd(false);    // the drag's frames are drawn without it; none: one now
             }
             if (t.drag) {
+                t.lastY = y;
                 const step = t.region.step;     // whole pixels: the rows' layer lands where the frame built whole draws them
                 const top = Math.max(0, Math.min(t.region.max, Math.round(t.from * step + t.y - y) / step));
                 if (top === (this.scroll[t.region.key] || 0) && this.focus === -1) {
@@ -1150,9 +1184,9 @@ class Drawn extends EventEmitter {
                 this._settle(t);
             } else if (!t.region && this.top().name === 'repositories') {
                 this.pop();
-            } else if (t.item >= 0 && hit(this.items, x, y) === t.item) {
+            } else if (t.item >= 0 && hit(this.items, x, y) === t.item && sameAct(this.items[t.item].act, t.act)) {
                 this._pressUp();
-                this._act(this.items[t.item].act);
+                this._act(t.act);
             } else {
                 this._pressEnd(true);
             }

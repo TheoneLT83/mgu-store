@@ -6,7 +6,7 @@
  *   const c = new UpdaterClient('/dev/shm/mgu-updater/updater.sock', { reconnectMs: 2000, secret });
  *   c.on('connect', () => c.send({ op: 'hello', ... }));   // each connection, before its first state
  *   c.on('state', (st) => render(st));        // on connect and on every change
- *   c.on('reply-error', (msg, op) => ...);    // a request the updater refused
+ *   c.on('reply-error', (msg, op, rid) => ...);    // a request the updater refused
  *   c.on('probe', (answer) => ...);           // what a GitHub repo offers (sourceProbe)
  *   c.on('history', (answer) => ...);         // a component's update history ({ op: 'history', id })
  *   c.on('progress', (p) => ...);             // { busy }: a download's progress, once a hello asked for it
@@ -70,7 +70,7 @@ class UpdaterClient extends EventEmitter {
                 } else if (msg.type === 'progress') {
                     this.emit('progress', msg);
                 } else if (msg.type === 'error') {
-                    this.emit('reply-error', msg.error, msg.op);
+                    this.emit('reply-error', msg.error, msg.op, msg.rid);
                 }
             }
         });
