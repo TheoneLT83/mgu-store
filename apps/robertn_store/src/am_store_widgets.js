@@ -712,7 +712,7 @@ function note(cv, t, b, o) {
     const bx = !o.text ? { x: b.x, y: b.y + b.h - 48, w: b.w, h: 48 } : o.short ? Object.assign({}, b, { h: Math.max(48, b.h - o.short) }) : b;
     cv.roundRect(bx.x, bx.y, bx.w, bx.h, r, c ? withAlpha(c, 0.12) : withAlpha('#ffffff', 0.05));
     cv.strokeRoundRect(bx.x, bx.y, bx.w, bx.h, r, 1, c ? withAlpha(c, 0.45) : withAlpha('#ffffff', 0.1));
-    const tw = bx.w - 2 * p - (o.titleRoom || 0);
+    const tw = bx.w - 2 * p - (o.room || o.titleRoom || 0); // room: right of the title and the text, for a button there
     if (!o.text) {
         cv.text(title(tw), bx.x + p, bx.y + 24 + ts * 0.36, ts, c || BLUE, { font: 'bold', spacing: sp });
         return;
@@ -729,7 +729,7 @@ function note(cv, t, b, o) {
     // each line of the text its own paragraph
     for (const para of String(o.text).split('\n').filter((l) => l.trim())) {
         if (room < 1) break;
-        const n = W.wrap(cv, para, bx.x + p, y, bx.w - 2 * p, size, colour, room) || 1;
+        const n = W.wrap(cv, para, bx.x + p, y, bx.w - 2 * p - (o.room || 0), size, colour, room) || 1;
         y += n * lh + size * 0.25;
         room = Math.floor((bx.y + bx.h - p - y + size * 0.3) / lh);
     }
