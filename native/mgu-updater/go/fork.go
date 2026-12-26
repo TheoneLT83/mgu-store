@@ -130,7 +130,7 @@ func (u *updater) moveSources() {
 					originsMoved = true
 				}
 			}
-			u.log(fmt.Sprintf("source %s: %s moved to %s, which source %s reads; %s removed, what came from it updates from %s",
+			logLine(fmt.Sprintf("source %s: %s moved to %s, which source %s reads; %s removed, what came from it updates from %s",
 				wasID, str(was, "repo"), to.repo, str(there, "id"), wasID, str(there, "id")))
 		} else {
 			def := merged(was, O{"repo": to.repo})
@@ -147,7 +147,7 @@ func (u *updater) moveSources() {
 			}
 			list = next
 			os.Remove(u.cacheFile(wasID))
-			u.log(fmt.Sprintf("source %s: %s moved to %s; read from there from now on", wasID, str(was, "repo"), to.repo))
+			logLine(fmt.Sprintf("source %s: %s moved to %s; read from there from now on", wasID, str(was, "repo"), to.repo))
 		}
 		moved = true
 	}
@@ -155,7 +155,7 @@ func (u *updater) moveSources() {
 		return
 	}
 	if err := u.saveSources(list); err != nil {
-		u.log("moving sources: " + err.Error())
+		logLine("moving sources: " + err.Error())
 		return
 	}
 	if originsMoved {
@@ -238,7 +238,7 @@ func (u *updater) setAutoUpdate(on bool) any {
 	if on {
 		what = "on"
 	}
-	u.log("automatic updates: " + what)
+	logLine("automatic updates: " + what)
 	u.changed()
 	return nil
 }
@@ -253,7 +253,7 @@ func (u *updater) setLow(low bool) {
 // normal priority from now on.
 func (u *updater) requestNow(id string) any {
 	if u.lowPriority {
-		u.log(id + " asked for: the automatic update in progress at normal priority")
+		logLine(id + " asked for: the automatic update in progress at normal priority")
 	}
 	u.setLow(false)
 	for _, q := range u.queue {
@@ -293,12 +293,12 @@ func (u *updater) autoUpdateTick() {
 	c := ups[0]
 	id := str(c, "id")
 	u.autoAt = now
-	u.log(fmt.Sprintf("automatic update: %s %s -> %s", id, jsStr(c["installed"]), jsStr(c["version"])))
+	logLine(fmt.Sprintf("automatic update: %s %s -> %s", id, jsStr(c["installed"]), jsStr(c["version"])))
 	u.background = true
 	refused := u.request(id, false)
 	u.background = false
 	if refused != nil {
-		u.log(fmt.Sprintf("automatic update of %s: %s", id, jsStr(refused)))
+		logLine(fmt.Sprintf("automatic update of %s: %s", id, jsStr(refused)))
 	}
 }
 
@@ -492,7 +492,7 @@ func (u *updater) history(id string, reply replyFn) any {
 		})
 		u.locked(func() {
 			if err != nil {
-				u.log(fmt.Sprintf("history %s: %s", id, err.Error()))
+				logLine(fmt.Sprintf("history %s: %s", id, err.Error()))
 				answer(O{"status": "error", "error": err.Error(), "items": []any{}})
 			} else {
 				answer(O{"status": "ok", "items": items})

@@ -1,5 +1,11 @@
 # Updater changelog
 
+## 0.8.99
+
+robertnisipeanu/mgu-store's 0.8.98 (their numbering):
+- Keep account details available for retry when migration fails. Report a failure to save the phone access setting or to restore the deploy tool.
+- Reject circular dependencies across sources and stop building a package if its files cannot be read in full.
+
 ## 0.8.98
 
 robertnisipeanu/mgu-store's 0.8.97 (their numbering):

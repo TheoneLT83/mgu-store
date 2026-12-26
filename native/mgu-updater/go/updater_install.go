@@ -59,10 +59,7 @@ func (u *updater) enqueue(item O) string {
 		return refused
 	}
 	delete(u.errors, str(item, "id"))
-	unit := str(item, "unit")
-	if unit == "" {
-		unit = str(item, "id")
-	}
+	unit := itemUnit(item)
 	u.putAside(unit)
 	u.queue = append(u.queue, item)
 	return ""
@@ -223,33 +220,19 @@ func (u *updater) requestSetup(id string) any {
 	if _, ok := u.setup[unit]; !ok {
 		return id + " needs no setup"
 	}
-	item := O{"op": "setup", "id": id}
-	if unit != id {
-		item["unit"] = unit
-	}
-	if refused := u.enqueue(item); refused != "" {
-		return refused
-	}
-	u.changed()
-	if u.busy == nil {
-		u.next()
-	}
-	return nil
+	return u.queueAction("setup", id, unit)
 }
 
 // setUpTool: the deploy tool's relay or setup. Locked; returns when done.
 func (u *updater) setUpTool(item O) bool {
-	id := str(item, "unit")
-	if id == "" {
-		id = str(item, "id")
-	}
+	id := itemUnit(item)
 	u.busy = O{"id": item["id"], "op": item["op"], "phase": "install"}
 	u.changed()
 	what := "its files laid again"
 	if item["op"] == "setup" {
 		what = "set up from the copy the deploy tool keeps"
 	}
-	u.log(fmt.Sprintf("%s: %s", id, what))
+	logLine(fmt.Sprintf("%s: %s", id, what))
 	args := []string{str(item, "op"), id, "--yes"}
 	if item["op"] == "relay" {
 		args = append(args, "--keep-safe-mode")
@@ -264,9 +247,13 @@ func (u *updater) setUpTool(item O) bool {
 		if u.deployError != "" {
 			msg += ": " + u.deployError
 		}
-		u.log(fmt.Sprintf("%s: %s", id, msg))
+		logLine(fmt.Sprintf("%s: %s", id, msg))
 		u.errors[str(item, "id")] = msg
 	}
+	return u.finishAction()
+}
+
+func (u *updater) finishAction() bool {
 	u.refresh(false)
 	u.busy = nil
 	u.changed()
@@ -285,7 +272,11 @@ func (u *updater) requestRollback(id string) any {
 	if u.installedVersion(unit, str(r.entry, "kind")) == "" || u.undoTo(unit) == "" {
 		return id + " cannot go back to an earlier version"
 	}
-	item := O{"op": "rollback", "id": id}
+	return u.queueAction("rollback", id, unit)
+}
+
+func (u *updater) queueAction(op, id, unit string) any {
+	item := O{"op": op, "id": id}
 	if unit != id {
 		item["unit"] = unit
 	}
@@ -305,10 +296,7 @@ func (u *updater) rollback(item O) bool {
 		return u.stub.rollback(item)
 	}
 	key := str(item, "id")
-	id := str(item, "unit")
-	if id == "" {
-		id = key
-	}
+	id := itemUnit(item)
 	from := u.installedVersion(id, "")
 	to := u.previous[id]
 	u.busy = O{"id": key, "op": "rollback", "phase": "install"}
@@ -317,7 +305,7 @@ func (u *updater) rollback(item O) bool {
 	if back == "" {
 		back = "its version before"
 	}
-	u.log(fmt.Sprintf("%s: back to %s", id, back))
+	logLine(fmt.Sprintf("%s: back to %s", id, back))
 	args := []string{"rollback", id, "--yes"}
 	if truthy(item["auto"]) {
 		args = append(args, "--keep-safe-mode")
@@ -345,19 +333,19 @@ func (u *updater) rollback(item O) bool {
 		if b == "" {
 			b = "the version before"
 		}
-		u.log(fmt.Sprintf("%s: the deploy tool's MainApp guard stopped going back; %s comes back at the next start", id, b))
+		logLine(fmt.Sprintf("%s: the deploy tool's MainApp guard stopped going back; %s comes back at the next start", id, b))
 		if why != "" {
 			u.errors[key] = fmt.Sprintf("%s; %s comes back at the next start", why, b)
 		}
 	default:
 		now := u.installedVersion(id, "")
-		u.log(fmt.Sprintf("%s: %s -> %s", id, from, now))
+		logLine(fmt.Sprintf("%s: %s -> %s", id, from, now))
 		if why != "" {
 			u.errors[key] = fmt.Sprintf("%s; %s is back", why, now)
 		}
 	}
 	if err != nil {
-		u.log(fmt.Sprintf("%s: %s", id, err.Error()))
+		logLine(fmt.Sprintf("%s: %s", id, err.Error()))
 		if why != "" {
 			u.errors[key] = why + "; " + err.Error()
 		} else {
@@ -459,7 +447,7 @@ func (u *updater) endStoreTrial() {
 func (u *updater) storeHello(req O) {
 	t := u.storeTrial
 	if t != nil && req["id"] == u.conf["store_app"] && req["version"] == t.version {
-		u.log(fmt.Sprintf("%s@%s: started and connected", jsStr(req["id"]), t.version))
+		logLine(fmt.Sprintf("%s@%s: started and connected", jsStr(req["id"]), t.version))
 		u.endStoreTrial()
 	}
 }
@@ -480,7 +468,7 @@ func (u *updater) watchStoreTrial() {
 	case t.seenAt == 0:
 		if storeRunning(u.conf) {
 			t.seenAt = nowMs()
-			u.log(fmt.Sprintf("%s@%s: started; waiting for it to connect", id, t.version))
+			logLine(fmt.Sprintf("%s@%s: started; waiting for it to connect", id, t.version))
 		}
 		return
 	case nowMs()-t.seenAt >= storeHelloMs:
@@ -489,7 +477,7 @@ func (u *updater) watchStoreTrial() {
 	if why == "" {
 		return
 	}
-	u.log(fmt.Sprintf("%s@%s: %s", id, t.version, why))
+	logLine(fmt.Sprintf("%s@%s: %s", id, t.version, why))
 	u.statsFailed(id, u.statsRepo(id), why, false)
 	auto := t.auto
 	u.endStoreTrial()
@@ -708,7 +696,7 @@ func (u *updater) requestUninstall(id string, tools any) any {
 		!u.placed(unit, str(r.entry, "kind")) {
 		failed := u.applyError(unit)
 		if failed != nil && !truthy(failed["unlisted"]) && !u.asked(id) {
-			u.log(fmt.Sprintf("%s: the failed %s at the start put aside", unit, jsStr(failed["op"])))
+			logLine(fmt.Sprintf("%s: the failed %s at the start put aside", unit, jsStr(failed["op"])))
 			u.putAside(unit)
 			u.changed()
 			return nil
@@ -801,12 +789,9 @@ func (u *updater) requestCancel(id string, all bool) any {
 				kept = append(kept, q)
 				continue
 			}
-			unit := str(q, "unit")
-			if unit == "" {
-				unit = str(q, "id")
-			}
+			unit := itemUnit(q)
 			gone[str(q, "id")], gone[unit], again = true, true, true
-			u.log(fmt.Sprintf("%s: the queued %s cancelled", unit, str(q, "op")))
+			logLine(fmt.Sprintf("%s: the queued %s cancelled", unit, str(q, "op")))
 			if u.busy != nil && u.busy["id"] == q["id"] {
 				u.batch.showAnother(u.busy)
 			}
@@ -850,10 +835,7 @@ func (u *updater) pick(queue []O) int {
 			seen[dep] = true
 			var queued O
 			for _, x := range queue {
-				unit := str(x, "unit")
-				if unit == "" {
-					unit = str(x, "id")
-				}
+				unit := itemUnit(x)
 				if x["op"] == "install" && unit == dep {
 					queued = x
 					break
@@ -875,26 +857,9 @@ func (u *updater) pick(queue []O) int {
 		if q["op"] != "install" || q["id"] == self {
 			return false
 		}
-		rt := u.src[str(q, "source")]
-		if rt == nil {
-			return false
-		}
-		want := str(q, "listed")
-		if want == "" {
-			want = str(q, "id")
-		}
-		var own O
-		for _, c := range rt.components {
-			if c["id"] == want {
-				own = c
-				break
-			}
-		}
+		_, own := u.listed(q)
 		if seen == nil {
-			unit := str(q, "unit")
-			if unit == "" {
-				unit = str(q, "id")
-			}
+			unit := itemUnit(q)
 			seen = map[string]bool{unit: true}
 		}
 		return entryNeedsSelf(own, str(q, "source"), seen)
@@ -987,10 +952,7 @@ func (u *updater) next() {
 			u.changed()
 			u.next()
 		})
-		unit := str(item, "unit")
-		if unit == "" {
-			unit = str(item, "id")
-		}
+		unit := itemUnit(item)
 		renamed := u.sharedRecorder(str(item, "listed")) && unit != recorderID
 		explicit := item["op"] == "install" && item["recorderInstall"] == true && !truthy(item["auto"]) &&
 			item["id"] == recorderID+"@"+str(item, "source") && (u.recorder == "backend" || u.recorder == "absent")
@@ -1073,10 +1035,7 @@ func (u *updater) install(item O) bool {
 		return u.stub.install(item)
 	}
 	key := str(item, "id")
-	id := str(item, "unit")
-	if id == "" {
-		id = key
-	}
+	id := itemUnit(item)
 	rt, own := u.listed(item)
 	if own == nil {
 		u.errors[key] = "no longer in its source"
@@ -1112,7 +1071,7 @@ func (u *updater) install(item O) bool {
 			return fmt.Errorf("deploy tool missing (%s)", u.conf["deploy"])
 		}
 		u.clearFor(id)
-		if run := u.gather(&batchItem{item: item, entry: entry, rt: rt, pkg: pkg, had: had}); run != nil {
+		if run := u.gather(&batchItem{item: item, entry: entry, pkg: pkg, had: had}); run != nil {
 			inRun = true
 			u.runBatch(run) // its outcome and package too
 			pkg = nil
@@ -1124,7 +1083,7 @@ func (u *updater) install(item O) bool {
 			u.busy["phase"] = "install"
 		}
 		u.changed()
-		u.log(fmt.Sprintf("%s@%s: install (sha256 %s)", id, str(entry, "version"), pkg.g.sha256()[:12]))
+		logLine(fmt.Sprintf("%s@%s: install (sha256 %s)", id, str(entry, "version"), pkg.g.sha256()[:12]))
 		before, _ = os.Readlink(filepath.Join(toolDir, "current"))
 		if isSelf {
 			local := filepath.Join(u.conf["tool_root"], self, "trial-local")
@@ -1179,7 +1138,7 @@ func (u *updater) install(item O) bool {
 	u.refresh(false)
 	u.noteHiddenTiles(bounceBefore)
 	u.writeSecrets()
-	u.log(fmt.Sprintf("%s@%s: done", id, str(entry, "version")))
+	logLine(fmt.Sprintf("%s@%s: done", id, str(entry, "version")))
 	u.busy = nil
 	u.changed()
 	return handover
@@ -1258,9 +1217,9 @@ func (u *updater) installFailure(entry O, before, why string, refused bool) erro
 func (u *updater) recordInstalled(item, entry O, stopped bool) {
 	id := itemUnit(item)
 	if stopped {
-		u.log(fmt.Sprintf("%s@%s: the deploy tool's MainApp guard stopped it; what it did stays until the next start", id, str(entry, "version")))
+		logLine(fmt.Sprintf("%s@%s: the deploy tool's MainApp guard stopped it; what it did stays until the next start", id, str(entry, "version")))
 	} else {
-		u.log(fmt.Sprintf("installed %s@%s", id, str(entry, "version")))
+		logLine(fmt.Sprintf("installed %s@%s", id, str(entry, "version")))
 	}
 	req := entry["requires"]
 	if !truthy(req) {
@@ -1283,7 +1242,7 @@ func (u *updater) installEnded(item, entry O, repo string, had bool, err error) 
 			u.stats.installed(id, repo)
 		}
 	} else {
-		u.log(fmt.Sprintf("%s@%s: %s", id, str(entry, "version"), err.Error()))
+		logLine(fmt.Sprintf("%s@%s: %s", id, str(entry, "version"), err.Error()))
 		u.errors[str(item, "id")] = err.Error()
 		u.statsFailed(id, repo, err.Error(), false)
 		if u.relayOnFail[id] {
@@ -1296,19 +1255,16 @@ func (u *updater) installEnded(item, entry O, repo string, had bool, err error) 
 // uninstall: a component removed through the deploy tool's uninstall. Locked.
 func (u *updater) uninstall(item O) bool {
 	key := str(item, "id")
-	id := str(item, "unit")
-	if id == "" {
-		id = key
-	}
+	id := itemUnit(item)
 	if contains(u.unremovable(), id) {
-		u.log(fmt.Sprintf("%s: not removed: the Store's setup installs it", id))
+		logLine(fmt.Sprintf("%s: not removed: the Store's setup installs it", id))
 		u.busy = nil
 		u.changed()
 		return false
 	}
 	if truthy(item["along"]) {
 		if k := u.keptBy(key, u.resolved(), []string{key}); k != "" {
-			u.log(fmt.Sprintf("%s: not removed with %s: %s", id, jsStr(item["along"]), k))
+			logLine(fmt.Sprintf("%s: not removed with %s: %s", id, jsStr(item["along"]), k))
 			u.busy = nil
 			u.changed()
 			return false
@@ -1316,7 +1272,7 @@ func (u *updater) uninstall(item O) bool {
 	}
 	u.busy = O{"id": key, "op": "uninstall", "phase": "uninstall"}
 	u.changed()
-	u.log(id + ": uninstall")
+	logLine(id + ": uninstall")
 	code := u.deployTool([]string{"uninstall", id, "--yes"})
 	if code != 0 && code != guardStopped {
 		why := u.deployError
@@ -1332,10 +1288,10 @@ func (u *updater) uninstall(item O) bool {
 				msg += ": " + why
 			}
 		}
-		u.log(fmt.Sprintf("%s: %s", id, msg))
+		logLine(fmt.Sprintf("%s: %s", id, msg))
 		u.errors[key] = msg
 	} else {
-		u.log("uninstalled " + id)
+		logLine("uninstalled " + id)
 		delete(u.origins, id)
 		u.saveOrigins()
 		for k, v := range u.aliases {
@@ -1345,10 +1301,7 @@ func (u *updater) uninstall(item O) bool {
 		}
 		u.saveAliases()
 	}
-	u.refresh(false)
-	u.busy = nil
-	u.changed()
-	return false
+	return u.finishAction()
 }
 
 // switchCurrent: /var/opt/<id>/current pointed at target by rename.
@@ -1385,10 +1338,9 @@ func (u *updater) bootstrapCheck(entry O, toolDir, before string, wasOnline bool
 		}
 		if kept != "" {
 			if err := switchCurrent(toolDir, before); err != nil {
-				u.log(fmt.Sprintf("%s: %s not made current again: %s", entry["id"], before, err.Error()))
-			} else {
-				_ = exec.Command("rm", "-rf", filepath.Join(toolDir, "versions", str(entry, "version"))).Run()
+				return fmt.Errorf("%s does not run; going back to %s failed: %w", str(entry, "version"), kept, err)
 			}
+			_ = exec.Command("rm", "-rf", filepath.Join(toolDir, "versions", str(entry, "version"))).Run()
 		}
 		return failed("does not run")
 	case entry["id"] == u.conf["uplink_tool"] && wasOnline:
@@ -1474,14 +1426,11 @@ func (u *updater) restore(item O) bool {
 			return nil
 		}
 		if !mainappReady(u.conf) {
-			var r []any
+			r := []any{}
 			for _, x := range arr(u.boot["restored"]) {
 				if x != id {
 					r = append(r, x)
 				}
-			}
-			if r == nil {
-				r = []any{}
 			}
 			u.boot["restored"] = r
 			u.saveBoot()
@@ -1507,7 +1456,7 @@ func (u *updater) restore(item O) bool {
 		if cerr != nil {
 			return cerr
 		}
-		u.log(fmt.Sprintf("%s@%s: install from its kept package", id, str(item, "version")))
+		logLine(fmt.Sprintf("%s@%s: install from its kept package", id, str(item, "version")))
 		code := u.deploy(verified, false, true, true, false, false)
 		if code != 0 && code != guardStopped {
 			why := u.deployError
@@ -1521,14 +1470,14 @@ func (u *updater) restore(item O) bool {
 			return fmt.Errorf("%s; %s stays %s until it is installed again", why, id, stays)
 		}
 		if code == guardStopped {
-			u.log(fmt.Sprintf("%s@%s: the deploy tool's MainApp guard stopped it; what it did stays until the next start", id, str(item, "version")))
+			logLine(fmt.Sprintf("%s@%s: the deploy tool's MainApp guard stopped it; what it did stays until the next start", id, str(item, "version")))
 		} else {
-			u.log(fmt.Sprintf("installed %s@%s again", id, str(item, "version")))
+			logLine(fmt.Sprintf("installed %s@%s again", id, str(item, "version")))
 		}
 		return nil
 	})
 	if err != nil {
-		u.log(fmt.Sprintf("%s@%s: %s", id, str(item, "version"), err.Error()))
+		logLine(fmt.Sprintf("%s@%s: %s", id, str(item, "version"), err.Error()))
 		u.errors[id] = err.Error()
 	}
 	if verified != "" {
@@ -1557,30 +1506,24 @@ func (u *updater) relist() bool {
 		if u.deployError != "" {
 			msg += ": " + u.deployError
 		}
-		u.log(msg)
+		logLine(msg)
 	}
-	u.refresh(false)
-	u.busy = nil
-	u.changed()
-	return false
+	return u.finishAction()
 }
 
 func (u *updater) adopt() bool {
 	u.busy = O{"id": appManager, "op": "adopt", "phase": "check"}
 	u.changed()
-	u.log("appmanager: adopting IterioDev's App Manager")
+	logLine("appmanager: adopting IterioDev's App Manager")
 	if code := u.deployTool([]string{"appmanager", "adopt", "--yes"}); code != 0 {
 		msg := "taking over the App Manager failed"
 		if u.deployError != "" {
 			msg += ": " + u.deployError
 		}
 		u.errors[appManager] = msg
-		u.log("appmanager: " + msg)
+		logLine("appmanager: " + msg)
 	}
-	u.refresh(false)
-	u.busy = nil
-	u.changed()
-	return false
+	return u.finishAction()
 }
 
 // deploy: the deploy tool's install of file; older: an app older than the

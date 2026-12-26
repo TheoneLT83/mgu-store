@@ -1,5 +1,10 @@
 # mgu-uplink changelog
 
+## 0.7.36
+
+robertnisipeanu/mgu-store's 0.7.35 (their numbering):
+- Handle Wi-Fi connection replies that include information elements before the first association. Check imported library versions in the head unit build.
+
 ## 0.7.35
 
 robertnisipeanu/mgu-store's 0.7.34 (their numbering):

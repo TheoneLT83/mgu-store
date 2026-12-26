@@ -1,5 +1,12 @@
 # Deploy tool changelog
 
+## 0.8.55
+
+robertnisipeanu/mgu-store's 0.8.54 (their numbering):
+- Keep app data and registry entries together when recovering a failed update or undoing an install. Package cleanup distinguishes apps whose names end in a version number.
+- Recover interrupted USB repository writes and close the diagnostic session on connection errors.
+- Report a failure to restore read-only mode. Stop the crash wipe guard from waiting indefinitely for an app list or using an incomplete list.
+
 ## 0.8.54
 
 robertnisipeanu/mgu-store's 0.8.52 and 0.8.53 (their numbering):

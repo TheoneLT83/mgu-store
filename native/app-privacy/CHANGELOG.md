@@ -1,6 +1,9 @@
 # app-privacy changelog
 
-## Unreleased
+## 1.8.4
+
+robertnisipeanu/mgu-store's 1.8.3 (their numbering):
+- Restore the affected files after a partial write or a failed directory sync. Give each settings update its own temporary file.
 
 ## 1.8.2
 
