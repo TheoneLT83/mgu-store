@@ -5,6 +5,10 @@
 robertnisipeanu/mgu-store's 0.7.36 (their numbering):
 - Retry saving Wi-Fi settings without dropping the connection. Preserve phone pairing when the stored identity cannot be read, and follow changes to the preferred connection during startup.
 
+## 0.7.37
+
+- Account for scheduling delays in the Wi-Fi status and USB retry tests.
+
 ## 0.7.36
 
 robertnisipeanu/mgu-store's 0.7.35 (their numbering):
