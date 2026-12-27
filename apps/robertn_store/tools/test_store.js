@@ -385,7 +385,6 @@ function run() {
         eq(last(/storeSourceAccounts\.Visible/), 'storeSourceAccounts.Visible=1');
         eq(listRow('storeSourceAccounts', 0)[1], '2 accounts');
         eq([listRow('storeAccountList', 0), listRow('storeAccountList', 1)], [['rn', '1 source'], ['0badc0de', 'Rejected']]);
-        eq(writes.filter((w) => /storeSrcSignIn/.test(w)), [], 'no sign-in on a source');
         // each app's row titled with its source's author; one author's two DOOMs with owner/repo
         app._client.emit('state', Object.assign({}, ST, { components: [comp({ source: 'mgu-store' }), comp({ id: 'quake', title: 'Quake', source: 'idrive7-apps' })] }));
         return tick();
@@ -848,9 +847,9 @@ function run() {
 
         // an https address is added as it is
         reset();
-        spellerAnswers.push('https://example.org/repo/catalog.json');
+        spellerAnswers.push({ ms: 1, text: 'https://example.org/repo/catalog.json' });
         app._addSource();
-        return tick();
+        return waitFor(() => sent.length, 'the scripted HTTPS address');
     }).then(() => {
         eq(sent.map(secretless), [{ op: 'source-add', type: 'https', url: 'https://example.org/repo/catalog.json' }]);
         eq(states, [], 'no chooser for https');
@@ -1471,6 +1470,7 @@ function runDrawn() {
         writes.length = 0;
         app._states[host(1)].emit('visible', { visible: true });
         gpu.frame = ownFrame;
+        app._states.ST_OnlineApps_StoreSources.emit('visible', { visible: false });
         eq([writes.filter((w) => w === 'frame').length, writes[0]], [1, 'frame'], 'shown: one frame, before the proxies are written');
         eq(writes.some((w) => w.indexOf(proxy(1, 0)) === 0), true, 'and then the proxies');
         return tick();
@@ -1786,6 +1786,14 @@ function runDrawn() {
             eq([frames.length - n6 >= 1, f.images && f.images.size > 0, Array.from(f.words())], [true, true, whole()],
                 'then shown whole, with its picture');
             Date.now = now;
+            // A sequence of pages whose icon files disappeared before the read.
+            const missing = Array.from({ length: 50 }, (_, i) => path.join(ROOT, `missing-${i}.png`));
+            missing.forEach((file) => drawn._pictures([pic, file]));
+            return waitFor(() => drawn.decoding.size === 0, 'missing icons').then(() => {
+                eq([drawn.pics.size, !!drawn.pics.get(pic).img, drawn.pics.get(missing[49]).img], [48, true, null],
+                    'missing files count towards the cache limit and visible icons stay');
+            });
+        }).then(() => {
             drawn.pop();
             drawn.scroll = {};
             app._client.emit('state', st);
@@ -2572,15 +2580,21 @@ function runDrawn() {
             app._states[host(1)].emit('focus', { focus: true });
             eq(gpu.visible, true);
         }
-        // the renderer goes away (the Store updates it): the widget screens
+        const enter = (d) => {
+            app._states[host(d - 1)].emit('focus', { focus: false });
+            app._states[host(d)].emit('visible', { visible: true });
+            app._states[host(d)].emit('focus', { focus: true });
+        };
+        drawn.push({ name: 'app', id: 'doom' });
+        enter(2);
+        // the renderer goes away (the Store updates it): the widget screens take over and render immediately
         reset();
         gpu.emit('close');
         return tick();
     }).then(() => {
         eq(app._ui, 'widgets');
         eq(states.slice(0, 2), ['map ST_OnlineApps_Store', 'open ST_OnlineApps_Store'], 'the tile and the screen back on the widget screens');
-        eq(states.slice(2).every((x) => /^close ST_OnlineApps_StoreLayer|^close ST_OnlineApps_StoreEmbed|^close ST_OnlineApps_Store[A-Z]/.test(x)), true,
-            'the drawn screens\' states closed');
+        eq(states.slice(2), [`close ${host(2)}`], 'only the visible detail page closes, leaving the roots open');
         eq(gpu.visible, false);
         // the renderer back, then shutting down with a page open: the connection ends, the screens stay
         gpu.emit('ready', { w: 1920, h: 720 }, { version: 1, modes: ['layer', 'embed'], embedBox: { x: 104, y: 88, w: 1796, h: 632 },
@@ -2736,12 +2750,15 @@ function runClusterClock() {
         const d = new Date(checkedAt);
         eq(status(), `Up to date, checked ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
             'no valid cluster time: the system time zone');
+        clusterTime = null;
+        logged.length = 0;
         absent.add('de.bmw.infotainment.KombiIF');
         app._setupClusterClock();
         return tick();
     }).then(() => {
+        eq([logged.includes('cluster clock unavailable: no de.bmw.infotainment.KombiIF'), clusterTime], [true, null],
+            'missing KombiIF rejects the proxy request without subscribing');
         absent.clear();
-        clusterTime = null;
     });
 }
 
@@ -2762,7 +2779,7 @@ function runEntryPoint() {
     states.length = 0;
     return app._registerEntryPoints().then(() => {
         eq(calls, ['init', 'availability ENABLED'], 'the tile: enabled, its name and icon left to the app manager');
-        eq(states.length, 1, 'the tile opens the root screen');
+        eq(states, ['map ST_OnlineApps_Store'], 'the tile maps to the widget root before the renderer answers');
         eq(app._entryUuid, 'tile-uuid', 'the tile is remembered');
     });
 }

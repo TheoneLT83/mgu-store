@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.4
+
+- Puts back the updater 0.9.1 and the deploy tool 0.8.58.
+
+robertnisipeanu/mgu-store's 1.0.2 (their numbering):
+- Remove temporary repair files even if the Store repair package cannot be unpacked.
+
 ## 1.0.3
 
 - Puts back the updater 0.9.0 and the deploy tool 0.8.56.

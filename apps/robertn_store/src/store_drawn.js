@@ -1278,9 +1278,7 @@ class Drawn extends EventEmitter {
     _pictureDone(f, pic, decoded) {
         this.decoding.delete(f);
         this.pics.set(f, { img: pic, used: Date.now() });
-        if (decoded) {
-            this._evict();
-        }
+        this._evict();
         // while a new page waits for its visible pictures, wait until the last one finishes (or PICTURES_MS fires)
         if (this.held && this.visibleIcons.some((k) => this.decoding.has(k))) {
             if (decoded) {

@@ -1,5 +1,11 @@
 # mgu-render changelog
 
+## 0.8.10
+
+robertnisipeanu/mgu-store's 0.8.8 and 0.8.9 (their numbering):
+- Keep the current gradient when an app sends an empty update and release pipe handles if input setup fails.
+- On iDrive 8, adjusting the temperature keeps the Store and other foreground-tracked native layer apps visible. Opening Climate Control still hides them.
+
 ## 0.8.8
 
 robertnisipeanu/mgu-store's 0.8.7 (their numbering):

@@ -10,11 +10,24 @@ const { vicon } = require('./kit_vicons.js');
 const { withAlpha } = require('./kit_canvas.js');
 const W = require('./am_widgets.js');
 
+let lastText = null;
+let lastQr = null;
+
 function qr(cv, t, b, o) {
     if (!o.text) {
         return;
     }
-    const q = qrModules(String(o.text));
+    const text = String(o.text);
+    if (text !== lastText) {
+        try {
+            lastQr = qrModules(text);
+        } catch (e) {
+            if (e === 'Data too long') return;
+            throw e;
+        }
+        lastText = text;
+    }
+    const q = lastQr;
     const n = q.size + 8;
     const s = Math.min(b.w, b.h);
     // whole device pixels per module: no seams between neighbouring rectangles

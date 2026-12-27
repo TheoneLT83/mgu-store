@@ -74,7 +74,7 @@ Object.keys(UNITS).forEach((unit) => ['id7', 'id8'].forEach((look) => fixture.sc
     ok(f.items.length && f.items.every((it) => it.label && (it.act || it.keepPlace)), `${unit} ${name}: every item has a label, and a press or a greyed-out button's place`);
     const out = f.items.filter((it) => {
         return !it.reveal && !(it.x - ring >= vp.x - 1 && it.x + it.w + ring <= vp.x + vp.w + 1 &&
-            (!p.layout || (it.y - ring >= vp.y && it.y + it.h + ring <= vp.y + vp.h)));
+            it.y - ring >= vp.y && it.y + it.h + ring <= vp.y + vp.h);
     });
     eq(out.map((it) => it.label), [], `${unit} ${name}: items and their focus ring in view`);
 })));
@@ -97,7 +97,10 @@ eq([nav8.map((i) => i.badge), nav8[2].act], [['', '3', '1', ''], { do: 'tab', ta
     'the iDrive 8 look: Sources a tab, with what the stick newly offers');
 eq(f.values.online.items[0].text, 'Online');
 eq(text(f, 'subtitle'), 'Downloading 42 % · DOOM');
-ok(screen('store-apps').values.grid.items.every((t) => t.kind === 'app'), 'Apps leaves the tools out');
+const apps = screen('store-apps').values.grid.items;
+eq(apps.map((t) => t.id).sort(), ['car_vitals', 'doom', 'drive_recorder', 'extended_dashboard', 'gauges', 'robertn_store', 'vehicle_control'],
+    'Apps lists every compatible app');
+ok(apps.every((t) => t.kind === 'app'), 'Apps leaves the tools out');
 
 const choices = screen('repositories', { sourceFilter: [] }, { sources: [{ id: null }, { id: 2 }, { id: '' }, { id: 'one', label: 'Same' },
     { id: 'one', label: 'Duplicate' }, { id: 'two', label: 'Same' }, { id: 'stick', usb: true }, { id: 'stick2', type: 'usb' }] });
@@ -314,13 +317,13 @@ setup.components = [Object.assign({}, setup.components[1], { kind: 'tool', statu
 f = frame(fixture.model({}, setup), { textScale: 1, focus: 0, scroll: {} });
 eq(f.values.grid.items.map((t) => [t.id, t.sub, t.badge]), [['doom', 'Needs setup', 'installed']], 'a tool that needs setup');
 f = frame(fixture.model({ stack: [{ name: 'main' }, { name: 'app', id: 'doom' }] }, setup), { textScale: 1, focus: 0, scroll: {} });
-eq([f.items[0].label, JSON.stringify(f.items[0].act)], ['Set up', JSON.stringify({ do: 'setup', id: 'doom' })], 'Set up on its page');
+eq([f.items[0].label, f.items[0].act], ['Set up', { do: 'setup', id: 'doom' }], 'Set up on its page');
 setup.components[0].pendingReboot = true;
 f = frame(fixture.model({ stack: [{ name: 'main' }, { name: 'app', id: 'doom' }] }, setup), { textScale: 1, focus: 0, scroll: {} });
 eq([text(f, 'notes'), f.items[0].label], ['Needs setup', 'Set up'], 'its page says Needs setup, also with a restart pending');
 setup.components[0].error = 'setup failed: activate exited 3';
 f = frame(fixture.model({ stack: [{ name: 'main' }, { name: 'app', id: 'doom' }] }, setup), { textScale: 1, focus: 0, scroll: {} });
-eq([f.items[0].label, JSON.stringify(f.items[0].act)], ['Try again', JSON.stringify({ do: 'setup', id: 'doom' })], 'a failed Set up: Try again sets it up again');
+eq([f.items[0].label, f.items[0].act], ['Try again', { do: 'setup', id: 'doom' }], 'a failed Set up: Try again sets it up again');
 // a queued removal cannot be requested again
 later.components[1] = Object.assign({}, later.components[1], { status: 'installed', installed: '1.0.1', nextStart: 'remove' });
 eq(laterOf({ stack: [{ name: 'main' }, { name: 'app', id: 'doom' }] }).items.map((i) => i.label).slice(0, -4).filter(notVersion),
@@ -922,6 +925,17 @@ eq([text(f, 'title'), text(f, 'field')], ['Proxy', 'socks5://192.168.8.1:7891'])
 f = screen('login');
 eq([text(f, 'code'), text(f, 'status'), f.values.qr.text], ['WDJB-MJHT', 'Waiting for sign-in', 'https://github.com/login/device']);
 eq(own(f), ['Cancel', 'Back']);
+const drawQr = require('../src/store_elements.js').DRAW.qr;
+function drawsCode(url) {
+    let ink = false;
+    drawQr({ roundRect() {}, fillRect() { ink = true; } }, {}, { x: 0, y: 0, w: 360, h: 360 }, { text: url });
+    return ink;
+}
+const oversized = 'https://example.test/' + 'x'.repeat(4096);
+ok(drawsCode(f.values.qr.text), 'a valid sign-in code draws');
+ok(!drawsCode(oversized), 'an oversized URL leaves the QR blank');
+ok(!drawsCode(oversized), 'the next frame cannot reuse the cached sign-in code');
+ok(drawsCode(f.values.qr.text), 'the valid sign-in code still draws');
 f = screen('phone');
 eq(own(f), ['Phone access', 'Back']);
 ok(/#t=6f1c/.test(f.values.qr.text), 'the access URL as QR code');
@@ -1047,6 +1061,13 @@ Object.keys(UNITS).forEach((u) => {
     const g = screen('offer', {}, listedElsewhere);
     eq([g.screen, text(g, 'name'), g.labels.indexOf('Install') >= 0], ['app', 'Radar', true],
         'an offer page whose app another source lists turns into that app\'s page');
+}
+
+// An unusable output path makes sure name validation runs before any recording.
+for (const [names, unknown] of [[['missing'], 'missing'], [['login', 'missing', 'bogus'], 'missing, bogus']]) {
+    const result = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'shots.js'), __filename, ...names], { encoding: 'utf8' });
+    eq(result.status, 1, 'reject unknown screenshot names');
+    ok(result.stderr.includes('unknown screen(s): ' + unknown), result.stderr);
 }
 
 console.log(`screens: ${fixture.screens().length} screens in ${Object.keys(UNITS).length} boxes, ${checks} checks pass`);

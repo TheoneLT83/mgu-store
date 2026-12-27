@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.9.1
+
+robertnisipeanu/mgu-store's 0.8.100 (their numbering):
+- Retry missing icons on the phone page and keep Wi-Fi errors and the page address current. Avoid attributing disk or processor use to the wrong device or process.
+
 ## 0.9.0
 
 robertnisipeanu/mgu-store's 0.8.99 (their numbering):

@@ -1,5 +1,10 @@
 # mgu-uplink changelog
 
+## 0.7.39
+
+robertnisipeanu/mgu-store's 0.7.38 (their numbering):
+- Show a new Wi-Fi network as saved only after saving succeeds. Apply timeout changes to pending iPhone reads.
+
 ## 0.7.37
 
 robertnisipeanu/mgu-store's 0.7.36 (their numbering):

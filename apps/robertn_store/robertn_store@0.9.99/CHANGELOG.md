@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.99
+
+robertnisipeanu/mgu-store's 0.9.67 (their numbering):
+- Keep the sign-in QR code tied to the current address, and limit memory use when icons are missing.
+
 ## 0.9.98
 
 - Installed: what waits for a restart is written on two lines beside **Restart now**, not under it.
