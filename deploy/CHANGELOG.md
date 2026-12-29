@@ -1,5 +1,10 @@
 # Deploy tool changelog
 
+## 0.8.59
+
+robertnisipeanu/mgu-store's 0.8.58 (their numbering):
+- Install and build apps on Node 8.9.4 (2019 MGU) again: they were refused with "Octal escape sequences are not allowed in strict mode".
+
 ## 0.8.58
 
 robertnisipeanu/mgu-store's 0.8.56 and 0.8.57 (their numbering):

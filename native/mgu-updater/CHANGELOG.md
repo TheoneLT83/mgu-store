@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.9.2
+
+robertnisipeanu/mgu-store's 0.8.101 (their numbering):
+- Usage statistics keep other failures when connection errors fill the list, and name the firmware of 2019 head units.
+
 ## 0.9.1
 
 robertnisipeanu/mgu-store's 0.8.100 (their numbering):
