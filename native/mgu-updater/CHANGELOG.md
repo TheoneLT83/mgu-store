@@ -1,5 +1,10 @@
 # Updater changelog
 
+## 0.9.3
+
+robertnisipeanu/mgu-store's 0.8.102 (their numbering):
+- An app or tool that Update all installed is not shown as failed when the head unit is busy as the install ends.
+
 ## 0.9.2
 
 robertnisipeanu/mgu-store's 0.8.101 (their numbering):
