@@ -207,7 +207,7 @@ eq(i18n.t('Cancel'), 'إلغاء', 'Arabic on the widget screens again');
     const drawnTexts = [];
     const text = Recorder.prototype.text;
     Recorder.prototype.text = function (str, ...rest) { drawnTexts.push(String(str)); return text.call(this, str, ...rest); };
-    const m = fixture.model(over);
+    const m = fixture.model(Object.assign({}, over, { look: 'id8' }));     // the iDrive 7 look draws them as symbols
     const f = frame(m, { textScale: p.scale, focus: m.focus, scroll: {}, layout: p.layout });
     Recorder.prototype.text = text;
     const keys = f.items.filter((it) => it.act && it.act.do === 'key').map((it) => it.act.key);

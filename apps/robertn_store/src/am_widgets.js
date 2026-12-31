@@ -254,6 +254,20 @@ function tabs(cv, t, b, o) {
 
 /** Text box: o.label = small label inside, top; caret = typing cursor; focus = accent edge. */
 function field(cv, t, b, o) {
+    if (id7(t) && o.caret) {
+        // the iDrive 7 look: a blade of the selection colour with the text, its label at the right end
+        const S = t.sel || t.accent, z = Math.round(b.h * 0.56), cy = b.y + b.h / 2, x = b.x + 30;
+        cv.rampRect(b.x, b.y, b.w, b.h, 0, [withAlpha(S, 0.62), withAlpha(S, 0.3), withAlpha(S, 0.1), withAlpha(S, 0)]);
+        cv.fillRect(b.x, b.y, 5, b.h, S);
+        const lw = o.label ? cv.text(o.label, b.x + b.w - 8, cy + 8, 24, t.dim, { align: 'right' }) || cv.textWidth(o.label, 24) : 0;
+        // the end of a long text is what is typed: its start gives way
+        let s = String(o.text || '');
+        const room = b.w - 60 - lw - 30, wide = (v) => cv.textWidth(v, z, { font: 'bold' });
+        if (wide(s) > room) { while (s.length > 1 && wide('…' + s) > room) s = s.slice(1); s = '…' + s; }
+        const w = s ? cv.text(s, x, cy + z * 0.36, z, '#ffffff', { font: 'bold' }) || wide(s) : 0;
+        cv.fillRect(x + w + 5, cy - z * 0.44, 3, z * 0.88, '#ffffff');
+        return;
+    }
     const acc = C(t, o.color, t.accent), r = Math.min(14, b.h / 2), sz = o.size || Math.round(b.h * (o.label ? 0.3 : 0.36)), p = Math.round(b.h * 0.25);
     cv.roundRect(b.x, b.y, b.w, b.h, r, withAlpha(t.panelBottom, 0.92));
     cv.strokeRoundRect(b.x, b.y, b.w, b.h, r, o.focus ? 2 : 1.5, o.focus ? acc : t.panelEdge);

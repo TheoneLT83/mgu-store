@@ -2094,7 +2094,7 @@ function runDrawn() {
         app._states[host(1)].emit('focus', { focus: false });
         app._states[host(2)].emit('visible', { visible: true });
         app._states[host(2)].emit('focus', { focus: true });
-        ['Shift', 'W', 'Shift', 'i', '#+=', '-', '\\', '"', '`', 'abc', 'Space', 'x', 'Delete', '!', 'Connect'].forEach(tap);
+        ['Shift', 'W', 'Shift', 'i', '#+=', '-', '\\', '"', '`', 'abc', 'Space', 'x', 'Delete', '#+=', '!', 'Connect'].forEach(tap);
         return typed;
     }).then((text) => {
         eq(text, 'Wi-\\"` !', 'typed as shown');
@@ -2146,18 +2146,7 @@ function runDrawn() {
         eq(sent.map(secretless), [{ op: 'wifi-connect', ssid: 'Cafe' }], 'an open network: joined at once');
         reset();
         logged.length = 0;
-        if (HMI === 'ID7') {
-            // iDrive 7: the HMI's speller; a password too short is refused here
-            spellerAnswers.push('short');
-            tap('Home');
-            return tick().then(() => {
-                eq([spellerTitles, sent, app._drawnModel().uplinkNote], [['Home'], [], 'A Wi-Fi password is 8 to 63 letters, digits and symbols']);
-                spellerAnswers.push(WIFI_PSK);
-                tap('Home');
-                return tick();
-            });
-        }
-        // iDrive 8: the keyboard's page, word keys and symbols, Connect from 8 characters
+        // the keyboard's page, word keys and symbols, Connect from 8 characters
         tap('Home');
         eq([states, drawn.top().name, drawn.top().title, drawn.top().go], [[`open ${host(3)}`], 'type', 'Home', 'Connect']);
         app._states[host(2)].emit('focus', { focus: false });

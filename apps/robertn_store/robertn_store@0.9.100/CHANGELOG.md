@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.100
+
+- **A Wi-Fi password is typed on the Store's own keyboard** on iDrive 7, in the look of Engine Config's: every symbol, Shift,
+  and **Connect** lit once the password is long enough.
+
 ## 0.9.99
 
 robertnisipeanu/mgu-store's 0.9.67 (their numbering):

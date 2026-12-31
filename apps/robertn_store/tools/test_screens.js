@@ -737,7 +737,7 @@ eq([own(f), text(f, 'status')], [['Try again', 'Back'], 'Offline']);
 eq(f.items[0].act, { do: 'pick-retry' });
 eq(text(screen('pick', { pick: { repo: 'o/r', probe: null } }), 'status'), 'Checking');
 
-// the type page (iDrive 8's text entry): the text, the keyboard's keys in focus order, each pressing what it types
+// the type page (a Wi-Fi password, iDrive 8's text entry): the text, the keyboard's keys in focus order, each pressing what it types
 const { typeKey } = require(path.join(__dirname, '..', 'src', 'store_ui.js'));
 f = screen('type');
 eq([text(f, 'title'), text(f, 'field')], ['Add source', 'robertnisipeanu/mgu-store']);
@@ -768,16 +768,18 @@ Object.keys(UNITS).forEach((unit) => {
     eq(page.text, 'github.com/O/r_2', `${unit}: URL keys, Shift, Delete`);
     ok(typeOn(unit, page, ['OK']) && page.text === 'github.com/O/r_2', `${unit}: OK gives the text`);
     page = { name: 'type', title: 'Password', text: '', layout: 'text', symbols: true, go: 'Connect' };
-    typeOn(unit, page, ['Shift', 'W', 'Shift', 'i', '#+=', '-', '\\', '"', '`', 'abc', 'Space', 'x', 'Delete', '!']);
+    typeOn(unit, page, ['Shift', 'W', 'Shift', 'i', '#+=', '-', '\\', '"', '`', 'abc', 'Space', 'x', 'Delete', '#+=', '!']);
     eq(page.text, 'Wi-\\"` !', `${unit}: Shift, the symbols page and back, Space, Delete`);
     ok(typeOn(unit, page, ['Connect']), `${unit}: its Enter key says Connect`);
 });
 // the word keys with their symbols page type every printable ASCII character
-const reach = new Set();
-[{ shift: false }, { shift: true }, { sym: true }].forEach((o) => own(screen('type-text',
-    { stack: [{ name: 'main' }, Object.assign({ name: 'type', layout: 'text', symbols: true, go: 'Connect' }, o)] }))
-    .forEach((l) => reach.add(l === 'Space' ? ' ' : l)));
-eq(Array.from({ length: 95 }, (x, i) => String.fromCharCode(32 + i)).filter((c) => !reach.has(c)), [], 'ASCII 32 to 126');
+['id7', 'id8'].forEach((look) => {
+    const reach = new Set();
+    [{ shift: false }, { shift: true }, { sym: true }].forEach((o) => own(screen('type-text',
+        { look, stack: [{ name: 'main' }, Object.assign({ name: 'type', layout: 'text', symbols: true, go: 'Connect' }, o)] }))
+        .forEach((l) => reach.add(l === 'Space' ? ' ' : l)));
+    eq(Array.from({ length: 95 }, (x, i) => String.fromCharCode(32 + i)).filter((c) => !reach.has(c)), [], `${look}: ASCII 32 to 126`);
+});
 const capped = { name: 'type', text: '', max: 3 };
 typeOn('iDrive 8', capped, ['a', 'b', 'c', 'd']);
 eq(capped.text, 'abc', 'no more than max');

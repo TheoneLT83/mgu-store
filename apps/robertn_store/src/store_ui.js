@@ -1039,7 +1039,8 @@ function typeView(m, page) {
     return {
         title: { text: page.title || '' },
         field: { text: page.secret ? masked(text, page.secret) : text, label: page.label ? page.label + short : '' },
-        keyboard: { layout: page.layout || 'url', shift: !!page.shift, symbols: !!page.symbols, sym: !!page.sym, go: page.go || 'OK' }
+        keyboard: { layout: page.layout || 'url', shift: !!page.shift, symbols: !!page.symbols, sym: !!page.sym, go: page.go || 'OK',
+            ready: text.length >= (page.min || 0) }
     };
 }
 

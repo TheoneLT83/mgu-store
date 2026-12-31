@@ -650,8 +650,29 @@ const SYM_ROWS = [ROWS[0],
     ['-', '_', '=', '+', '[', ']', '{', '}', '\\', ['Delete', 1.3, 'mod']],
     [';', ':', '"', "'", ',', '.', '/', '<', '>', '?'],
     [[ABC_KEY, 1.3, 'mod'], ['`', 0.8], ['|', 0.8], ['Space', 4.7, 'mod'], ['~', 0.8], ['Next', 1.7, 'go']]];
-/** Every key's box: { text, kind, x, y, w, h } (design px). o.layout 'text': the word keyboard (+ o.symbols, o.sym). */
-function keyBoxes(b, o) {
+// the iDrive 7 look's word keyboard with symbols: ten columns, a key's weight the columns it takes, a shorter row centred
+const TEXT_ROWS7 = ROWS.slice(0, 2).concat([
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    [['Shift', 1.5, 'mod'], 'z', 'x', 'c', 'v', 'b', 'n', 'm', ['Delete', 1.5, 'mod']],
+    [[SYM_KEY, 1.5, 'mod'], ',', ['Space', 4, 'mod'], '.', ['Next', 2.5, 'go']],
+]);
+const SYM_ROWS7 = SYM_ROWS.slice(0, 2).concat([
+    ['-', '_', '=', '+', '[', ']', '{', '}', '\\', '|'],
+    [';', ':', '"', "'", '/', '<', '>', '?', ['Delete', 2, 'mod']],
+    [[ABC_KEY, 1.5, 'mod'], '`', '~', ',', ['Space', 2, 'mod'], '.', ['Next', 2.5, 'go']],
+]);
+function keyBoxes7(b, rows) {
+    const gap = 10, rh = (b.h - gap * (rows.length - 1)) / rows.length, unit = (b.w - 9 * gap) / 10, out = [];
+    rows.forEach((r, ri) => {
+        const ks = r.map((k) => (Array.isArray(k) ? k : [k, 1])).map(([text, wt, kind]) => ({ text, kind, w: wt * (unit + gap) - gap }));
+        let x = b.x + (b.w - ks.reduce((a, k) => a + k.w + gap, -gap)) / 2;
+        ks.forEach((k) => { out.push({ text: k.text, kind: k.kind, x, y: b.y + ri * (rh + gap), w: k.w, h: rh }); x += k.w + gap; });
+    });
+    return out;
+}
+/** Every key's box: { text, kind, x, y, w, h } (design px). o.layout 'text': the word keyboard (+ o.symbols, o.sym); id7: in the iDrive 7 look. */
+function keyBoxes(b, o, id7) {
+    if (id7 && o && o.layout === 'text' && o.symbols) return keyBoxes7(b, o.sym ? SYM_ROWS7 : TEXT_ROWS7);
     const rows = o && o.layout === 'text' ? (o.symbols ? (o.sym ? SYM_ROWS : TEXT_SYM_ROWS) : TEXT_ROWS) : ROWS;
     const gap = 16, rh = (b.h - gap * (rows.length - 1)) / rows.length, out = [];
     rows.forEach((r, ri) => {
@@ -665,7 +686,30 @@ function keyBoxes(b, o) {
 const shown = (k, o) => (k.kind === 'go' ? o.go || k.text : o.shift && !k.kind && /^[a-z]$/.test(k.text) ? k.text.toUpperCase() : k.text);
 // what a key says: Space, Delete and Shift in the display language (the key itself stays the English name)
 const keyLabel = (s) => ({ Space: tr("Space"), Delete: tr("Delete"), Shift: tr("Shift") })[s] || s;
+/* The iDrive 7 look's keys, as Engine Config's (idrive7-apps): light that fades to the key's sides over a line of light;
+ * Shift (lit while on), Delete and Space drawn; the Enter key in the selection colour once it can be pressed (o.ready). */
+const FADE = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => Math.pow(Math.sin(i / 8 * Math.PI), 0.6));
+const faded = (c, a) => FADE.map((k) => withAlpha(c, k * a));
+function keyboard7(cv, t, b, o) {
+    const S = t.sel || t.accent, pale = '#aabedc';
+    keyBoxes(b, o, true).forEach((k) => {
+        const lit = k.kind === 'go' ? o.ready !== false : k.text === 'Shift' && o.shift, cx = k.x + k.w / 2, cy = k.y + k.h / 2, q = Math.min(1.3, k.h / 62);
+        cv.rampRect(k.x, k.y, k.w, k.h, 0, faded(lit ? S : pale, lit ? 0.4 : 0.13));
+        cv.rampRect(k.x, k.y + k.h - 3, k.w, 3, 0, faded(lit ? S : pale, lit ? 1 : 0.45));
+        const c = k.kind === 'go' && !lit ? t.dim : '#ffffff', path = (pts, w) => pts.slice(1).forEach((p, i) => cv.line(cx + pts[i][0] * q, cy + pts[i][1] * q, cx + p[0] * q, cy + p[1] * q, w * q, c));
+        if (k.text === 'Shift') path([[-14, 2], [0, -13], [14, 2], [7, 2], [7, 13], [-7, 13], [-7, 2], [-14, 2]], 2.5);
+        else if (k.text === 'Delete') {
+            path([[-26, 0], [-12, -15], [24, -15], [24, 15], [-12, 15], [-26, 0]], 3);
+            path([[-3, -6], [10, 6]], 3); path([[10, -6], [-3, 6]], 3);
+        } else if (k.text === 'Space') path([[-40, -3], [-40, 6], [40, 6], [40, -3]], 3);
+        else {
+            const label = shown(k, o), size = W.shrink(cv, label, k.w - 24, k.kind ? 30 : 36, 'bold');
+            cv.text(W.fit(cv, label, k.w - 24, size, 'bold'), cx, cy + size * 0.36, size, c, { align: 'center', font: 'bold' });
+        }
+    });
+}
 function keyboard(cv, t, b, o) {
+    if (W.id7(t)) return keyboard7(cv, t, b, o);
     keyBoxes(b, o).forEach((k, i) => {
         const press = i === o.pressed;
         const fill = k.kind === 'go' ? [[0, '#5fb4ff'], [1, '#1f5fd0']] : press ? [[0, '#4a5568'], [1, '#3a4352']]

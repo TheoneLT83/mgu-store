@@ -169,7 +169,7 @@ function itemsOf(st, page, look) {
             });
         } else if (c.gpu === 'keyboard') {
             // each key presses what it types now (Shift: capitals, the symbols page: its symbols)
-            keyBoxes(b, o).forEach((k) => {
+            keyBoxes(b, o, look === 'id7').forEach((k) => {
                 const key = shown(k, o);
                 items.push({ x: k.x, y: k.y, w: k.w, h: k.h, r: 18, label: key, act: { do: 'key', key } });
             });

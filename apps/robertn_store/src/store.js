@@ -1280,7 +1280,7 @@ class Store extends OnlineApp {
         }
     }
 
-    /* A secured network not saved yet: its password, typed (iDrive 8's
+    /* A secured network not saved yet: its password, typed (the
      * drawn screens: the drawn keyboard's word keys and symbols; else the
      * HMI's speller), goes to the updater and is not kept. */
     _wifiPassword(ssid) {
@@ -1691,11 +1691,12 @@ class Store extends OnlineApp {
 
     /* The speller's text; null when the driver left it without OK or it
      * could not be opened (the status line says so); undefined when a newer
-     * speller replaced it. On iDrive 8's drawn screens the text is typed on
-     * the drawn keyboard instead (_type, with opts). */
+     * speller replaced it. On the drawn screens a Wi-Fi password, and on
+     * iDrive 8 any text, is typed on the drawn keyboard instead (_type,
+     * with opts). */
     _spell(title, note, opts) {
         const seq = ++this._spellSeq;
-        if (this._hmi === 'ID8' && this._drawnUi()) {
+        if (this._drawnUi() && (this._hmi === 'ID8' || (opts && opts.secret === 'password'))) {
             return this._type(Object.assign({ title }, opts)).then((text) => (seq === this._spellSeq ? text : undefined));
         }
         // the HMI gives the focus back to a page once the speller has closed (_showPick)
