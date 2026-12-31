@@ -5461,9 +5461,8 @@ function testBatchFailures() {
     // a fresh one that fails takes only its own names and unit out
     const fresh = batchRoot();
     fs.writeFileSync(path.join(fresh.checks, 'fail-b-new-1.0.0'), '');
-    const edit = (c) => { c.activate = ['bin/fixture-tool', 'on']; };
-    r = runBatch(fresh, [batchTool('b-one', '1.1.0'), batchTool('b-new', '1.0.0', edit, 'activate'), batchTool('b-two', '1.1.0')],
-        [], { MGU_DEPLOY_HOOK_TIMEOUT_MS: '1' });
+    const edit = (c) => { c.activate = ['node', '-e', 'process.exit(1)']; };
+    r = runBatch(fresh, [batchTool('b-one', '1.1.0'), batchTool('b-new', '1.0.0', edit, 'activate'), batchTool('b-two', '1.1.0')]);
     check('batch: a new tool whose activate fails is taken out alone', r.ends['b-new@1.0.0.tgz'] === 'failed' && !notWhole(fresh, 'b-new', [null]) &&
         !notWhole(fresh, 'b-one', ['1.1.0']) && !notWhole(fresh, 'b-two', ['1.1.0']), r.out);
 }
