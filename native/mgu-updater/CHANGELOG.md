@@ -1,5 +1,11 @@
 # Updater changelog
 
+## 0.9.4
+
+robertnisipeanu/mgu-store's 0.8.103 and 0.8.104 (their numbering):
+- An app whose GitHub catalog has no valid download link fails with that reason instead of "refusing : URL".
+- A failure's text is kept longer, so its cause is not cut off.
+
 ## 0.9.3
 
 robertnisipeanu/mgu-store's 0.8.102 (their numbering):

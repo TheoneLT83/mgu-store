@@ -1,5 +1,14 @@
 # Deploy tool changelog
 
+## 0.8.63
+
+robertnisipeanu/mgu-store's 0.8.59 to 0.8.62 (their numbering):
+- An app the installer rejects for the car interfaces it declares shows the reason.
+- iDrive 7: when the restarted app manager rejects an app's update, the update fails right away with the installer's reason instead of after 10 minutes without one.
+- iDrive 8: a rejected install or update starts with the installer's reason.
+- `status` lists the App privacy versions that ran on the head unit and what each found.
+- `first-install` works again on a head unit whose app manager carries changes from a newer App privacy than the one installed.
+
 ## 0.8.59
 
 robertnisipeanu/mgu-store's 0.8.58 (their numbering):

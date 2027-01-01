@@ -1,5 +1,9 @@
 # mgu-render changelog
 
+## Unreleased
+
+- No changes on the head unit: a stopped build ends.
+
 ## 0.8.10
 
 robertnisipeanu/mgu-store's 0.8.8 and 0.8.9 (their numbering):

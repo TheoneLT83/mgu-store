@@ -1,5 +1,9 @@
 # mgu-uplink changelog
 
+## Unreleased
+
+- No changes on the head unit: a stopped build ends.
+
 ## 0.7.39
 
 robertnisipeanu/mgu-store's 0.7.38 (their numbering):

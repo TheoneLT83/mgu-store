@@ -58,7 +58,7 @@ var os = require('os');
 process.umask(0o022);
 
 /* deploy/component.json's version; the release sets both. */
-var VERSION = '0.8.59';
+var VERSION = '0.8.63';
 var HERE = __dirname;
 var MGR_UID = Number(process.env.MGU_DEPLOY_MAINAPP_UID || 12201);
 
@@ -5777,8 +5777,8 @@ function listLocalOnly(id) {
     writeAtomic(file, JSON.stringify(listed.concat([id])) + '\n', 0o644);
     chownMaybe(file, MGR_UID, MGR_UID);
 }
-function privacyApplyQuiet(extra) {
-    var tool = privacyTool(), args = [tool, 'apply', '--json'];
+function privacyApplyQuiet(extra, script) {
+    var tool = script || privacyTool(), args = [tool, 'apply', '--json'];
     if (!fs.existsSync(tool)) return null;
     if (extra) args = [tool, 'apply'].concat(extra).concat(['--json']);
     return run(CFG.node, args, { allowFail: true, timeout: 120000 });
@@ -6118,7 +6118,10 @@ function ranAndFailed(st, app) {
  * (the manager's message) when the manager gave one beside the reason
  * code, else its error. */
 function managerReason(r) {
-    var text = String(r.cause || r.error || 'no reason given'), line = text.split('\n')[0];
+    /* its interface generator puts its options, inspected over many lines, before the reason */
+    var text = String(r.cause || r.error || 'no reason given')
+        .replace(/(generateSomeipInterfaces)::\1\(\{[^]*?\}\) (failed due to ((OAP)?Error: )?)?/, '$1: ');
+    var line = text.split('\n')[0];
     var told = /keychain of \S+ [^\n]*/.exec(text), m = /uidrun exited with return code (\d+)/.exec(line);
     if (told) return "MainApp's CertificateManager: " + told[0];
     if (/CertificateManager\.js/.test(text)) {
@@ -6126,7 +6129,8 @@ function managerReason(r) {
         return "MainApp's CertificateManager did not create the app's keychain (" +
             (m ? 'uidrun exited ' + m[1] : killed ? 'killed after ' + killed[1] + ' s' : 'failed') + ')';
     }
-    line = line.replace(/^AppManagerStub::_callMethod appManager\.\w+\([^)]*\) failed due to ((OAP)?Error: )?/, '')
+    /* MainApp-21's stub has no underscore, and gives the cause as util.inspect does ("{ Error: ...") */
+    line = line.replace(/^AppManagerStub::_?callMethod appManager\.\w+\([^)]*\) failed due to \{? ?((OAP)?Error: )?/, '')
         .replace(/^AppManager::update \([^)]*\)(\([^)]*\))? Package update failed due to ((OAP)?Error: )?/, '')
         .replace(/^AppManager::\w+ Failed due to \{? ?((OAP)?Error: )?/, '');
     if (r.cause && r.error && line.indexOf(r.error) < 0) line = r.error + ': ' + line;
@@ -6234,20 +6238,32 @@ function updateAfterBounce(a, existing) {
     throw fail('the app manager could not update ' + a.id + ' ' + a.version + ' after its restart: ' +
         (r.ranFailed ? managerReason(r) : r.why));
 }
-/* The install of a fresh app by the restarted manager. MainApp 8.x installs
- * a listed app by itself at its start, but only logs why it rejected one;
- * MainApp 6.5.5 installs none. So an app not installed once the manager has
- * started up is asked for in place, which gives the reason, or what the
- * install waits for. Without the hook, or when the manager is at the
- * install itself or restarted, it is watched. */
-function installAfterBounce(a) {
-    var r = null;
+/* The install of a fresh app, or the update of existing, by the restarted
+ * manager. MainApp 8.x installs a listed app and updates a re-seeded one by
+ * itself at its start, but only logs why it rejected one; MainApp 6.5.5
+ * installs none. So an app not done once the manager has started up is
+ * asked for in place, which gives the reason, or what the install waits
+ * for. Without the hook, or when the manager is at the install itself or
+ * restarted, it is watched. */
+function installAfterBounce(a, existing) {
+    var r = null, now;
     if (!installState(a).done && fs.existsSync(FALLBACK_COPY) && inplaceHookOf(fs.readFileSync(FALLBACK_COPY, 'utf8')) !== null) {
-        waitStartedUp('installing ' + a.id + ' ' + a.version);
-        if (!installState(a).done) r = installInPlace(a, null);
+        waitStartedUp((existing ? 'updating ' : 'installing ') + a.id + ' ' + a.version);
+        if (!installState(a).done) r = installInPlace(a, existing);
+        /* MainApp unregisters an app early in its update: one it is at, or rejected later on, is asked for
+         * as an install, which runs after it and gives the reason or installs the app */
+        if (r && existing && (r.error === 'not registered' || r.error === 'APP_NOT_INSTALLED')) {
+            existing = null;
+            r = installInPlace(a, null);
+        }
         if (r && r.uid) return r.uid;
-        if (r && r.state === 'failed' && !/^APP_ALREADY_/.test(String(r.error)) && !installState(a).done) {
-            throw fail('the app manager could not install ' + a.id + ' ' + a.version + ': ' + (r.ranFailed ? managerReason(r) : r.why));
+        if (r && r.state === 'failed' && !installState(a).done) {
+            /* "already updated" with the old version in place: the manager sees no newer package */
+            now = r.error === 'APP_ALREADY_UPDATED' ? installedApp(a.id) : null;
+            if (now && now.version !== a.version || !/^APP_ALREADY_/.test(String(r.error))) {
+                throw fail('the app manager could not ' + (existing ? 'update ' : 'install ') + a.id + ' ' + a.version + ': ' +
+                    (r.ranFailed || now ? managerReason(r) : r.why));
+            }
         }
     }
     return watchInstall(a, r && r.why);
@@ -6882,7 +6898,7 @@ function installApp(a, state, decision) {
             uid = w.uid;
         } else {
             uid = existing && !managerRecordsSource() ? updateAfterBounce(a, existing) :
-                existing ? watchInstall(a) : installAfterBounce(a);
+                installAfterBounce(a, existing);
         }
         unstartedInPlace = null;
         if (existing && uid !== existing.uid) {
@@ -9416,25 +9432,31 @@ function checkJsSyntax(file, label) {
 /* The fallback copy of the stock main.js (or of input) with the
  * app-privacy patch on it, in a temporary file; refused when either
  * refuses or the copy does not parse: MainApp would crash on it at every
- * start. */
-function buildPatchedCopy(input) {
-    var tmp = path.join(CFG.run, 'main.fallback-' + process.pid + '.js');
+ * start. privacy: a script not installed yet, which patches a copy of
+ * AppManagement.js too, so nothing in place changes. */
+function buildPatchedCopy(input, privacy) {
+    var tmp = path.join(CFG.run, 'main.fallback-' + process.pid + '.js'), app = tmp + '.app', args = ['--main', tmp];
     mkdirp(CFG.run);
     try {
         buildFallbackCopy(tmp, input);
-        if (fs.existsSync(privacyTool())) {
-            var pr = privacyApplyQuiet(['--main', tmp]);
+        if (privacy && fs.existsSync(appManagementJs())) {
+            fs.writeFileSync(app, fs.readFileSync(appManagementJs()));
+            args.push('--appmanagement', app);
+        }
+        if (privacy || fs.existsSync(privacyTool())) {
+            var pr = privacyApplyQuiet(args, privacy);
             if (!pr || pr.status !== 0) throw refuse('app-privacy refused the fallback copy; not binding it');
             checkJsSyntax(tmp, input || mainJs());
         }
-    } catch (e) { rmrf(tmp); throw e; }
+    } catch (e) { rmrf(tmp); throw e; } finally { rmrf(app); }
     return tmp;
 }
-/* Before a change: the copy can be built (main.js not bound yet). */
-function preflightFallback() {
+/* Before a change: the copy can be built (main.js not bound yet), with
+ * privacy, the app-privacy script applied before it, or the installed one. */
+function preflightFallback(privacy) {
     if (binds() && bindMounted(mainJs())) return;
     if (!fs.existsSync(fallbackUnitSource())) throw refuse(FALLBACK_UNIT + ' missing beside mgu-deploy.js');
-    rmrf(buildPatchedCopy());
+    rmrf(buildPatchedCopy(null, privacy));
 }
 /* The copy is built from the stock main.js, so a bound copy is unmounted
  * for the build and bound again (the old copy when the build refuses).
@@ -9838,13 +9860,14 @@ function pairMake(f) {
  * one of the two, a first install, iDrive 8, no fallback; app-privacy while
  * the pair in place is not known to be the one the manager runs). had: an
  * answer given before in this run, good while the other script is the same.
+ * privacy: the app-privacy script this run applies before the deploy tool c.
  * A version that does not make a pair, or whose pair failed at a start, is refused. */
-function pairStage(c, dir, had) {
+function pairStage(c, dir, had, privacy) {
     if (PAIR_IDS.indexOf(c.id) < 0 || !pairApplies()) return null;
     var before = currentTarget(path.join(CFG.varOpt, c.id)), f = pairFiles(), key, bad;
     if (!before || before === c.version) return null;
     if (c.id === 'app-privacy') f.privacy = env('MGU_DEPLOY_PRIVACY', path.join(dir, 'patch_mainapp.js'));
-    else { f.build = path.join(dir, 'fallback_build.js'); f.pair = path.join(dir, 'fallback_pair.js'); }
+    else { f.build = path.join(dir, 'fallback_build.js'); f.pair = path.join(dir, 'fallback_pair.js'); if (privacy && fs.existsSync(f.pair)) f.privacy = privacy; }
     if (!fs.existsSync(f.build) || (c.id === 'app-privacy' && (!fs.existsSync(f.privacy) || !pairReady()))) return null;
     key = pairLib().keyOf(f.build, f.privacy);
     if (had && pairLib().sameKey(had.key, key)) return had;
@@ -10505,6 +10528,8 @@ function cmdStatus(args, crashList, live, limits, listing) {
         say('app-privacy: ' + lastRun.state + ' on MainApp ' + (lastRun.mainappVersion || 'unknown') + ' (' + lastRun.command +
             ' ' + lastRun.time + ')' + (skippedNow ? '; ' + skippedNow : ''));
     }
+    var history = s.app_privacy_record && Array.isArray(s.app_privacy_record.history) ? s.app_privacy_record.history : [];
+    history.forEach(function (h) { say('  ' + h.time + ' ' + h.command + ' ' + h.appPrivacy + ': ' + h.state); });
     say('display-bridge socket: ' + (s.display_bridge_socket ? 'present' : 'absent'));
     s.display_bridge_todo_on_car.forEach(function (l) { say('  ' + l); });
     say('fallback: ' + (s.fallback.active ? 'active' : 'inactive') +
@@ -11317,10 +11342,17 @@ function installRun(args, afresh) {
             validated.push(kept);
         });
         validated = orderArtifacts(validated);
-        /* both of a run are checked together as each is installed; here each on its own, before anything changes */
+        /* both of a run are checked together as each is installed; here each on its own, before anything changes.
+         * An app-privacy that does not wait is applied before the deploy tool's and the apps' turn: the one it
+         * replaces may not know the edits in the files. A copy kept for a repair has no script: the installed one. */
+        var privacyFirst = null;
         validated = eachArtifact(validated, function (a) {
-            if (a.kind === 'tool') a.pair = pairStage(a.component, path.join(a.dir, 'files'));
+            if (a.kind === 'tool') a.pair = pairStage(a.component, path.join(a.dir, 'files'), null, privacyFirst);
             preflightPrivacy([a]);
+            if (a.kind === 'tool' && a.id === 'app-privacy' && !a.pair) {
+                var script = env('MGU_DEPLOY_PRIVACY', path.join(a.dir, 'files', 'patch_mainapp.js'));
+                if (fs.existsSync(script)) privacyFirst = script;
+            }
             return a;
         });
         var decisions = {};
@@ -11382,7 +11414,7 @@ function installRun(args, afresh) {
         /* a batch looks at the room for each at its turn */
         if (!batch) checkInstallSpace(work);
         if (apps && !id8) {
-            try { preflightFallback(); } catch (e) {
+            try { preflightFallback(privacyFirst); } catch (e) {
                 if (!batch) throw e;
                 work.filter(isApp).forEach(function (a) { batchFailed(a, e); });
                 work = work.filter(function (a) { return !isApp(a); });
