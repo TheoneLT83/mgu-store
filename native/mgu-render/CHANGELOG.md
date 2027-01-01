@@ -1,6 +1,6 @@
 # mgu-render changelog
 
-## Unreleased
+## 0.8.11
 
 - No changes on the head unit: a stopped build ends.
 

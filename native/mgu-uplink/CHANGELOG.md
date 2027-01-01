@@ -1,6 +1,6 @@
 # mgu-uplink changelog
 
-## Unreleased
+## 0.7.40
 
 - No changes on the head unit: a stopped build ends.
 
